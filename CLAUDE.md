@@ -63,8 +63,12 @@ No ar em https://pelotafc.com.br/app.
 - Carta do atleta: link "Como é calculada?" (abre `NOTA_COMO`: notas de 1 a 5 por valência em cada pelada → régua de cada grupo descoberta pelos jogadores que jogam em mais de uma → quem joga mais pesa mais → bronze <60, prata 60–79, ouro 80+; recalcula de madrugada). Vale na carta de verdade e na de exemplo.
 - "Ver demonstração do app" saiu da tela inicial (pedido do Felipe, 23/11/2026): agora é só um textinho pequeno "Ver demonstração do app" no canto de cima à direita do Painel do dono → Visão geral, na linha do "‹ Voltar" (sem descrição nem botão, pedido dele).
 
+- Pelada esquecida aberta (pedido do Felipe, 30/11/2026): 1 hora depois do fim os administradores recebem "⏰ Encerre a pelada" (modelo `enc`, tipo `encerrar` na lista dos Automáticos, grupo Jogo; marca `lembEnc`); 12 horas depois do fim o app encerra sozinho (`encAuto: true`). Quem faz: a rotina de 15 em 15 min (`cuidarAbertas` no `pushPrazoMensalistas`, sem custo novo) e também o app do administrador ao abrir o grupo (`sincPeladas` em core.js), que completa `jogaram` e a divisão quando foi o servidor que encerrou. Peladas antigas esquecidas são encerradas na primeira rodada.
+- 📅 da tela inicial e o "em X dias" do cartão do grupo: SÓ com pelada marcada pelo administrador (campo `grupos/{id}.marcadas` = [{p,d,h,f}], mantido pelo app do administrador e pela rotina do servidor). Antes usava o dia fixo do grupo e mostrava "Sábado 08:00" para sempre. Sem pelada marcada: "Sem jogo marcado por enquanto." e o cartão mostra só "Sábado 08:00".
+
 ## Pendente
 
+- Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
 - Fase 2 — assinatura pelas lojas: 30 dias grátis por grupo (da criação; não zera ao trocar de dono); sem carência, sem pagamento o grupo pausa em modo limitado; push só quando a cobrança falhar; 1 assinatura por grupo, só o dono assina; ao passar o dono, Android cancela renovação via API e iPhone bloqueia a troca até cancelar; avisar o novo dono 2 dias antes, 1 dia antes e no dia.
 - Antes de enviar às lojas: lembrar do robô de IA no WhatsApp para atendimento (`LOJA.md`).
 - Migrar hospedagem para Firebase Hosting e fechar o repositório (avisar sobre custos antes).

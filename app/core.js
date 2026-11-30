@@ -1296,8 +1296,18 @@ function render(){
   // quem mudou de lugar na lista desliza até a nova posição (sem pular)
   if(Object.keys(antes).length&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))app.querySelectorAll('.lista-pres [data-fl]').forEach(e=>{const t0=antes[e.dataset.fl];if(t0==null||!e.animate)return;const dy=t0-e.getBoundingClientRect().top;if(Math.abs(dy)>2)e.animate([{transform:`translateY(${dy}px)`,position:'relative',zIndex:2},{transform:'none',position:'relative',zIndex:2}],{duration:520,easing:'cubic-bezier(.22,.8,.28,1)'})});
   if(aid&&!document.getElementById('sheet').contains(ae)){const el=document.getElementById(aid);if(el&&el!==ae){el.focus();if(sel)try{el.setSelectionRange(sel[0],sel[1])}catch(e){}}}
-  if(ready&&!demo){sincAvisoAval();setTimeout(popupAval,0)}
+  if(ready&&!demo){sincAvisoAval();sincPeladas();setTimeout(popupAval,0)}
 }
+/* pelada esquecida aberta: 12 h depois do fim o app encerra sozinho (o servidor faz o mesmo de 15 em 15 min; aqui o app do administrador
+   completa quem jogou e a divisão). E guarda no grupo as peladas marcadas: a tela inicial só mostra o 📅 quando o administrador marcou. */
+const H_AUTO_ENC=12,FECHANDO_ENC=new Set();
+function fimRecife(p){const i=horaIniDe(p),f=horaFimDe(p);let t=new Date(`${p.data}T${f}:00-03:00`).getTime();if(f<=i)t+=864e5;return t}
+function sincPeladas(){if(demo||!ADM()||!GRUPO||!window.sincronizarGrupo)return;const now=Date.now();
+  for(const[pid,p] of Object.entries(S.pel)){if(FECHANDO_ENC.has(pid))continue;
+    if(p.status!=='encerrada'&&now>=fimRecife(p)+H_AUTO_ENC*36e5){FECHANDO_ENC.add(pid);patch('peladas/'+pid,{status:'encerrada',jogaram:jogaram(p),encerradaEm:now,encAuto:true,...(aberto(p)?{precoDiaria:baseDivisao(p)}:{})})}
+    else if(p.status==='encerrada'&&p.encAuto&&!p.jogaram){FECHANDO_ENC.add(pid);patch('peladas/'+pid,{jogaram:jogaram(p),...(aberto(p)?{precoDiaria:baseDivisao(p)}:{})})}}
+  const quer=Object.entries(S.pel).filter(([pid,p])=>p&&p.data&&p.status!=='encerrada'&&!FECHANDO_ENC.has(pid)).sort((a,b)=>a[1].data.localeCompare(b[1].data)||horaIniDe(a[1]).localeCompare(horaIniDe(b[1]))).slice(0,4).map(([pid,p])=>({p:pid,d:p.data,h:horaIniDe(p),f:fimRecife(p)}));
+  if(JSON.stringify(quer)!==JSON.stringify(GRUPO.marcadas||null)){GRUPO.marcadas=quer;window.sincronizarGrupo({marcadas:quer})}}
 /* avaliação aberta: avisa no grupo (lista "Minhas peladas") e mostra um alerta grande ao entrar */
 function sincAvisoAval(){if(!ADM()||!GRUPO||!window.sincronizarGrupo)return;const ra=rodadaAberta();
   const quer=ra?{rid:ra[0],fim:ra[1].fim||0,v:2}:null,tem=GRUPO.avAberta||null;
@@ -2045,6 +2055,7 @@ const AVISOS_AUTO=[
   {g:'lista',k:'prazopix',e:'⌛',n:'Prazo do Pix do diarista',q:'30 min sem pagar: a vaga passa para o próximo da fila',p:'o diarista e o próximo',pa:1},
   {g:'lista',k:'presenca',e:'📋',n:'Movimento da lista',q:'quando alguém confirma, desiste ou pede vaga',p:'administradores'},
   {g:'jogo',k:'times',e:'🎲',n:'Times sorteados',q:'quando você publica os times',p:'cada jogador, com o seu time'},
+  {g:'jogo',k:'encerrar',e:'⏰',n:'Lembrete para encerrar a pelada',q:'1 hora depois do fim, se ninguém encerrou. 12 horas depois do fim o app encerra sozinho',p:'administradores'},
   {g:'jogo',k:'gols',e:'⚽',n:'Gols para aprovar / aprovados',q:'quando um jogador lança gols e quando você aprova',p:'administradores e o jogador'},
   {g:'notas',k:'avaliar',e:'⭐',n:'Dar notas da pelada de hoje',q:'quando a pelada termina',p:'quem jogou'},
   {g:'notas',k:'resultado',e:'🏆',n:'Resultado e prêmios da pelada',q:'quando a votação da pelada fecha',p:'quem jogou'},

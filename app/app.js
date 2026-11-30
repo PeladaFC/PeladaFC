@@ -139,10 +139,10 @@ function quandoG(G, curto) { if (G.evento && !G.data) return (curto ? '' : '📅
   if (G.evento && G.data) return (curto ? '' : '📅 ') + dataBR(G.data) + (G.hora ? (curto ? ' ' : ' às ') + G.hora : '');
   if (G.dia == null) return G.hora || ''; return curto ? DIASN[G.dia] + ' ' + (G.hora || '') : `📅 ${[0, 6].includes(Number(G.dia)) ? 'Todo' : 'Toda'} ${DIASN[G.dia].toLowerCase()}${G.hora ? ' às ' + G.hora : ''}`; }
 // próximo jogo de um grupo (pelo dia fixo ou pela data do evento)
-function proxJogo(G) { if (!G) return null; const [hh, mm] = String(G.hora || '08:00').split(':').map(Number), agora = Date.now();
-  if (G.evento) { if (!G.data) return null; const d = new Date(G.data + 'T00:00'); d.setHours(hh || 0, mm || 0, 0, 0); return d.getTime() + 2 * 36e5 > agora ? d : null; }
-  if (G.dia == null) return null; const d = new Date(); d.setHours(hh || 0, mm || 0, 0, 0);
-  let k = (Number(G.dia) - d.getDay() + 7) % 7; if (k === 0 && d.getTime() + 2 * 36e5 < agora) k = 7; d.setDate(d.getDate() + k); return d; }
+// só o que o administrador marcou (grupos/{id}.marcadas, mantido pelo app do administrador e pelo servidor); sem pelada marcada, sem 📅
+function proxJogo(G) { if (!G) return null; const agora = Date.now();
+  const m = (G.marcadas || []).find(x => x && x.d && Number(x.f) > agora); if (!m) return null;
+  const [hh, mm] = String(m.h || '08:00').split(':').map(Number), d = new Date(m.d + 'T00:00'); d.setHours(hh || 0, mm || 0, 0, 0); return d; }
 function falta(d, longo) { const h0 = new Date(); h0.setHours(0, 0, 0, 0); const dd = new Date(d); dd.setHours(0, 0, 0, 0); const n = Math.round((dd - h0) / 864e5), hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   if (n <= 0) return longo ? (d.getTime() < Date.now() ? 'Rolando agora' : `Hoje, ${hora}`) : 'hoje';
   if (n === 1) return longo ? `Amanhã, ${hora}` : 'amanhã';

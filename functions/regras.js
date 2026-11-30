@@ -253,4 +253,15 @@ function listaCheiaPara(p, pid, ctx, jid) {
   return elig.length >= vagas;
 }
 const ehDiaristaSrv = (ctx, jid) => !(ctx.cfg || {}).evento && ((ctx.jog || {})[jid] || {}).tipo === 'diarista';
-module.exports = { aniversarios, inicioMs, listaCheiaPara, ehDiaristaSrv, horaIni, nomePelada, aPagar, vencidosConv, avisosVencidos, cobrancaConvocado, devidas, avisosCobranca, extrasNovas, cobrancaEvento, prazoMensChegando, lembreteMens, rodadaNova, dShort, fimDe, janelaH, pelCriada, pelMudouAlgo, pelAtualizada, presAtualizada, membroNovo, muralAtualizado, avalAbriu, avisoAval, participantes, uidsDe };
+// Pelada esquecida aberta: 1 hora depois do fim lembra os administradores; 12 horas depois do fim o app encerra sozinho
+const H_LEMB_ENC = 1, H_AUTO_ENC = 12;
+function lembEncerrar(p, cfg, agora) { if (!p || !p.data || p.status === 'encerrada' || p.lembEnc) return false; const f = fimDe(p, cfg); return agora >= f + H_LEMB_ENC * 36e5 && agora < f + H_AUTO_ENC * 36e5; }
+function encerrarJa(p, cfg, agora) { return !!(p && p.data && p.status !== 'encerrada' && agora >= fimDe(p, cfg) + H_AUTO_ENC * 36e5); }
+function avisoEncerrar(p, pid, ctx) {
+  const para = admins(ctx); if (!para.length) return [];
+  const ate = quandoMs(fimDe(p, ctx.cfg) + H_AUTO_ENC * 36e5);
+  return [{ para, titulo: `⏰ Encerre a pelada · ${nomePelada(ctx)}`, texto: `A pelada de ${dShort(p.data)} já acabou. Confira a presença e encerre para liberar a próxima. Se ninguém encerrar, o app encerra sozinho ${ate}.`, tag: 'enc-' + pid, m: 'enc', v: { grupo: nomePelada(ctx), data: dShort(p.data), ate } }];
+}
+// peladas marcadas (ainda não encerradas), para a tela inicial mostrar só o que o administrador marcou
+function abertasResumo(pel, cfg) { return Object.entries(pel || {}).filter(([, p]) => p && p.data && p.status !== 'encerrada').sort((a, b) => a[1].data.localeCompare(b[1].data) || String(horaIni(a[1], cfg)).localeCompare(String(horaIni(b[1], cfg)))).slice(0, 4).map(([id, p]) => ({ p: id, d: p.data, h: horaIni(p, cfg), f: fimDe(p, cfg) })); }
+module.exports = { lembEncerrar, encerrarJa, avisoEncerrar, abertasResumo, H_AUTO_ENC, aniversarios, inicioMs, listaCheiaPara, ehDiaristaSrv, horaIni, nomePelada, aPagar, vencidosConv, avisosVencidos, cobrancaConvocado, devidas, avisosCobranca, extrasNovas, cobrancaEvento, prazoMensChegando, lembreteMens, rodadaNova, dShort, fimDe, janelaH, pelCriada, pelMudouAlgo, pelAtualizada, presAtualizada, membroNovo, muralAtualizado, avalAbriu, avisoAval, participantes, uidsDe };

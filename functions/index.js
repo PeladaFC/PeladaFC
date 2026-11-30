@@ -102,7 +102,7 @@ async function avisarErros() {
 // Cada tipo de aviso automático pode ser desligado pelo administrador (config/geral.pushOff). O tipo sai do começo da tag.
 const TIPO_TAG = [['pel-', 'pelada'], ['mens15-', 'prazo15'], ['conv-', 'convocado'], ['lib-', 'convocado'], ['exp-', 'prazopix'], ['pres-', 'presenca'],
   ['times-', 'times'], ['aval-', 'avaliar'], ['notas-', 'resultado'], ['lanc-', 'gols'], ['cob', 'cobranca'], ['x-', 'cobranca'], ['pag30-', 'cobranca'],
-  ['membro-', 'entrar'], ['mural-', 'mural'], ['rodada', 'votacao'], ['niver-', 'aniversario']];
+  ['membro-', 'entrar'], ['mural-', 'mural'], ['rodada', 'votacao'], ['niver-', 'aniversario'], ['enc-', 'encerrar']];
 function tipoAviso(a) { if (a.tipo) return a.tipo; const t = String(a.tag || ''); const x = TIPO_TAG.find(([pre]) => t.startsWith(pre)); return x ? x[1] : ''; }
 // textos próprios do grupo (Avisos → Automáticos → Editar) trocam o texto padrão; as [etiquetas] viram os dados na hora
 const MODELOS = require('./modelos');
@@ -257,10 +257,35 @@ exports.pushCobrancaExtra = onDocumentWritten('grupos/{gid}/caixa/{mes}', async 
   await enviarTodos(R.extrasNovas(a, b, ctx), ctx);
 });
 
+async function cuidarAbertas(g, agora) {
+  const ps = await g.ref.collection('peladas').where('status', '==', 'aberta').get();
+  const temLista = g.get('marcadas') !== undefined;
+  if (ps.empty && temLista && !(g.get('marcadas') || []).length) return; // nada aberto e o grupo já sabe: zero gravação
+  const cfgS = await g.ref.collection('config').doc('geral').get(), cfg = cfgS.exists ? cfgS.data() : {};
+  const pel = {}; let ctx = null;
+  for (const d of ps.docs) {
+    const p = d.data();
+    if (R.encerrarJa(p, cfg, agora)) { await d.ref.update({ status: 'encerrada', encerradaEm: agora, encAuto: true }); continue; } // quem jogou e a divisão o app do administrador completa
+    pel[d.id] = p;
+    if (R.lembEncerrar(p, cfg, agora)) {
+      await d.ref.update({ lembEnc: agora }); // marca antes de enviar: nunca avisa duas vezes
+      if (!ctx) ctx = await contexto(g.id);
+      await enviarTodos(R.avisoEncerrar(p, d.id, ctx), ctx);
+    }
+  }
+  const quer = R.abertasResumo(pel, cfg);
+  if (!temLista || JSON.stringify(quer) !== JSON.stringify(g.get('marcadas') || [])) await g.ref.update({ marcadas: quer });
+}
+
 // A cada 15 minutos: 15 min antes do prazo dos mensalistas, lembra quem ainda não respondeu
 exports.pushPrazoMensalistas = onSchedule({ schedule: 'every 15 minutes', timeZone: 'America/Recife', maxInstances: 1 }, async () => {
   const agora = Date.now(), hoje = new Date(agora - 3 * 36e5).toISOString().slice(0, 10);
-  const grupos = await db.collection('grupos').select().get();
+  const grupos = await db.collection('grupos').select('marcadas').get();
+  // pelada esquecida aberta: lembra os administradores 1 h depois do fim e encerra sozinha 12 h depois do fim;
+  // e mantém no grupo a lista das peladas marcadas (a tela inicial só mostra o 📅 quando o administrador marcou)
+  for (const g of grupos.docs) {
+    try { await cuidarAbertas(g, agora); } catch (e) { logger.warn('peladas abertas', g.id, e.message); }
+  }
   for (const g of grupos.docs) {
     const ps = await g.ref.collection('peladas').where('data', '>=', hoje).get();
     const alvo = ps.docs.filter(d => R.prazoMensChegando(d.data(), agora + 5 * 60e3)); // agenda de 15 em 15: pega a janela

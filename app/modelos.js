@@ -44,6 +44,7 @@
     'pres': { k: 'presenca', n: 'Movimento da lista', t: '📋 [grupo]', x: '[movimento]' },
     'times': { k: 'times', n: 'Para cada jogador', t: '🎲 Times sorteados · [data]', x: 'Você está [time] ⚽. Bom jogo!' },
     'times-gk': { k: 'times', n: 'Para o goleiro extra', t: '🎲 Times sorteados · [data]', x: 'Os times saíram. Você joga no gol como extra. Bom jogo!' },
+    'enc': { k: 'encerrar', n: 'Lembrete para encerrar a pelada', t: '⏰ Encerre a pelada · [grupo]', x: 'A pelada de [data] já acabou. Confira a presença e encerre para liberar a próxima. Se ninguém encerrar, o app encerra sozinho [ate].' },
     'lanc': { k: 'gols', n: 'Gols para aprovar (administradores)', t: '⚽ Gols para aprovar', x: '[nome] lançou [gols] gol(s) e [assist] assist.[pelada].' },
     'lanc-ok': { k: 'gols', n: 'Gols aprovados (jogador)', t: '⚽ Números aprovados', x: 'Seus gols e assistências da pelada de [data] foram aprovados.' },
     'aval': { k: 'avaliar', n: 'Dar notas da pelada', t: '⭐ Dar notas da pelada · [grupo]', x: 'Como foi a pelada de [data]? Dê suas estrelas até [ate]. O voto é secreto.' },

@@ -158,4 +158,13 @@ t('recado do app com pelada leva os botões Vou / Não vou', () => {
   const av = R.muralAtualizado({ items: [] }, { items: [{ id: 'm1', titulo: 'Convocação', txt: 'Bora!', p: 'p1' }, { id: 'm2', titulo: 'Oi', txt: 'Recado' }] }, ctx);
   assert.deepStrictEqual(av[0].rsvp, { g: ctx.gid, p: 'p1' }); assert.ok(!av[1].rsvp);
 });
+t('pelada esquecida: lembra 1 h depois do fim, encerra 12 h depois e a tela inicial só vê o que está marcado', () => {
+  const p = { data: '2026-10-10', hora: '18:00', horaFim: '19:00', status: 'aberta' }, fim = Date.parse('2026-10-10T19:00:00-03:00');
+  assert.ok(!R.lembEncerrar(p, ctx.cfg, fim + 30 * 60e3)); assert.ok(R.lembEncerrar(p, ctx.cfg, fim + 61 * 60e3)); assert.ok(!R.lembEncerrar({ ...p, lembEnc: 1 }, ctx.cfg, fim + 2 * 36e5));
+  assert.ok(!R.encerrarJa(p, ctx.cfg, fim + 11 * 36e5)); assert.ok(R.encerrarJa(p, ctx.cfg, fim + 12 * 36e5)); assert.ok(!R.encerrarJa({ ...p, status: 'encerrada' }, ctx.cfg, fim + 99 * 36e5));
+  assert.ok(R.encerrarJa({ data: '2026-10-09', hora: '16:00', horaFim: '17:00', status: 'aberta' }, ctx.cfg, Date.parse('2026-11-30T20:00:00-03:00')));
+  const av = R.avisoEncerrar(p, 'p1', ctx); assert.deepStrictEqual(av[0].para, ['uA']); assert.match(av[0].texto, /sáb 10\/10 já acabou.*encerra sozinho dom 11\/10 às 07:00/);
+  const r = R.abertasResumo({ b: { data: '2026-10-17', hora: '08:00', status: 'aberta' }, a: p, c: { data: '2026-10-01', status: 'encerrada' } }, ctx.cfg);
+  assert.deepStrictEqual(r.map(x => x.p), ['a', 'b']); assert.strictEqual(r[0].f, fim);
+});
 console.log(`\n${n} testes passaram.`);
