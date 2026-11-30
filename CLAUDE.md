@@ -64,7 +64,7 @@ No ar em https://pelotafc.com.br/app.
 - "Ver demonstração do app" saiu da tela inicial (pedido do Felipe, 23/11/2026): agora é só um textinho pequeno "Ver demonstração do app" no canto de cima à direita do Painel do dono → Visão geral, na linha do "‹ Voltar" (sem descrição nem botão, pedido dele).
 
 - Pelada esquecida aberta (pedido do Felipe, 30/11/2026): 1 hora depois do fim os administradores recebem "⏰ Encerre a pelada" (modelo `enc`, tipo `encerrar` na lista dos Automáticos, grupo Jogo; marca `lembEnc`); 12 horas depois do fim o app encerra sozinho (`encAuto: true`). Quem faz: a rotina de 15 em 15 min (`cuidarAbertas` no `pushPrazoMensalistas`, sem custo novo) e também o app do administrador ao abrir o grupo (`sincPeladas` em core.js), que completa `jogaram` e a divisão quando foi o servidor que encerrou. Peladas antigas esquecidas são encerradas na primeira rodada.
-- 📅 da tela inicial e o "em X dias" do cartão do grupo: SÓ com pelada marcada pelo administrador (campo `grupos/{id}.marcadas` = [{p,d,h,f}], mantido pelo app do administrador e pela rotina do servidor). Antes usava o dia fixo do grupo e mostrava "Sábado 08:00" para sempre. Sem pelada marcada: "Sem jogo marcado por enquanto." e o cartão mostra só "Sábado 08:00".
+- 📅 da tela inicial e o "em X dias" do cartão do grupo: SÓ com pelada marcada pelo administrador (campo `grupos/{id}.marcadas` = [{p,d,h,f}], mantido pelo app do administrador e pela rotina do servidor). Antes usava o dia fixo do grupo e mostrava "Sábado 08:00" para sempre. Sem pelada marcada: a linha do 📅 SOME (pedido do Felipe; só quem não tem nenhuma pelada vê "Crie sua pelada ou entre com o código…") e o cartão mostra só "Sábado 08:00".
 
 ## Pendente
 
