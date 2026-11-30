@@ -143,6 +143,9 @@ function quandoG(G, curto) { if (G.evento && !G.data) return (curto ? '' : '📅
 function proxJogo(G) { if (!G) return null; const agora = Date.now();
   const m = (G.marcadas || []).find(x => x && x.d && Number(x.f) > agora); if (!m) return null;
   const [hh, mm] = String(m.h || '08:00').split(':').map(Number), d = new Date(m.d + 'T00:00'); d.setHours(hh || 0, mm || 0, 0, 0); return d; }
+// calendarinho próprio com o mês e o dia da pelada (o emoji 📅 do iPhone mostra sempre 17 de julho)
+const MES3 = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+function calIc(d) { return `<span class="pl-cal" aria-hidden="true"><i>${MES3[d.getMonth()]}</i><b>${d.getDate()}</b></span>`; }
 function falta(d, longo) { const h0 = new Date(); h0.setHours(0, 0, 0, 0); const dd = new Date(d); dd.setHours(0, 0, 0, 0); const n = Math.round((dd - h0) / 864e5), hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   if (n <= 0) return longo ? (d.getTime() < Date.now() ? 'Rolando agora' : `Hoje, ${hora}`) : 'hoje';
   if (n === 1) return longo ? `Amanhã, ${hora}` : 'amanhã';
@@ -413,8 +416,8 @@ function render() {
     verificarDonoInicio();
     h = `<div class="ob-top"><span class="ob-sim" style="background:var(--pitch);color:var(--pitch-ink)">PELOTA FC</span><span class="ob-dir">${souDono() ? `<button class="dono-bt" data-sh="dono" aria-label="Painel do dono">${ICO_COROA}<span>Painel</span></button>` : ''}<button class="eu-av" data-sh="ir" data-v="perfil" aria-label="Meu perfil">${ini(eu.apelido || eu.nome)}${fotoImg(fotosEu(eu), 'eu-av-img')}</button></span></div>
     ${cartaAtleta(ola, eu)}
-    ${prox ? `<button class="prox-linha" data-sh="abrir" data-v="${prox.g}"><span class="pl-ic">📅</span><span class="grow"><b>${escH(falta(prox.d, true))}</b> · ${escH(GRUPOS[prox.g].nome || 'Pelada')}</span><span class="seta" aria-hidden="true">›</span></button>`
-      : ids.length ? '' : `<div class="prox-linha vazio"><span class="pl-ic">📅</span><span class="grow">Crie sua pelada ou entre com o código de um convite.</span></div>`}
+    ${prox ? `<button class="prox-linha" data-sh="abrir" data-v="${prox.g}">${calIc(prox.d)}<span class="grow"><b>${escH(falta(prox.d, true))}</b> · ${escH(GRUPOS[prox.g].nome || 'Pelada')}</span><span class="seta" aria-hidden="true">›</span></button>`
+      : ids.length ? '' : `<div class="prox-linha vazio"><span class="pl-ic">⚽</span><span class="grow">Crie sua pelada ou entre com o código de um convite.</span></div>`}
     ${adm.filter(g => window.pedidoSuporte(GRUPOS[g])).map(g => `<div class="alerta-sup"><span class="ic">🛟</span><div class="grow"><b>O suporte do Pelota FC pediu acesso</b><span>${escH(GRUPOS[g].nome || 'Pelada')} · acesso por 24 horas</span>
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm sup-sim" data-sh="sup-aceitar" data-v="${g}">Liberar por 24 horas</button><button class="btn sm sup-nao" data-sh="sup-recusar" data-v="${g}">Agora não</button></div></div></div>`).join('')}
     ${ids.filter(avAb).map(g => `<button class="alerta-av" data-sh="avaliar" data-v="${g}"><span class="ic">⭐</span><span><b>Avaliação geral do elenco aberta!</b>${escH(GRUPOS[g].nome || 'Pelada')} · dê sua nota para o elenco</span><span class="ir">Avaliar</span></button>`).join('')}
@@ -1762,7 +1765,7 @@ function telaDemoHome() {
   return `<div class="banner demo-casa"><span><b>Demonstração.</b> Tela inicial de exemplo. Nada aqui é salvo.</span><button class="btn sm" data-sh="demo-sair">Sair</button></div>
     <div class="ob-top"><span class="ob-sim" style="background:var(--pitch);color:var(--pitch-ink)">PELOTA FC</span><span class="ob-dir"><span class="eu-av">L<img class="eu-av-img" src="${escH(F.foto)}" alt=""></span></span></div>
     ${cartaAtleta(ola, { apelido: 'Lipe' }, F)}
-    <button class="prox-linha" data-sh="demo-abrir"><span class="pl-ic">📅</span><span class="grow"><b>Sábado, 08:00</b> · Pelada do Sábado</span><span class="seta" aria-hidden="true">›</span></button>
+    <button class="prox-linha" data-sh="demo-abrir">${calIc((() => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return d; })())}<span class="grow"><b>Sábado, 08:00</b> · Pelada do Sábado</span><span class="seta" aria-hidden="true">›</span></button>
     <h3 class="home-sec">Você administra</h3>
     <button class="clube demo-clube" data-sh="demo-abrir" style="--cor:#1B6A36"><span class="escudo"><span>PS</span></span><span class="grow"><b>Pelada do Sábado</b><span class="sub">Sábado 08:00 · <em>esta semana</em></span></span><span class="papel">Admin</span><span class="seta" aria-hidden="true">›</span></button>
     <div class="home-acoes"><button class="btn primary" data-sh="demo-so">+ Criar pelada</button><button class="btn" data-sh="demo-so">📷 Entrar com código</button></div>
