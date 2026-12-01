@@ -1,0 +1,152 @@
+# Pelota FC · monta o app Android (Google Play) sozinho, sem precisar de computador com Android Studio.
+# - Roda quando a pasta loja/ muda na branch previa-loja ou na main, ou à mão: Actions → "App Android (Google Play)" → Run workflow.
+# - O app abre https://pelotafc.com.br/app/ (o mesmo app do site): o que for publicado com "Publique" já chega no
+#   app Android sem mandar versão nova para a loja. Só precisa de versão nova quando mudar algo da pasta loja/.
+# - Entrega dois arquivos em "Artifacts" (no fim da página da montagem):
+#     PelotaFC-…-google-play  → o .aab que vai para o Google Play Console
+#     PelotaFC-…-celular      → o .apk para instalar direto num Android (teste)
+# - A chave de assinatura e a ligação com o Firebase ficam no Secret Manager do Google (configurar-android.sh, uma vez só).
+#   Sem elas, a montagem só serve para conferir se tudo monta (app de teste, sem avisos no celular).
+name: App Android (Google Play)
+
+on:
+  push:
+    branches: [previa-loja, main]
+    paths: ['loja/**', '!loja/loja-google/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJ: pelada-fc-990d6
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Entrar no Google (sem senha guardada)
+        id: google
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/249043067298/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-publicar@pelada-fc-990d6.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.google.outcome == 'success'
+
+      - name: Pegar a chave de assinatura e a ligação com o Firebase
+        id: seg
+        run: |
+          S="$RUNNER_TEMP/seg"; mkdir -p "$S"
+          pega() { [ "${{ steps.google.outcome }}" = "success" ] && gcloud secrets versions access latest --secret="$1" --project "$PROJ" 2>/dev/null; }
+          if pega android-google-services > "$S/google-services.json" && [ -s "$S/google-services.json" ]; then
+            echo "gs=$S/google-services.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Sem a ligação com o Firebase: os avisos no celular não vão funcionar. Falta rodar o configurar-android.sh no Cloud Shell."
+          fi
+          if pega android-chave > "$S/chave.b64" && base64 -d "$S/chave.b64" > "$S/chave.jks" && [ -s "$S/chave.jks" ] && SENHA=$(pega android-chave-senha) && [ -n "$SENHA" ]; then
+            echo "::add-mask::$SENHA"
+            echo "CHAVE_SENHA=$SENHA" >> "$GITHUB_ENV"
+            echo "chave=$S/chave.jks" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Sem a chave de assinatura: sai só um app de teste (não serve para o Google Play). Falta rodar o configurar-android.sh no Cloud Shell."
+          fi
+          rm -f "$S/chave.b64"
+
+      - name: Montar o projeto Android (Capacitor)
+        working-directory: loja
+        run: |
+          npm install --no-audit --no-fund --loglevel=error
+          npx cap add android
+          python3 preparar.py "${{ github.run_number }}" "1.0.${{ github.run_number }}" "${{ steps.seg.outputs.gs }}"
+          npx cap sync android
+
+      - name: Montar o app
+        working-directory: loja/android
+        run: |
+          chmod +x gradlew
+          V="1.0.${{ github.run_number }}"; mkdir -p "$GITHUB_WORKSPACE/saida/play" "$GITHUB_WORKSPACE/saida/celular"
+          if [ -n "${{ steps.seg.outputs.chave }}" ]; then
+            ./gradlew --no-daemon bundleRelease assembleRelease \
+              -Pandroid.injected.signing.store.file="${{ steps.seg.outputs.chave }}" \
+              -Pandroid.injected.signing.store.password="$CHAVE_SENHA" \
+              -Pandroid.injected.signing.key.alias=pelotafc \
+              -Pandroid.injected.signing.key.password="$CHAVE_SENHA"
+            cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/saida/play/PelotaFC-$V.aab"
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/saida/celular/PelotaFC-$V.apk"
+            echo "TIPO=assinado" >> "$GITHUB_ENV"
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/saida/celular/PelotaFC-$V-TESTE.apk"
+            echo "TIPO=teste" >> "$GITHUB_ENV"
+          fi
+          rm -f "${{ steps.seg.outputs.chave }}"
+
+      - name: Guardar o arquivo do Google Play (.aab)
+        if: env.TIPO == 'assinado'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PelotaFC-1.0.${{ github.run_number }}-google-play
+          path: saida/play/
+          retention-days: 30
+
+      - name: Chave de acesso ao Google Play
+        id: play
+        if: env.TIPO == 'assinado'
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/249043067298/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-publicar@pelada-fc-990d6.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Mandar para o Teste interno do Google Play
+        id: enviar
+        if: env.TIPO == 'assinado' && steps.play.outcome == 'success'
+        continue-on-error: true
+        env:
+          TOKEN_PLAY: ${{ steps.play.outputs.access_token }}
+          NOTAS: ${{ github.event.head_commit.message }}
+        run: |
+          N=$(printf '%s' "${NOTAS:-Versão de teste do Pelota FC.}" | head -n1 | cut -c1-480)
+          python3 loja/enviar-play.py "saida/play/PelotaFC-1.0.${{ github.run_number }}.aab" "$N"
+
+      - name: Guardar o app para instalar no celular (.apk)
+        uses: actions/upload-artifact@v4
+        with:
+          name: PelotaFC-1.0.${{ github.run_number }}-celular
+          path: saida/celular/
+          retention-days: 30
+
+      - name: Resumo
+        run: |
+          V="1.0.${{ github.run_number }}"
+          if [ "$TIPO" = "assinado" ]; then
+            echo "✅ App Android $V montado e assinado (pacote br.com.pelotafc.app, versão ${{ github.run_number }})." >> "$GITHUB_STEP_SUMMARY"
+            echo "Em Artifacts: PelotaFC-$V-google-play (vai para o Play Console) e PelotaFC-$V-celular (instalar direto)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "⚠️ App $V montado só como TESTE (sem a chave e/ou sem os avisos). Falta rodar o configurar-android.sh no Cloud Shell." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${{ steps.enviar.outcome }}" = "success" ]; then echo "📲 Já está no Teste interno do Google Play: é só atualizar na Play Store do celular (pode levar alguns minutos)." >> "$GITHUB_STEP_SUMMARY";
+          elif [ "$TIPO" = "assinado" ]; then echo "⚠️ Não foi para o Teste interno sozinho (ver o passo 'Mandar para o Teste interno'): mande o .aab pelo Play Console." >> "$GITHUB_STEP_SUMMARY"; fi
+          [ -n "${{ steps.seg.outputs.gs }}" ] && echo "Avisos no celular: ligados." >> "$GITHUB_STEP_SUMMARY" || echo "Avisos no celular: sem a ligação com o Firebase." >> "$GITHUB_STEP_SUMMARY"

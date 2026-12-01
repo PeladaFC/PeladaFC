@@ -1,0 +1,28 @@
+{
+  "appId": "br.com.pelotafc.app",
+  "appName": "Pelota FC",
+  "webDir": "www",
+  "server": {
+    "url": "https://pelotafc.com.br/app/",
+    "cleartext": false,
+    "errorPath": "erro.html"
+  },
+  "android": {
+    "appendUserAgent": "PelotaFCApp",
+    "backgroundColor": "#EEF2EB",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DEFAULT"
+    },
+    "FirebaseMessaging": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "Keyboard": {
+      "resizeOnFullScreen": true
+    }
+  }
+}

@@ -57,6 +57,22 @@ exports.chavePush = onRequest({ cors: true, maxInstances: 3 }, async (req, res) 
 });
 
 /* ---------- envio ---------- */
+// app das lojas (Android/iPhone): o aparelho guarda o código do Firebase Cloud Messaging (`fcm`) em users/{uid}/push.
+// Tocar no aviso abre o mesmo endereço do site (o app da loja abre a pelada, a presença ou o pagamento).
+async function enviarFcm(token, p) {
+  try {
+    await admin.messaging().send({ token,
+      notification: { title: p.title, body: p.body },
+      data: { url: String(p.url || URL_APP), titulo: String(p.title || ''), texto: String(p.body || '') },
+      android: { priority: 'high', ttl: 86400000, notification: { channelId: 'avisos', tag: p.tag || undefined } },
+      apns: { payload: { aps: { sound: 'default', 'thread-id': p.tag || undefined } } } });
+    return 'ok';
+  } catch (e) {
+    const c = (e && (e.code || (e.errorInfo && e.errorInfo.code))) || '';
+    if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(c)) return 'morto';
+    logger.warn('falha ao enviar (app da loja)', c, e && e.message); return 'erro';
+  }
+}
 async function enviarPara(uids, aviso) {
   await chaves();
   const lista = [...new Set(uids || [])].slice(0, MAX_DESTINOS);
@@ -78,6 +94,8 @@ async function enviarPara(uids, aviso) {
     const subs = await db.collection(`users/${uid}/push`).get();
     await Promise.all(subs.docs.map(async d => {
       const s = d.data();
+      if (s.fcm) { const r = await enviarFcm(s.fcm, JSON.parse(payload)); if (r === 'ok') ok++; else if (r === 'morto') { mortos++; await d.ref.delete().catch(() => {}); } return; }
+      if (!s.endpoint) return;
       try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, { TTL: 86400, urgency: 'high' }); ok++; }
       catch (e) {
         if (e.statusCode === 404 || e.statusCode === 410) { mortos++; await d.ref.delete().catch(() => {}); }
@@ -222,7 +240,9 @@ exports.pushAvaliacaoCompleta = onDocumentCreated('grupos/{gid}/avaliacoes/{rid}
 
 // Boas-vindas: confirma na hora que a notificação chegou no celular
 exports.pushAtivado = onDocumentCreated('users/{uid}/push/{id}', async ev => {
-  const s = ev.data && ev.data.data(); if (!s || !s.endpoint) return;
+  const s = ev.data && ev.data.data(); if (!s) return;
+  if (s.fcm) { if (await enviarFcm(s.fcm, { title: '🔔 Notificações ativadas', body: 'Pronto! É assim que os avisos da pelada vão chegar no seu celular.', tag: 'boas-vindas', url: URL_APP }) === 'morto') await ev.data.ref.delete().catch(() => {}); return; }
+  if (!s.endpoint) return;
   await chaves();
   try {
     await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },

@@ -1698,6 +1698,62 @@ const PUSH = { pub: null, estado: 'carregando' }; if (MOCK) window.__PUSH = PUSH
 const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const noIcone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const temPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+/* ---------- app das lojas (Google Play / App Store, montado com o Capacitor em loja/) ----------
+   O app da loja abre este mesmo site. Lá dentro: avisos pelo próprio celular (Firebase Cloud Messaging, o aparelho fica em
+   users/{uid}/push/{id} com o campo `fcm`) e arquivos (artes, PDFs, planilhas) gravados no celular e enviados pelo
+   compartilhar do Android, porque o app não baixa arquivo nem tem o compartilhar do navegador. No site nada muda. */
+const NATIVO = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const FMN = () => NATIVO() && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseMessaging;
+(function compartilharNoApp() {
+  const P = NATIVO() && window.Capacitor.Plugins; if (!P || !P.Filesystem || !P.Share) return;
+  const b64 = blob => new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => falha(r.error); r.readAsDataURL(blob); });
+  const nomeOk = n => String(n || 'arquivo').replace(/[\\/:*?"<>|]+/g, '-');
+  async function enviar(files, title, text, url) {
+    const uris = [];
+    for (const f of files || []) uris.push((await P.Filesystem.writeFile({ path: nomeOk(f.name), data: await b64(f), directory: 'CACHE' })).uri);
+    try { await P.Share.share({ files: uris.length ? uris : undefined, title: title || undefined, text: text || undefined, url: url || undefined, dialogTitle: 'Enviar ou salvar' }); }
+    catch (e) { if (/cancel/i.test(String((e && e.message) || e))) throw new DOMException('cancelado', 'AbortError'); throw e; }
+  }
+  try {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: d => enviar((d && d.files) || [], d && d.title, d && d.text, d && d.url) });
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+  } catch (e) { console.warn(e); }
+  // "baixar" (link com download para um blob): vira gravar no celular + compartilhar
+  const clicar = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (this.download && /^blob:/.test(this.href)) {
+      const nome = this.download;
+      fetch(this.href).then(r => r.blob()).then(b => enviar([new File([b], nome, { type: b.type })], nome))
+        .catch(e => { if (!e || e.name !== 'AbortError') { console.warn(e); aviso('Não deu para salvar o arquivo.'); } });
+      return;
+    }
+    return clicar.call(this);
+  };
+})();
+let FMN_LIGADO = false;
+function ligarAvisosNativos() {
+  if (FMN_LIGADO || !FMN()) return; FMN_LIGADO = true;
+  // tocar no aviso: abre o endereço que veio nele (pelada, presença, pagamento, dúvida…), como no site
+  FMN().addListener('notificationActionPerformed', e => { const u = ((e.notification || {}).data || {}).url; if (u && u.startsWith(location.origin)) location.href = u; });
+  if (/android/i.test(navigator.userAgent)) {
+    // com o app aberto o Android não mostra o aviso na barra: aparece um aviso pequeno no próprio app
+    FMN().addListener('notificationReceived', e => { const n = e.notification || {}, d = n.data || {}, t = n.title || d.titulo, c = n.body || d.texto; if (t || c) aviso([t, c].filter(Boolean).join(': ')); });
+    // canal dos avisos (o servidor manda no canal "avisos"; loja/preparar.py diz que é o padrão)
+    if (FMN().createChannel) FMN().createChannel({ id: 'avisos', name: 'Avisos da pelada', description: 'Presença, times, notas, cobranças e recados', importance: 4, visibility: 1, vibration: true }).catch(() => {});
+  }
+}
+async function estadoNativo() {
+  const p = await FMN().checkPermissions();
+  if (p.receive === 'granted') return ls.get('pelota.fcm') ? 'ativo' : 'desligado';
+  return p.receive === 'denied' ? 'bloqueado' : 'desligado';
+}
+async function salvarFcm() {
+  const { token } = await FMN().getToken(); if (!token || !EU) return;
+  const antigo = ls.get('pelota.fcm');
+  if (antigo === token + '|' + EU.uid) return;
+  await B.set(`users/${EU.uid}/push/${'n' + idSub(token).slice(1)}`, { fcm: token, ua: navigator.userAgent.slice(0, 140), t: Date.now() }, { merge: true });
+  ls.set('pelota.fcm', token + '|' + EU.uid);
+}
 function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
 function idSub(endpoint) { let h = 5381; for (let i = 0; i < endpoint.length; i++) h = ((h << 5) + h + endpoint.charCodeAt(i)) >>> 0; return 'd' + h.toString(36) + endpoint.length.toString(36); }
 async function chavePublica() {
@@ -1708,6 +1764,7 @@ async function chavePublica() {
 }
 async function regSW() { if (!('serviceWorker' in navigator)) return null; try { return await navigator.serviceWorker.register('/sw.js', { scope: '/' }); } catch (e) { console.warn(e); return null; } }
 async function avaliarPush() {
+  if (FMN()) { try { PUSH.pub = PUSH.pub || 'nativo'; PUSH.estado = await estadoNativo(); } catch (e) { PUSH.estado = 'indisponivel'; } return PUSH.estado; }
   let est;
   if (ehIOS && !noIcone()) est = 'abrir-icone';
   else if (!temPush()) est = 'sem-suporte';
@@ -1732,6 +1789,15 @@ async function inscrever() {
   await salvarSub(sub);
 }
 function ativarPush() {
+  if (FMN()) { // app da loja: permissão e código do aparelho pelo próprio celular
+    FMN().requestPermissions().then(async p => {
+      if (p.receive !== 'granted') { PUSH.estado = 'bloqueado'; aviso('Sem permissão, as notificações não chegam.'); render(); return; }
+      try { ls.set('pelota.fcm', null); await salvarFcm(); PUSH.estado = 'ativo'; aviso('Notificações ativadas! Já já chega um aviso de teste.'); }
+      catch (e) { console.warn(e); aviso('Não deu para ativar agora. Tente de novo.'); }
+      render();
+    }).catch(e => { console.warn(e); aviso('Não deu para ativar agora. Tente de novo.'); });
+    return;
+  }
   if (!temPush() || !PUSH.pub) { aviso('As notificações ainda não estão disponíveis.'); return; }
   // o pedido de permissão precisa sair direto do toque (exigência do iPhone)
   Notification.requestPermission().then(async perm => {
@@ -1744,6 +1810,11 @@ function ativarPush() {
 // toda vez que o app abre: renova a inscrição (o iPhone às vezes "esquece")
 async function renovarPush() {
   PUSH.iniciado = true;
+  if (FMN()) { // app da loja
+    try { ligarAvisosNativos(); if (!EU) return; if ((await FMN().checkPermissions()).receive === 'granted') await salvarFcm();
+      await avaliarPush(); if (TELA === 'minhas') render(); } catch (e) { console.warn(e); }
+    return;
+  }
   try { await regSW(); if (!EU) return; const est = await avaliarPush();
     if (!MOCK && temPush() && Notification.permission === 'granted' && PUSH.pub) await inscrever();
     if (TELA === 'minhas' && est !== 'carregando') render();
