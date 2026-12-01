@@ -1778,7 +1778,7 @@ const NOTA_COMO = `<div class="stack nota-como" style="gap:10px">
     <li><b>Em cada pelada</b>, a galera te dá notas de 1 a 5 em cada valência (técnica, físico, passe, finalização e defesa; goleiro tem as dele). Isso vira a sua nota naquele grupo.</li>
     <li><b>Cada grupo tem a sua régua:</b> tem pelada que dá nota alta para todo mundo e tem pelada mais exigente.</li>
     <li><b>O app descobre a régua de cada grupo</b> comparando os jogadores que jogam em mais de uma pelada, e corrige: quem é avaliado numa pelada "generosa" não fica com nota inflada, e quem joga numa pelada exigente não sai prejudicado.</li>
-    <li><b>Quem joga mais pesa mais:</b> a pelada em que você tem mais jogos conta mais na sua nota.</li>
+    <li><b>Quem joga mais pesa mais:</b> a pelada em que você jogou mais nos últimos 6 meses conta mais na sua nota. Se ficar um tempo sem jogar, sua nota não cai nem some: fica guardada.</li>
   </ol>
   <p><b>Cores da carta:</b> bronze até 59 · prata de 60 a 79 · ouro de 80 para cima.</p>
   <p class="sub">A nota é recalculada todo dia de madrugada. Só você vê a sua carta; os outros jogadores não veem a sua nota geral.</p></div>`;

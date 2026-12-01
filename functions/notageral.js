@@ -47,5 +47,9 @@ function sugestao(pessoa, genGrupo) {
   return { ovr: Math.round(clamp(pessoa.ovr + g, 0, 99) * 10) / 10, crit: Object.fromEntries(Object.entries(pessoa.crit || {}).map(([k, v]) => [k, Math.round(clamp((v + g) / 20, 1, 5) * 10) / 10])), n: pessoa.grupos };
 }
 
-const pesoObs = x => (x.aval ? 1 : 0.3) * (1 + Math.min(Number(x.j) || 0, 20) / 5);
-module.exports = { calibrar, notasGerais, sugestao, pesoObs };
+// peso de cada grupo na nota geral: conta os jogos dos ÚLTIMOS 6 MESES (jd = datas que o app do administrador guarda).
+// Sem jogos recentes o peso fica no mínimo (1), nunca zero: a nota não cai nem some, só deixa de pesar mais que as outras peladas.
+const SEIS_MESES = 183 * 864e5;
+const jogosRecentes = (x, agora) => Array.isArray(x.jd) ? x.jd.filter(d => Date.parse(d + 'T12:00:00-03:00') >= agora - SEIS_MESES).length : (Number(x.j) || 0);
+const pesoObs = (x, agora = Date.now()) => (x.aval ? 1 : 0.3) * (1 + Math.min(jogosRecentes(x, agora), 20) / 5);
+module.exports = { calibrar, notasGerais, sugestao, pesoObs, jogosRecentes };

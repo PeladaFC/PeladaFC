@@ -68,6 +68,8 @@ No ar em https://pelotafc.com.br/app.
 
 - 30/11/2026: versão 20261130a no ar e Cloud Shell rodado com "✅ Pronto!" (todas as funções no ar, inclusive mpRetorno, notasPlataforma, notaComissao e parceiro, e a rotina da pelada esquecida).
 
+- Nota geral (pedido do Felipe, 30/11/2026): o peso de cada pelada conta só os jogos dos ÚLTIMOS 6 MESES. O app do administrador guarda as datas (`jd` em notas/atual, `datasComNota` em core.js) e o servidor conta (`jogosRecentes`/`pesoObs` em notageral.js). Peso de 1 a 5 (até 20 jogos); sem jogo recente o peso fica em 1, nunca zero: a nota não cai nem some. Ele NÃO quis pesar pelo número de pessoas que avaliam. Texto do "Como é calculada" atualizado.
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
