@@ -66,6 +66,8 @@ No ar em https://pelotafc.com.br/app.
 - Pelada esquecida aberta (pedido do Felipe, 30/11/2026): 1 hora depois do fim os administradores recebem "⏰ Encerre a pelada" (modelo `enc`, tipo `encerrar` na lista dos Automáticos, grupo Jogo; marca `lembEnc`); 12 horas depois do fim o app encerra sozinho (`encAuto: true`). Quem faz: a rotina de 15 em 15 min (`cuidarAbertas` no `pushPrazoMensalistas`, sem custo novo) e também o app do administrador ao abrir o grupo (`sincPeladas` em core.js), que completa `jogaram` e a divisão quando foi o servidor que encerrou. Peladas antigas esquecidas são encerradas na primeira rodada.
 - 📅 da tela inicial e o "em X dias" do cartão do grupo: SÓ com pelada marcada pelo administrador (campo `grupos/{id}.marcadas` = [{p,d,h,f}], mantido pelo app do administrador e pela rotina do servidor). Antes usava o dia fixo do grupo e mostrava "Sábado 08:00" para sempre. Sem pelada marcada: a linha do 📅 SOME (pedido do Felipe; só quem não tem nenhuma pelada vê "Crie sua pelada ou entre com o código…") e o cartão mostra só "Sábado 08:00". O ícone da linha é um calendarinho próprio (`calIc` em app.js, CSS `.pl-cal`) com o MÊS e o DIA da pelada marcada; não usar o emoji 📅 (no iPhone ele mostra sempre 17 de julho). Na demonstração mostra o próximo sábado.
 
+- 30/11/2026: versão 20261130a no ar e Cloud Shell rodado com "✅ Pronto!" (todas as funções no ar, inclusive mpRetorno, notasPlataforma, notaComissao e parceiro, e a rotina da pelada esquecida).
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
