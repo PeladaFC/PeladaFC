@@ -23,4 +23,9 @@ const r2 = N.notasGerais([o('x', 'C', 70), o('y', 'C', 90)]); assert(Math.abs(r2
   // parado em A há 1 ano e jogando em B: a nota continua existindo e B pesa mais
   const q = N.notasGerais([{ u: 'z', g: 'A', kind: 'linha', pos: 'MEI', ovr: 90, w: N.pesoObs({ aval: true, jd: ['2025-10-01'] }, ag), crit: {} }, { u: 'z', g: 'B', kind: 'linha', pos: 'MEI', ovr: 70, w: N.pesoObs({ aval: true, jd: Array(10).fill('2026-11-01') }, ag), crit: {} }]);
   assert(q.porPessoa.z.ovr > 0 && q.porPessoa.z.ovr < 80, 'z: ' + q.porPessoa.z.ovr); }
+// selo de fidelidade: pontes da pelada que mais pesa
+{ const ob = (u, g, w = 1) => ({ u, g, kind: 'linha', pos: 'MEI', ovr: 70, w, crit: {} });
+  const r = N.notasGerais([ob('p1', 'A'), ob('p1', 'B'), ob('p2', 'A'), ob('p2', 'B'), ob('x', 'A'), ob('y', 'C')]).porPessoa;
+  assert(r.x.pontes === 2 && r.x.fid === 2, 'x em A: 2 pontes, média'); assert(r.y.pontes === 0 && r.y.fid === 0, 'y em C: régua em formação');
+  assert(N.nivelFid(1) === 1 && N.nivelFid(4) === 2 && N.nivelFid(5) === 3, 'níveis'); }
 console.log('ok', { gen: r.gen, felipe: f, ana: r.porPessoa.ana.ovr, bia: r.porPessoa.bia.ovr, anaEmB: sg.ovr });

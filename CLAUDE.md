@@ -70,6 +70,8 @@ No ar em https://pelotafc.com.br/app.
 
 - Nota geral (pedido do Felipe, 30/11/2026): o peso de cada pelada conta só os jogos dos ÚLTIMOS 6 MESES. O app do administrador guarda as datas (`jd` em notas/atual, `datasComNota` em core.js) e o servidor conta (`jogosRecentes`/`pesoObs` em notageral.js). Peso de 1 a 5 (até 20 jogos); sem jogo recente o peso fica em 1, nunca zero: a nota não cai nem some. Ele NÃO quis pesar pelo número de pessoas que avaliam. Texto do "Como é calculada" atualizado.
 
+- Selo de fidelidade da nota (pedido do Felipe, 01/12/2026): no canto de cima da carta (`.atl-fid`, abre o "Como é calculada", item 5). Conta as PONTES (jogadores com nota em mais de uma pelada) da pelada que mais pesa na nota da pessoa: ○○○ régua em formação (0), ●○○ baixa (1), ●●○ média (2 a 4), ●●● alta (5+). Uma ponte só já corrige a régua (decisão dele). Servidor grava `pontes` e `fid` em notaGeral/{uid} (`pontesPorGrupo`/`nivelFid` em notageral.js). O selo só aparece depois do primeiro cálculo da madrugada com o servidor novo. Comparar duas cartas lado a lado: ainda não existe.
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.

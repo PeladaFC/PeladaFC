@@ -25,15 +25,22 @@ function calibrar(obs) {
   return { nivel, gen, porU };
 }
 
+// pontes de cada grupo: jogadores dele que também têm nota (do mesmo tipo, linha ou goleiro) em outro grupo
+function pontesPorGrupo(porU) { const out = {}; for (const L of Object.values(porU)) { if (L.length < 2) continue; for (const g of new Set(L.map(o => o.g))) out[g] = (out[g] || 0) + 1; } return out; }
+// selo de fidelidade da nota: 0 = régua em formação (sem ponte), 1 = baixa (1 ponte), 2 = média (2 a 4), 3 = alta (5 ou mais)
+const nivelFid = n => (n >= 5 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0);
+
 // resultado por pessoa: nota geral e atributos já na régua do app
 function notasGerais(obs) {
-  const { nivel, gen, porU } = calibrar(obs), out = {};
+  const { nivel, gen, porU } = calibrar(obs), out = {}, pontes = pontesPorGrupo(porU);
   for (const k in porU) {
     const [u, kind] = k.split('|'), L = porU[k], W = L.reduce((t, o) => t + o.w, 0);
     const crit = {}; const ks = new Set(); L.forEach(o => Object.keys(o.crit || {}).forEach(c => ks.add(c)));
     for (const c of ks) { let t = 0, w = 0; for (const o of L) if (o.crit && o.crit[c] != null) { t += (o.crit[c] * 20 - gen[o.g]) * o.w; w += o.w; } crit[c] = Math.round(clamp(t / w, 20, 99)); }
     const pos = (() => { const c = {}; L.forEach(o => { c[o.pos] = (c[o.pos] || 0) + o.w; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; })();
-    const r = { ovr: Math.round(clamp(nivel[k], 0, 99)), kind, pos, crit, grupos: L.length, peso: W };
+    // fidelidade: quantas pontes tem a pelada que mais pesa na nota da pessoa
+    const princ = L.reduce((a, o) => (o.w > a.w ? o : a), L[0]).g, np = pontes[princ] || 0;
+    const r = { ovr: Math.round(clamp(nivel[k], 0, 99)), kind, pos, crit, grupos: L.length, peso: W, pontes: np, fid: nivelFid(np) };
     // a pessoa pode ter nota de linha e de goleiro: fica a de quem joga mais
     if (!out[u] || out[u].peso < W) out[u] = r;
   }
@@ -52,4 +59,4 @@ function sugestao(pessoa, genGrupo) {
 const SEIS_MESES = 183 * 864e5;
 const jogosRecentes = (x, agora) => Array.isArray(x.jd) ? x.jd.filter(d => Date.parse(d + 'T12:00:00-03:00') >= agora - SEIS_MESES).length : (Number(x.j) || 0);
 const pesoObs = (x, agora = Date.now()) => (x.aval ? 1 : 0.3) * (1 + Math.min(jogosRecentes(x, agora), 20) / 5);
-module.exports = { calibrar, notasGerais, sugestao, pesoObs, jogosRecentes };
+module.exports = { pontesPorGrupo, nivelFid, calibrar, notasGerais, sugestao, pesoObs, jogosRecentes };

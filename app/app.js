@@ -145,6 +145,7 @@ function proxJogo(G) { if (!G) return null; const agora = Date.now();
   const [hh, mm] = String(m.h || '08:00').split(':').map(Number), d = new Date(m.d + 'T00:00'); d.setHours(hh || 0, mm || 0, 0, 0); return d; }
 // calendarinho próprio com o mês e o dia da pelada (o emoji 📅 do iPhone mostra sempre 17 de julho)
 const MES3 = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+const FID_N = ['em formação', 'baixa', 'média', 'alta'];
 function calIc(d) { return `<span class="pl-cal" aria-hidden="true"><i>${MES3[d.getMonth()]}</i><b>${d.getDate()}</b></span>`; }
 function falta(d, longo) { const h0 = new Date(); h0.setHours(0, 0, 0, 0); const dd = new Date(d); dd.setHours(0, 0, 0, 0); const n = Math.round((dd - h0) / 864e5), hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   if (n <= 0) return longo ? (d.getTime() < Date.now() ? 'Rolando agora' : `Hoje, ${hora}`) : 'hoje';
@@ -759,7 +760,10 @@ function cartaAtleta(ola, eu, F) { // F: dados de exemplo (demonstração)
   const anoAtual = String(new Date().getFullYear()), lista = [...new Set([anoAtual, ...Object.keys(anos)])].sort().reverse(), ano = UIp.temporada && (lista.includes(UIp.temporada) || UIp.temporada === 'todas') ? UIp.temporada : anoAtual;
   const tudo = { j: 0, g: 0, a: 0, mvp: 0 }; Object.values(anos).forEach(v => { for (const k in tudo) tudo[k] += v[k]; });
   const T = ano === 'todas' ? tudo : anos[ano] || { j: 0, g: 0, a: 0, mvp: 0 };
-  return `<div class="atl-carta"><span class="hh-ola">${ola}${nome ? ', ' + escH(nome) : ''}.</span>
+  // selo de fidelidade da nota (quantas pontes a pelada principal tem com as outras)
+  const fid = NGERAL && NGERAL.fid != null && ovrG != null ? Number(NGERAL.fid) : null;
+  const selo = fid == null ? '' : `<button type="button" class="atl-fid f${fid}" data-sh="nota-como" aria-label="Fidelidade da nota: ${FID_N[fid]}"><i aria-hidden="true">${[1, 2, 3].map(i => i <= fid ? '●' : '○').join('')}</i>${fid ? 'Fidelidade ' + FID_N[fid] : 'Régua em formação'}</button>`;
+  return `<div class="atl-carta">${selo}<span class="hh-ola">${ola}${nome ? ', ' + escH(nome) : ''}.</span>
     <div class="atl-corpo"><div class="atl-esc-wrap"><div class="atl-escudo ${tier}"><span class="atl-foto">${escH((nome[0] || '?').toUpperCase())}${fotoImg(fotos, 'atl-foto-img')}</span>${ovrG != null ? `<span class="atl-nivel">${ovrG}</span>` : ''}</div>${(posG || pos) ? `<span class="atl-pos">${escH(POSN[posG || pos] || posG || pos)}</span>` : ''}</div>
       <div class="atl-dir">${atr ? atr.map(([n, v]) => `<div class="atl-at"><span>${n}</span><b>${Math.max(0, Math.min(99, v))}</b></div>`).join('')
         : `<p class="atl-vazio">${L.length ? 'Seus números aparecem depois da primeira avaliação da galera.' : (Object.keys(GRUPOS).length ? 'Abra suas peladas para montar sua carta.' : 'Sua carta de atleta aparece aqui depois que você entrar no elenco de uma pelada.')}</p>`}</div></div>
@@ -1758,7 +1762,7 @@ function tourCasa() { if (!window.tourGuia || TELA !== 'demohome') return;
   ], { fimTxt: 'Abrir a pelada', aoFim: () => { const b = document.querySelector('.demo-clube'); if (b) b.click(); } }); }
 function sairDemo() { const de = DEMO && DEMO.de; DEMO = null; window.pararPelada(); if (de === 'dono') { ir('dono'); if (!UIp.painel || !UIp.painel.dados) carregarPainel(); } else ir('minhas'); window.scrollTo(0, 0); }
 function demoCarta() { const ano = String(new Date().getFullYear()), crit = { tec: 78, fis: 71, pas: 80, fin: 68, mar: 62 };
-  return { foto: window.avatarDesenho ? window.avatarDesenho(7) : '', NG: { ovr: 74, kind: 'linha', pos: 'MEI', crit },
+  return { foto: window.avatarDesenho ? window.avatarDesenho(7) : '', NG: { ovr: 74, kind: 'linha', pos: 'MEI', crit, fid: 2, pontes: 3 },
     L: [{ _gid: 'demo', ovr: 74, kind: 'linha', pos: 'MEI', j: 12, crit: { tec: 4, fis: 3.5, pas: 4, fin: 3.4, mar: 3.1 }, anos: { [ano]: { j: 12, g: 5, a: 7, mvp: 2 } } }] }; }
 function telaDemoHome() {
   const hr = new Date().getHours(), ola = hr < 5 ? 'Boa noite' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite', F = demoCarta();
@@ -1779,6 +1783,7 @@ const NOTA_COMO = `<div class="stack nota-como" style="gap:10px">
     <li><b>Cada grupo tem a sua régua:</b> tem pelada que dá nota alta para todo mundo e tem pelada mais exigente.</li>
     <li><b>O app descobre a régua de cada grupo</b> comparando os jogadores que jogam em mais de uma pelada, e corrige: quem é avaliado numa pelada "generosa" não fica com nota inflada, e quem joga numa pelada exigente não sai prejudicado.</li>
     <li><b>Quem joga mais pesa mais:</b> a pelada em que você jogou mais nos últimos 6 meses conta mais na sua nota. Se ficar um tempo sem jogar, sua nota não cai nem some: fica guardada.</li>
+    <li><b>Selo de fidelidade:</b> fica no canto da carta e mostra o quanto dá para confiar na régua da sua pelada principal. Cada ponte é um jogador que também joga em outra pelada do app. ○○○ régua em formação (nenhuma ponte, a nota ainda não foi comparada com outras peladas) · ●○○ baixa (1 ponte) · ●●○ média (2 a 4) · ●●● alta (5 ou mais).</li>
   </ol>
   <p><b>Cores da carta:</b> bronze até 59 · prata de 60 a 79 · ouro de 80 para cima.</p>
   <p class="sub">A nota é recalculada todo dia de madrugada. Só você vê a sua carta; os outros jogadores não veem a sua nota geral.</p></div>`;

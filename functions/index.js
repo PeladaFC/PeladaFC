@@ -354,7 +354,7 @@ async function calcularNotaGeral() {
   }
   const { porPessoa, gen } = NG.notasGerais(obs), agora = Date.now();
   let bt = db.batch(), n = 0; const flush = async () => { if (n) { await bt.commit(); bt = db.batch(); n = 0; } };
-  for (const [u, r] of Object.entries(porPessoa)) { bt.set(db.doc('notaGeral/' + u), { ovr: r.ovr, kind: r.kind, pos: r.pos, crit: r.crit, grupos: r.grupos, em: agora }); if (++n >= 400) await flush(); }
+  for (const [u, r] of Object.entries(porPessoa)) { bt.set(db.doc('notaGeral/' + u), { ovr: r.ovr, kind: r.kind, pos: r.pos, crit: r.crit, grupos: r.grupos, pontes: r.pontes, fid: r.fid, em: agora }); if (++n >= 400) await flush(); }
   await flush();
   await db.doc('servidor/notaGeral').set({ gen, em: agora, pessoas: Object.keys(porPessoa).length, grupos: Object.keys(gen).length });
   // sugestões para quem está pendente (entrou no grupo e ainda não está no elenco)
