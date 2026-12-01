@@ -72,6 +72,8 @@ No ar em https://pelotafc.com.br/app.
 
 - Selo de fidelidade da nota (pedido do Felipe, 01/12/2026): no canto de cima da carta (`.atl-fid`, abre o "Como é calculada", item 5). Conta as PONTES (jogadores com nota em mais de uma pelada) da pelada que mais pesa na nota da pessoa: ○○○ régua em formação (0), ●○○ baixa (1), ●●○ média (2 a 4), ●●● alta (5+). Uma ponte só já corrige a régua (decisão dele). Servidor grava `pontes` e `fid` em notaGeral/{uid} (`pontesPorGrupo`/`nivelFid` em notageral.js). O selo só aparece depois do primeiro cálculo da madrugada com o servidor novo. Comparar duas cartas lado a lado: ele NÃO quer (01/12). O selo é temporário ("brincadeira inicial"): quando o app tiver gente suficiente ligando as peladas, ele vai pedir para retirar. Regra das pontes fica como está (total de pontes da pelada, não por ligação).
 
+- 01/12/2026: versão 20261201a no ar (nota com jogos dos últimos 6 meses + selo de fidelidade) e Cloud Shell rodado com "✅ Pronto!" (na 2ª rodada todas as funções vieram "Skipped" = já estavam atualizadas). Conferir em 02/12 se o selo apareceu nas cartas depois do cálculo da madrugada.
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
