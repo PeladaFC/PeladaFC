@@ -424,7 +424,7 @@ function render() {
     ${ids.filter(avAb).map(g => `<button class="alerta-av" data-sh="avaliar" data-v="${g}"><span class="ic">⭐</span><span><b>Avaliação geral do elenco aberta!</b>${escH(GRUPOS[g].nome || 'Pelada')} · dê sua nota para o elenco</span><span class="ir">Avaliar</span></button>`).join('')}
     ${ids.length ? '' : `<button class="ob-opt conheca" data-sh="demo"><span class="ic" style="background:var(--pitch-soft)">⚽</span><span class="grow"><b>Veja como o app funciona</b><span class="sub">Uma pelada de exemplo, com passo a passo. Leva 1 minuto.</span></span><span class="seta" aria-hidden="true">›</span></button>`}
     ${cartaoCidade()}${cartaoPush()}
-    <div class="home-acoes"><button class="btn primary" data-sh="formar">+ Formar grupo</button><button class="btn" data-sh="ir" data-v="codigo">📷 Entrar com código</button></div>
+    <div class="home-acoes"><button class="btn primary fg-bt" data-sh="formar">+ Formar grupo</button><button class="btn" data-sh="ir" data-v="codigo">📷 Entrar com código</button></div>
     ${adm.length ? `<h3 class="home-sec">Você administra</h3>${adm.map(g => card(g, true)).join('')}` : ''}
     ${jog.length ? `<h3 class="home-sec">Você joga</h3>${jog.map(g => card(g, false)).join('')}` : ''}
     <h3 class="home-sec">Chame a galera</h3>
@@ -614,45 +614,40 @@ function telaFormar() {
   if (!FG) FG = fgNovo();
   const n = FG.p, ev = FG.tipo === 'evento';
   const pontos = `<div class="fg-pp" aria-label="Passo ${n} de ${FG_TOT}">${Array.from({ length: FG_TOT }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
-  const pag = (tit, sub, corpo, pe) => `<div class="fg${FG.dir > 0 ? ' fg-vai' : FG.dir < 0 ? ' fg-volta' : ''}">${pontos}<div class="fg-tit"><span class="fg-rot">Passo ${n} de ${FG_TOT}</span><h2>${tit}</h2>${sub ? `<p class="lead">${sub}</p>` : ''}</div>
-    <div class="fg-corpo stack">${corpo}</div><div class="fg-pe">${pe}</div></div>`;
+  // cartão no meio da tela, sempre da mesma altura; só o miolo desliza de uma página para outra
+  const pag = (tit, corpo, pe) => `<div class="fg-bg"><div class="fg-card" role="dialog" aria-modal="true" aria-label="Formar grupo">${pontos}
+    <div class="fg-in${FG.dir > 0 ? ' fg-vai' : FG.dir < 0 ? ' fg-volta' : ''}"><div class="fg-tit"><span class="fg-rot">Passo ${n} de ${FG_TOT}</span><h2>${tit}</h2></div><div class="fg-corpo">${corpo}</div></div>
+    <div class="fg-pe">${pe}</div></div></div>`;
   const dois = (a, b) => `<div class="fg-dois">${a}${b}</div>`;
-  const voltar = `<button class="btn" data-sh="fg-voltar">Voltar</button>`;
-  if (n === 1) return pag('Como se chama o grupo?', 'É o nome que a galera vai ver no app.',
-    `<label class="field"><span>Nome do grupo</span><input type="text" id="n-nome" maxlength="40" placeholder="Ex.: Pelada do Sábado" value="${escH(FG.nome)}" enterkeyhint="next"></label>
-    ${campoUFCidade('n', FG.cidade, FG.uf)}<p class="sub" style="margin:0">A cidade ajuda a galera a achar o grupo e entra nos avisos.</p>`,
-    dois(voltar, `<button class="btn primary" data-sh="fg-ok">Próximo</button>`));
-  if (n === 2) return pag('Quando vocês jogam?', 'Dá para mudar tudo depois nos Ajustes.',
-    `<div class="field"><span>Tipo</span><div class="pick fg-tipo"><button type="button" data-sh="fg-tipo" data-v="fixa" aria-pressed="${!ev}">Fixa (toda semana)</button><button type="button" data-sh="fg-tipo" data-v="evento" aria-pressed="${ev}">Evento livre</button></div>
-      <p class="sub" style="margin:6px 0 0">${ev ? 'Sem cobrança e sem dia fixo: o administrador marca cada pelada na data que quiser. Ninguém entra como mensalista nem diarista: quem confirma primeiro garante a vaga.' : 'Tem mensalistas e diaristas, e acontece toda semana no mesmo dia.'}</p></div>
-    ${ev ? '' : `<label class="field"><span>Dia da semana</span><select id="n-dia">${DIASN.map((d, i) => `<option value="${i}" ${i === FG.dia ? 'selected' : ''}>${d}</option>`).join('')}</select></label>`}
-    <div class="fg-horas"><label class="field"><span>Começa às</span><input type="time" id="n-hora" value="${escH(FG.hora)}"></label><label class="field"><span>Termina às</span><input type="time" id="n-fim" value="${escH(FG.fim)}"></label></div>`,
-    dois(voltar, `<button class="btn primary" data-sh="fg-ok">Próximo</button>`));
-  if (n === 3) return pag(ev ? 'Como são os times?' : 'Times e valores', ev ? 'Usado no sorteio. Dá para mudar a cada pelada.' : 'Usado no sorteio e na cobrança. Dá para mudar depois nos Ajustes.',
-    `<div class="fg-horas"><label class="field"><span>Quantos times</span><select id="n-times">${[2, 3, 4].map(x => `<option ${x === FG.times ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-      <label class="field"><span>Jogadores de linha por time</span><input type="number" id="n-por" value="${FG.por}" min="3" max="11" inputmode="numeric"></label></div>
-    ${ev ? '' : `<div class="fg-horas"><label class="field"><span>Mensalidade (R$)</span><input type="number" id="n-mens" value="${FG.mens}" min="0" inputmode="numeric"></label><label class="field"><span>Diária (R$)</span><input type="number" id="n-dia2" value="${FG.diaria}" min="0" inputmode="numeric"></label></div>
-      <p class="sub" style="margin:0">Mensalista paga o mês; diarista paga só quando joga. Sem cobrança? Deixe 0.</p>`}`,
-    dois(voltar, `<button class="btn primary" data-sh="fg-ok">${FG.gid ? 'Próximo' : 'Formar grupo'}</button>`));
+  const voltar = `<button class="btn" data-sh="fg-voltar">Voltar</button>`, prox = t => `<button class="btn primary" data-sh="fg-ok">${t || 'Próximo'}</button>`;
+  if (n === 1) return pag('Nome do grupo',
+    `<label class="field"><span>Nome</span><input type="text" id="n-nome" maxlength="40" placeholder="Ex.: Pelada do Sábado" value="${escH(FG.nome)}" enterkeyhint="next"></label>
+    ${campoUFCidade('n', FG.cidade, FG.uf)}`, dois(voltar, prox()));
+  if (n === 2) return pag('Quando vocês jogam?',
+    `<div class="pick fg-tipo"><button type="button" data-sh="fg-tipo" data-v="fixa" aria-pressed="${!ev}">Toda semana</button><button type="button" data-sh="fg-tipo" data-v="evento" aria-pressed="${ev}">Datas livres</button></div>
+    <p class="sub fg-nota">${ev ? 'Sem cobrança. Você marca cada pelada quando quiser.' : 'Com mensalistas e diaristas.'}</p>
+    ${ev ? '' : `<label class="field"><span>Dia</span><select id="n-dia">${DIASN.map((d, i) => `<option value="${i}" ${i === FG.dia ? 'selected' : ''}>${d}</option>`).join('')}</select></label>`}
+    <div class="fg-2col"><label class="field"><span>Começa</span><input type="time" id="n-hora" value="${escH(FG.hora)}"></label><label class="field"><span>Termina</span><input type="time" id="n-fim" value="${escH(FG.fim)}"></label></div>`,
+    dois(voltar, prox()));
+  if (n === 3) return pag(ev ? 'Times' : 'Times e valores',
+    `<div class="fg-2col"><label class="field"><span>Times</span><select id="n-times">${[2, 3, 4].map(x => `<option ${x === FG.times ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label class="field"><span>Na linha, por time</span><input type="number" id="n-por" value="${FG.por}" min="3" max="11" inputmode="numeric"></label></div>
+    ${ev ? '' : `<div class="fg-2col"><label class="field"><span>Mensalidade (R$)</span><input type="number" id="n-mens" value="${FG.mens}" min="0" inputmode="numeric"></label><label class="field"><span>Diária (R$)</span><input type="number" id="n-dia2" value="${FG.diaria}" min="0" inputmode="numeric"></label></div>`}`,
+    dois(voltar, prox(FG.gid ? 'Próximo' : 'Formar grupo')));
   if (n === 4) { const E = FG.escCmp;
-    return pag('Escudo do grupo', 'Aparece na tela inicial e nas artes dos destaques. Sem escudo, o app usa as iniciais.',
-    E ? `<p class="sub" style="margin:0">O app tirou a cor do fundo. Veja como fica no fundo xadrez (transparente) e no verde das artes, e escolha.</p>
-      <div class="esc-cmp">${[[E.sem, 'Sem fundo', 'fg-esc-sem', 1], [E.orig, 'Original', 'fg-esc-orig', 0]].map(([src, lbl, act, pri]) => `<button class="esc-op" data-sh="${act}"><span class="esc-bx xad"><img src="${src}" alt=""></span><span class="esc-bx verde"><img src="${src}" alt=""></span><b>${lbl}</b><span class="btn ${pri ? 'primary' : ''} block">${pri ? 'Usar este' : 'Manter original'}</span></button>`).join('')}</div>
-      <p class="sub" style="margin:0">Se o escudo ficou com buracos ou o fundo não saiu direito, mantenha o original.</p>`
+    return pag('Escudo',
+    E ? `<div class="esc-cmp">${[[E.sem, 'Sem fundo', 'fg-esc-sem', 1], [E.orig, 'Original', 'fg-esc-orig', 0]].map(([src, lbl, act, pri]) => `<button class="esc-op" data-sh="${act}"><span class="esc-bx xad"><img src="${src}" alt=""></span><span class="esc-bx verde"><img src="${src}" alt=""></span><b>${lbl}</b><span class="btn ${pri ? 'primary' : ''} block">${pri ? 'Usar este' : 'Manter'}</span></button>`).join('')}</div>`
     : `<div class="fg-esc-box">${fgEscudoHTML()}</div>
-      <div class="dica-foto"><b>🛡️ Para o escudo ficar bonito nas artes</b><ul><li><b>PNG com fundo transparente</b> (sem fundo branco ou colorido em volta)</li><li>Só o escudo, sem textos ou bordas sobrando</li><li>Imagem nítida, de pelo menos 500 pixels</li></ul></div>
       <label class="btn block">${FG.escudo ? 'Trocar escudo' : 'Escolher imagem'}<input type="file" accept="image/png,image/webp,image/*" id="fg-escudo" class="vh"></label>
-      <p class="sub" style="margin:0">Se a imagem tiver fundo, o app oferece tirar o fundo antes de salvar.</p>`,
-    E ? voltar : dois(voltar, FG.escudo ? `<button class="btn primary" data-sh="fg-ok">Próximo</button>` : `<button class="btn primary" data-sh="fg-ok">Fazer depois</button>`)); }
-  const link = fgLink(), txt = fgConviteTxt(), G = GRUPOS[FG.gid] || {};
+      <p class="sub fg-nota" style="text-align:center">De preferência PNG sem fundo.</p>`,
+    dois(voltar, E ? '<span></span>' : prox(FG.escudo ? 'Próximo' : 'Fazer depois'))); }
+  const link = fgLink(), txt = fgConviteTxt();
   UIp.qrLink = link; UIp.qrTxt = txt;
-  return pag('Grupo formado! 🎉', 'Agora chame a galera. Quem entrar pelo link ou pelo QR Code já cai direto no grupo.',
-    `<div class="fg-conv"><div class="fg-conv-h">${fgEscudoHTML()}<span class="grow"><b>${escH(G.nome || FG.nome)}</b><span class="sub">${escH(quandoG(G))}</span></span></div>
-      <div class="fg-qr">${window.qrSVG(link)}</div>
-      <div class="num fg-link">${escH(link)}</div><div class="sub" style="text-align:center">Código do grupo: <b>${escH(G.codigo || '')}</b></div></div>
-    <a class="btn wa block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Enviar convite no WhatsApp</a>
-    <div class="fg-dois"><button class="btn" data-sh="copiar-qrg">Copiar link</button>${navigator.share ? '<button class="btn" data-sh="share-qrg">Compartilhar…</button>' : ''}</div>
-    <p class="sub fg-depois">Dentro do grupo, na ⚙️ engrenagem (Ajustes), você coloca a chave Pix para receber, o local do jogo, os nomes dos times e os avisos automáticos.</p>`,
+  return pag('Grupo formado! 🎉',
+    `<p class="sub fg-nota" style="text-align:center">Quem entrar pelo link ou pelo QR Code já cai no grupo.</p>
+    <div class="fg-qr">${window.qrSVG(link)}</div>
+    <div class="fg-dois"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">WhatsApp</a><button class="btn" data-sh="${navigator.share ? 'share-qrg' : 'copiar-qrg'}">${navigator.share ? 'Compartilhar' : 'Copiar link'}</button></div>
+    <p class="sub fg-nota" style="text-align:center">Pix, local e avisos: na ⚙️ dentro do grupo.</p>`,
     `<button class="btn primary block" data-sh="fg-entrar">Entrar na minha pelada</button>`);
 }
 // lê os campos da página aberta; devolve o texto do erro (ou '')
@@ -1930,7 +1925,7 @@ function telaDemoHome() {
     <div class="ob-top"><span class="ob-sim" style="background:var(--pitch);color:var(--pitch-ink)">PELOTA FC</span><span class="ob-dir"><span class="eu-av">L<img class="eu-av-img" src="${escH(F.foto)}" alt=""></span></span></div>
     ${cartaAtleta(ola, { apelido: 'Lipe' }, F)}
     <button class="prox-linha" data-sh="demo-abrir">${calIc((() => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return d; })())}<span class="grow"><b>Sábado, 08:00</b> · Pelada do Sábado</span><span class="seta" aria-hidden="true">›</span></button>
-    <div class="home-acoes"><button class="btn primary" data-sh="demo-so">+ Formar grupo</button><button class="btn" data-sh="demo-so">📷 Entrar com código</button></div>
+    <div class="home-acoes"><button class="btn primary fg-bt" data-sh="demo-so">+ Formar grupo</button><button class="btn" data-sh="demo-so">📷 Entrar com código</button></div>
     <h3 class="home-sec">Você administra</h3>
     <button class="clube demo-clube" data-sh="demo-abrir" style="--cor:#1B6A36"><span class="escudo"><span>PS</span></span><span class="grow"><b>Pelada do Sábado</b><span class="sub">Sábado 08:00 · <em>esta semana</em></span></span><span class="papel">Admin</span><span class="seta" aria-hidden="true">›</span></button>
     <button class="ob-link" style="align-self:center;margin-top:6px;font-size:13px" data-sh="demo-tour-casa">Ver o passeio de novo</button>`;
