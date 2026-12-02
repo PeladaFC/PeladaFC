@@ -416,7 +416,7 @@ function render() {
     const hr = new Date().getHours(), ola = hr < 5 ? 'Boa noite' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
     const eu = PERFIL || {};
     verificarDonoInicio();
-    h = `<div class="ob-top"><span class="ob-sim" style="background:var(--pitch);color:var(--pitch-ink)">PELOTA FC</span><span class="ob-dir">${souDono() ? `<button class="dono-bt" data-sh="dono" aria-label="Painel do dono">${ICO_COROA}<span>Painel</span></button>` : ''}<button class="eu-av" data-sh="ir" data-v="perfil" aria-label="Meu perfil">${ini(eu.apelido || eu.nome)}${fotoImg(fotosEu(eu), 'eu-av-img')}</button></span></div>
+    h = `<div class="ob-top"><span class="ob-sim" style="background:var(--pitch);color:var(--pitch-ink)">PELOTA FC</span><span class="ob-dir">${souDono() ? `<button class="dono-bt" data-sh="dono" aria-label="Painel do dono${pendDono() ? ` (${pendDono()} para ver)` : ''}">${ICO_COROA}<span>Painel</span>${pendDono() ? `<span class="dono-n">${pendDono()}</span>` : ''}</button>` : ''}<button class="eu-av" data-sh="ir" data-v="perfil" aria-label="Meu perfil">${ini(eu.apelido || eu.nome)}${fotoImg(fotosEu(eu), 'eu-av-img')}</button></span></div>
     ${cartaAtleta(ola, eu)}
     ${prox ? `<button class="prox-linha" data-sh="abrir" data-v="${prox.g}">${calIc(prox.d)}<span class="grow"><b>${escH(falta(prox.d, true))}</b> · ${escH(GRUPOS[prox.g].nome || 'Pelada')}</span><span class="seta" aria-hidden="true">›</span></button>`
       : ids.length ? '' : `<div class="prox-linha vazio"><span class="pl-ic">⚽</span><span class="grow">Forme seu grupo ou entre com o código de um convite.</span></div>`}
@@ -477,7 +477,7 @@ function render() {
   el.dataset.tela = t;
   if (['minhas', 'boas', 'login', 'criar'].includes(t)) try { localStorage.setItem('pf_logado', t === 'minhas' ? '1' : '0'); } catch (e) {}
   if (t === 'minhas' && de && de.r.height) animarCarta(el, de);
-  if (t === 'minhas') { vtExemplosMock(); vtAgendar(); guiaCasa(); }
+  if (t === 'minhas') { vtExemplosMock(); vtAgendar(); guiaCasa(); contarErros(); }
   if (t === 'donovitform') vtUrlPrev().then(vtPrev);
 }
 // A carta nasce do cartão verde: mesma posição e altura, e vai crescendo até caber as valências e os números.
@@ -885,6 +885,15 @@ function ouvirMinhasDuvidas() {
   UNSUB_DUV = B.listenOnde('suporte', 'uid', EU.uid, ds => { MINHAS_DUV = ds.map(x => ({ id: x.id, ...x.data })).sort((a, b) => b.em - a.em); if (window.atualizarDuvidas) window.atualizarDuvidas(); }, e => console.warn(e));
 }
 // dono: começa a ouvir as dúvidas abertas na primeira vez que abre o painel; devolve quantas estão pendentes
+// Contadores do Painel do dono: tipos de erro que ainda estão na lista (some quando você toca em "Apagar")
+// e pedidos de suporte abertos. Aparecem na aba Erros e no botão 👑 Painel da tela inicial.
+let DONO_ERR_N = 0, ERRS_EM = 0;
+function errosN() { return (UIp.erros || {}).lista ? gruposErros().length : DONO_ERR_N; }
+function contarErros() {
+  if (!souDono() || Date.now() - ERRS_EM < 10 * 6e4) return; ERRS_EM = Date.now();
+  B.ultimos('erros', 'em', 500).then(l => { const n = new Set((l || []).map(x => x.data.chave || x.data.msg)).size; if (n !== DONO_ERR_N) { DONO_ERR_N = n; if (TELA === 'minhas' || /^dono/.test(TELA)) render(); } }).catch(e => console.warn(e));
+}
+function pendDono() { return errosN() + (UIp.notasOk ? ouvirDuvidasDono() : 0); }
 function ouvirDuvidasDono() {
   if (!UNSUB_DUV_DONO && EU && UIp.notasOk) UNSUB_DUV_DONO = B.listenOnde('suporte', 'status', 'aberto', ds => {
     DUV_DONO = ds.map(x => ({ id: x.id, ...x.data })).sort((a, b) => a.em - b.em); if (/^dono/.test(TELA)) render(); }, e => console.warn(e));
@@ -1031,7 +1040,7 @@ async function notasServidor(acao, extra) {
   if (!r.ok) throw Object.assign(new Error(j.erro || 'Não deu certo agora. Tente de novo.'), { status: r.status });
   return j;
 }
-function abasDono(at) { return `<div class="pick abas-dono" style="margin:6px 0 4px"><button type="button" data-sh="dono" aria-pressed="${at === 'dono'}">Visão geral</button><button type="button" data-sh="dono-grupos" aria-pressed="${at === 'grupos'}">Grupos</button><button type="button" data-sh="dono-reps" aria-pressed="${at === 'reps'}">Represen&shy;tantes</button><button type="button" data-sh="notas" aria-pressed="${at === 'notas'}">Notas fiscais</button><button type="button" data-sh="dono-vitrine" aria-pressed="${at === 'vitrine'}">Vitrine</button><button type="button" data-sh="dono-erros" aria-pressed="${at === 'erros'}">Erros</button><button type="button" class="aba-sup" data-sh="dono-suporte" aria-pressed="${at === 'suporte'}">🛟 Suporte técnico${ouvirDuvidasDono() ? `<span class="badge-n">${ouvirDuvidasDono()}</span>` : ''}</button></div>`; }
+function abasDono(at) { return `<div class="pick abas-dono" style="margin:6px 0 4px"><button type="button" data-sh="dono" aria-pressed="${at === 'dono'}">Visão geral</button><button type="button" data-sh="dono-grupos" aria-pressed="${at === 'grupos'}">Grupos</button><button type="button" data-sh="dono-reps" aria-pressed="${at === 'reps'}">Represen&shy;tantes</button><button type="button" data-sh="notas" aria-pressed="${at === 'notas'}">Notas fiscais</button><button type="button" data-sh="dono-vitrine" aria-pressed="${at === 'vitrine'}">Vitrine</button><button type="button" data-sh="dono-erros" aria-pressed="${at === 'erros'}">Erros${errosN() ? `<span class="badge-n">${errosN()}</span>` : ''}</button><button type="button" class="aba-sup" data-sh="dono-suporte" aria-pressed="${at === 'suporte'}">🛟 Suporte técnico${ouvirDuvidasDono() ? `<span class="badge-n">${ouvirDuvidasDono()}</span>` : ''}</button></div>`; }
 /* ================= Vitrine (Painel do dono → Vitrine): avisos e divulgação do app inteiro =================
    Não confundir com a aba Avisos de cada pelada: a Vitrine é só do dono do app e vale para todo mundo.
    O dono escreve (texto, imagem ou vídeo curto, botão com link), escolhe quem recebe (Organizadores, Jogadores,
@@ -1706,22 +1715,26 @@ async function carregarCobranca(forcar) {
 const lojaCompra = () => NATIVO() && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases;
 const podeAssinar = () => MOCK || !!lojaCompra();
 // abre a assinatura da loja; devolve o código da compra (purchaseToken)
-async function comprarAssinatura() {
+async function comprarAssinatura(semGratis) {
   if (MOCK) return 'mock-' + Date.now();
   const P = lojaCompra(); if (!P) throw new Error('A assinatura é feita no app Pelota FC, baixado na Google Play.');
   let oferta = null;
   try { const { products } = await P.getProducts({ productIdentifiers: ['grupo_mensal'], productType: 'subs' });
     const l = (products || []).filter(x => x.offerToken);
     // a oferta grátis só aparece para quem ainda não usou (a loja decide)
-    oferta = l.find(x => /gratis/i.test(String(x.offerId || x.identifier || ''))) || l.find(x => Number(x.price) === 0) || null; } catch (e) { console.warn(e); }
+    const gratis = x => /gratis/i.test(String(x.offerId || '')) || Number(x.price) === 0;
+    // grupo que já usou os 30 dias (ex.: passou para outro dono): só o plano pago, nunca a oferta grátis
+    oferta = semGratis ? (l.find(x => !gratis(x)) || null) : (l.find(gratis) || null);
+    if (semGratis && !oferta) throw new Error('A loja não mostrou o plano sem período grátis. Tente de novo mais tarde.'); } catch (e) { if (semGratis) throw e; console.warn(e); }
   const t = await P.purchaseProduct({ productIdentifier: 'grupo_mensal', planIdentifier: (oferta && oferta.identifier) || 'mensal', ...(oferta ? { offerToken: oferta.offerToken } : {}), productType: 'subs' });
   if (!t || !t.purchaseToken) throw new Error('A assinatura não foi concluída.');
   return t.purchaseToken;
 }
 // liga a compra ao grupo no servidor; se falhar, guarda no celular e tenta de novo depois
 async function registrarAssinatura(gid, token) {
-  if (MOCK) { const plano = { loja: 'google', st: 'ok', ate: Date.now() + 30 * 864e5, teste: true, renova: true, por: EU.uid };
-    await B.batch([{ op: 'merge', path: 'grupos/' + gid, data: { plano } }]); if (GRUPOS[gid]) GRUPOS[gid].plano = plano; return plano; }
+  if (MOCK) { const G0 = GRUPOS[gid] || {}, teste = !G0.gratisUsado, plano = { loja: 'google', st: 'ok', ate: Date.now() + 30 * 864e5, teste, renova: true, por: EU.uid };
+    const extra = teste ? { gratisUsado: { h: 'mock', por: EU.uid, em: Date.now() } } : {};
+    await B.batch([{ op: 'merge', path: 'grupos/' + gid, data: { plano, ...extra } }]); if (GRUPOS[gid]) Object.assign(GRUPOS[gid], { plano }, extra); return plano; }
   ls.set('pelota.assinPend', JSON.stringify({ gid, token }));
   const t = await B.token();
   const r = await fetch(URL_ASSIN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ acao: 'registrar', gid, token }) });
@@ -1735,7 +1748,7 @@ async function assinPendente() { let p = null; try { p = JSON.parse(ls.get('pelo
 window.assinarGrupo = async (gid, bt) => {
   if (!podeAssinar()) { aviso('A assinatura do grupo é feita no app Pelota FC, baixado na Google Play: https://play.google.com/store/apps/details?id=br.com.pelotafc.app'); return; }
   if (bt) bt.disabled = true;
-  try { const plano = await registrarAssinatura(gid, await comprarAssinatura());
+  try { const plano = await registrarAssinatura(gid, await comprarAssinatura(!!(GRUPOS[gid] || {}).gratisUsado));
     if (ABERTO === gid && GRUPOS[gid]) window.atualizarGrupo({ ...GRUPOS[gid], plano }); aviso('Assinatura feita. Bom jogo!'); }
   catch (e) { if (!/cancel/i.test(String(e && e.message))) aviso(e.message || 'A assinatura não foi concluída.'); }
   if (bt) bt.disabled = false;

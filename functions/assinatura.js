@@ -3,6 +3,8 @@
    - Quem cobra é a loja: o app não vê cartão nem dado de pagamento. Os 30 dias grátis são uma oferta da loja
      ("só para cliente novo"): a loja não repete o grátis para a mesma conta Google/Apple.
    - Grupos formados ANTES de a cobrança ser ligada ficam grátis para sempre (ninguém é cobrado sem saber).
+   - Os 30 dias grátis são do GRUPO, uma vez só: se o grupo passar para outro dono, o novo dono assina sem
+     o grátis (grupos/{gid}.gratisUsado, gravado aqui quando entra uma assinatura no período grátis).
    - Sem pagar, o grupo fica em modo limitado: todos veem tudo, mas não dá para marcar pelada nem sortear.
    - Enquanto appConfig/cobranca.ligada for falso, nada disto vale (todo grupo é "livre").
 
@@ -78,8 +80,11 @@ module.exports = db => {
     const ref = db.doc('servidor/assinaturas/tokens/' + hash(token)), ja = await ref.get();
     if (ja.exists && ja.data().gid !== gid) throw erro('Esta assinatura já é de outro grupo.', 409);
     const plano = await lerGoogle(token);
+    const h = hash(token);
+    if (plano.teste && g.gratisUsado && g.gratisUsado.h !== h)
+      throw erro('Este grupo já usou os 30 dias grátis. Cancele esta assinatura na Google Play e assine de novo pelo app, sem o período grátis.', 409);
     await ref.set({ gid, uid, loja: 'google', produto: PRODUTO, token, em: Date.now() }, { merge: true });
-    await db.doc('grupos/' + gid).update({ plano: { ...plano, por: uid } });
+    await db.doc('grupos/' + gid).update({ plano: { ...plano, por: uid }, ...(plano.teste && !g.gratisUsado ? { gratisUsado: { h, por: uid, em: Date.now() } } : {}) });
     return plano;
   }
 

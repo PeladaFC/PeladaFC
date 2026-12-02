@@ -1356,7 +1356,8 @@ function planoAgora(){return demo?{fase:'livre'}:faseGrupo(GRUPO,window.COBRANCA
 const PAUSA_ACTS=new Set(['np-abrir','nova-pel','sortear']);
 function tarjaPlano(){const f=planoAgora();if(f.fase!=='limitado')return'';
   const dono=GRUPO&&GRUPO.dono===myId;
-  return`<div class="banner plano-pausa"><span><b>Grupo pausado.</b> ${dono?'Assine por R$ 19,90 por mês para voltar a marcar peladas e sortear os times.':ADM()?'O dono do grupo precisa assinar para voltar a marcar peladas e sortear.':'O grupo volta quando o administrador renovar.'}</span>${dono?'<button class="btn primary" data-act="assinar">Assinar</button>':''}</div>`}
+  const usado=!!(GRUPO&&GRUPO.gratisUsado);
+  return`<div class="banner plano-pausa"><span><b>Grupo pausado.</b> ${dono?`Assine por R$ 19,90 por mês para voltar a marcar peladas e sortear os times.${usado?' Os 30 dias grátis deste grupo já foram usados.':''}`:ADM()?'O dono do grupo precisa assinar para voltar a marcar peladas e sortear.':'O grupo volta quando o administrador renovar.'}</span>${dono?'<button class="btn primary" data-act="assinar">Assinar</button>':''}</div>`}
 function renderNav(){
   const tabs=[['jogo','Jogo'],['elenco','Elenco'],['avisos','Avisos'],['ranking','Ranking'],['caixa','Caixa']].filter(([k])=>(ADM()||!['avisos','caixa'].includes(k))&&!(k==='caixa'&&!CX()));
   if(!tabs.some(([k])=>k===UI.tab))UI.tab='jogo';
@@ -1367,10 +1368,10 @@ function renderTab(){
   const A=ADM();
   if(!Object.keys(S.jog).length&&!demo&&UI.tab==='jogo'){
     return A?`<div class="stack"><div class="board"><div class="when">Bora montar<br>a pelada</div><div class="where">Três passos e o app já sorteia times equilibrados.</div></div>
-      <div class="panel stack"><div class="row between"><div><b>1. Ajustes</b><div class="sub">Dia, horário, local, vagas e valores</div></div><button class="btn primary sm" data-act="cfg">Configurar</button></div>
-      <div class="row between"><div><b>2. Elenco</b><div class="sub">Cadastre cada jogador com posição e nota</div></div><button class="btn sm" data-act="add-jog">Adicionar</button></div>
-      <div class="row between"><div><b>3. Convide a galera</b><div class="sub">Mande o link no grupo do WhatsApp</div></div><button class="btn sm" data-act="msg" data-v="convite">Convidar</button></div>
-      <div class="row between"><div><b>4. Avisos</b><div class="sub">Programe os horários das mensagens</div></div><button class="btn sm" data-act="tab" data-v="avisos">Programar</button></div></div>
+      <div class="panel stack comeco"><div class="comeco-l"><div><b>1. Ajustes</b><div class="sub">Dia, horário, local, vagas e valores</div></div><button class="btn primary" data-act="cfg">Configurar</button></div>
+      <div class="comeco-l"><div><b>2. Elenco</b><div class="sub">Cadastre cada jogador com posição e nota</div></div><button class="btn" data-act="add-jog">Adicionar</button></div>
+      <div class="comeco-l"><div><b>3. Convide a galera</b><div class="sub">Mande o link no grupo do WhatsApp</div></div><button class="btn" data-act="msg" data-v="convite">Convidar</button></div>
+      <div class="comeco-l"><div><b>4. Avisos</b><div class="sub">Programe os horários das mensagens</div></div><button class="btn" data-act="tab" data-v="avisos">Programar</button></div></div>
       ${membrosSemCadastro().length?painelMembros():''}</div>`
     :`<div class="board"><div class="when">Bem-vindo!</div><div class="where">Você entrou na ${esc(cfg().nome)}.</div></div>${euPendente()?bannerPendente():''}`;
   }

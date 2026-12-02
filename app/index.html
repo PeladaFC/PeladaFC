@@ -694,6 +694,7 @@ img.vt-midia{background:var(--surface2)}
 .dono-mini{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid var(--muted);background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px}
 .dono-mini svg{width:15px;height:15px}
 .dono-mini:active{background:var(--surface2)}
+.dono-bt{position:relative}.dono-n{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#E8590C;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;border:2px solid var(--bg);line-height:1}
 .dono-bt:active{transform:translateY(1px)}
 .ob-sim{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--card);color:var(--card-ink);padding:3px 8px;border-radius:4px}
 .ob-hero{border-radius:6px;padding:28px 20px 22px;color:var(--pitch-ink);clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,28px 100%,0 calc(100% - 28px));
@@ -951,6 +952,8 @@ details{overflow-anchor:none}
 .scrim.teclado .sheet{min-height:0!important;max-height:100%}
 .fg-bg.teclado{place-items:start center;padding-top:8px}.fg-bg.teclado .fg-card{height:100%}
 .fg-corpo{overscroll-behavior:contain}
+/* "Bora montar a pelada": os 4 botões numa coluna só, à direita, do mesmo tamanho */
+.comeco-l{display:grid;grid-template-columns:1fr 112px;gap:12px;align-items:center}.comeco-l .btn{width:112px;min-height:40px;padding-inline:6px;white-space:nowrap;justify-content:center}
 .fg-res{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .fg-res-h{display:flex;align-items:center;gap:12px}.fg-res-h b{display:block;font-size:17px}.fg-res .fg-esc{width:46px;height:52px;font-size:18px;flex:none}.fg-res .fg-esc span{margin-top:-6px}
 .fg-res-l{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px;font-size:14px}.fg-res-l span{color:var(--muted)}.fg-res-l b{text-align:right}
