@@ -418,30 +418,18 @@ function render() {
     h = `<div class="ob-top"><span class="ob-sim" style="background:var(--pitch);color:var(--pitch-ink)">PELOTA FC</span><span class="ob-dir">${souDono() ? `<button class="dono-bt" data-sh="dono" aria-label="Painel do dono">${ICO_COROA}<span>Painel</span></button>` : ''}<button class="eu-av" data-sh="ir" data-v="perfil" aria-label="Meu perfil">${ini(eu.apelido || eu.nome)}${fotoImg(fotosEu(eu), 'eu-av-img')}</button></span></div>
     ${cartaAtleta(ola, eu)}
     ${prox ? `<button class="prox-linha" data-sh="abrir" data-v="${prox.g}">${calIc(prox.d)}<span class="grow"><b>${escH(falta(prox.d, true))}</b> · ${escH(GRUPOS[prox.g].nome || 'Pelada')}</span><span class="seta" aria-hidden="true">›</span></button>`
-      : ids.length ? '' : `<div class="prox-linha vazio"><span class="pl-ic">⚽</span><span class="grow">Crie sua pelada ou entre com o código de um convite.</span></div>`}
+      : ids.length ? '' : `<div class="prox-linha vazio"><span class="pl-ic">⚽</span><span class="grow">Forme seu grupo ou entre com o código de um convite.</span></div>`}
     ${adm.filter(g => window.pedidoSuporte(GRUPOS[g])).map(g => `<div class="alerta-sup"><span class="ic">🛟</span><div class="grow"><b>O suporte do Pelota FC pediu acesso</b><span>${escH(GRUPOS[g].nome || 'Pelada')} · acesso por 24 horas</span>
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm sup-sim" data-sh="sup-aceitar" data-v="${g}">Liberar por 24 horas</button><button class="btn sm sup-nao" data-sh="sup-recusar" data-v="${g}">Agora não</button></div></div></div>`).join('')}
     ${ids.filter(avAb).map(g => `<button class="alerta-av" data-sh="avaliar" data-v="${g}"><span class="ic">⭐</span><span><b>Avaliação geral do elenco aberta!</b>${escH(GRUPOS[g].nome || 'Pelada')} · dê sua nota para o elenco</span><span class="ir">Avaliar</span></button>`).join('')}
     ${ids.length ? '' : `<button class="ob-opt conheca" data-sh="demo"><span class="ic" style="background:var(--pitch-soft)">⚽</span><span class="grow"><b>Veja como o app funciona</b><span class="sub">Uma pelada de exemplo, com passo a passo. Leva 1 minuto.</span></span><span class="seta" aria-hidden="true">›</span></button>`}
     ${cartaoCidade()}${cartaoPush()}
+    <div class="home-acoes"><button class="btn primary" data-sh="formar">+ Formar grupo</button><button class="btn" data-sh="ir" data-v="codigo">📷 Entrar com código</button></div>
     ${adm.length ? `<h3 class="home-sec">Você administra</h3>${adm.map(g => card(g, true)).join('')}` : ''}
     ${jog.length ? `<h3 class="home-sec">Você joga</h3>${jog.map(g => card(g, false)).join('')}` : ''}
-    <div class="home-acoes"><button class="btn primary" data-sh="ir" data-v="nova">+ Criar pelada</button><button class="btn" data-sh="ir" data-v="codigo">📷 Entrar com código</button></div>
     <h3 class="home-sec">Chame a galera</h3>
     <div class="home-conv"><button class="tile" data-sh="ir" data-v="compartilhar"><span class="ic">📲</span><b>Convidar para o app</b><span class="sub">QR Code ou link</span></button>${ids.length ? `<button class="tile" data-sh="ir" data-v="convidar-pelada"><span class="ic">⚽</span><b>Convidar para a pelada</b><span class="sub">Já entra no grupo</span></button>` : ''}</div>`; }
-  if (t === 'nova') h = topo('minhas') + `<h2>Criar sua pelada</h2><p class="lead">Depois você ajusta tudo nos Ajustes.</p>
-    <form id="f-nova" class="stack" novalidate>
-      <label class="field"><span>Nome da pelada</span><input type="text" id="n-nome" placeholder="Pelada do Sábado" required></label>
-      ${campoUFCidade('n', (PERFIL && PERFIL.cidade) || '', (PERFIL && PERFIL.uf) || '')}
-      <div class="field"><span>Tipo</span><div class="pick" id="n-tipo"><button type="button" data-sh="tipo-pel" data-v="fixa" aria-pressed="true">Fixa (toda semana)</button><button type="button" data-sh="tipo-pel" data-v="evento" aria-pressed="false">Evento livre</button></div>
-        <p class="sub" id="n-tipo-txt" style="margin:4px 0 0">Tem mensalistas e diaristas, e acontece toda semana no mesmo dia.</p></div>
-      <div class="grid2"><label class="field" id="n-dia-box"><span>Dia fixo</span><select id="n-dia">${DIASN.map((d, i) => `<option value="${i}" ${i === 6 ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
-      <label class="field"><span>Início</span><input type="time" id="n-hora" value="08:00"></label></div>
-      <label class="field"><span>Término</span><input type="time" id="n-fim" value="09:00"></label>
-      <div class="grid2"><label class="field"><span>Times</span><select id="n-times"><option>2</option><option>3</option><option>4</option></select></label>
-      <label class="field"><span>Jogadores de linha por time</span><input type="number" id="n-por" value="5" min="3" max="11"></label></div>
-      <div class="grid2" id="n-fixa-box"><label class="field"><span>Mensalidade (R$)</span><input type="number" id="n-mens" value="80" min="0"></label><label class="field"><span>Diária (R$)</span><input type="number" id="n-dia2" value="20" min="0"></label></div>
-      <button class="btn primary block" type="submit">Criar pelada</button></form>`;
+  if (t === 'nova' || t === 'formar') h = telaFormar();
   if (t === 'codigo') h = topo('minhas') + `<h2>Entrar numa pelada</h2><p class="lead">Leia o QR Code de quem já está na pelada, ou digite o código de 6 letras.</p>
     <button class="btn primary block" data-sh="ler-qr" style="padding-block:16px;font-size:16px">📷 Ler QR Code do convite</button>
     <div class="ob-div">ou digite o código</div>
@@ -482,7 +470,9 @@ function render() {
   // antes de trocar a tela: onde estava o cartão verde (carregando) ou a carta (re-desenho de Minhas peladas)
   const velho = el.hidden || !['carregando', 'login', 'criar', 'minhas'].includes(el.dataset.tela) ? null : el.querySelector('.atl-carta') || el.querySelector('.ob-hero');
   const de = velho ? { r: velho.getBoundingClientRect(), hero: velho.classList.contains('ob-hero'), html: velho.innerHTML } : null;
+  if (t === 'formar' && FG && el.dataset.tela === 'formar' && FG.rp === FG.p) { const y = window.scrollY; fgLer(); h = telaFormar(); requestAnimationFrame(() => window.scrollTo(0, y)); } // redesenho no meio do preenchimento: não perde o que já foi digitado
   el.innerHTML = `<div class="ob-in${['boas', 'login', 'criar'].includes(t) ? ' ob-centro-baixo' : ''}">${h}</div>`;
+  if (t === 'formar' && FG) { FG.rp = FG.p; FG.dir = 0; }
   el.dataset.tela = t;
   if (['minhas', 'boas', 'login', 'criar'].includes(t)) try { localStorage.setItem('pf_logado', t === 'minhas' ? '1' : '0'); } catch (e) {}
   if (t === 'minhas' && de && de.r.height) animarCarta(el, de);
@@ -607,7 +597,103 @@ async function aceitarConvite() {
   } catch (e) { aviso(msgErro(e)); }
   OCUPADO = false;
 }
-async function criarGrupo(f) {
+/* ================= Formar grupo (passo a passo, como o "Criar escola" do Turma em Dia) =================
+   1 nome e cidade · 2 quando joga · 3 times e valores (aqui o grupo é criado) · 4 escudo ("Fazer depois") · 5 convite (QR Code e link)
+   Cada "Próximo" guarda o que foi preenchido e a página seguinte entra da direita para a esquerda (Voltar: da esquerda). */
+let FG = null;
+const FG_TOT = 5;
+function fgNovo() { const p = PERFIL || {}; return { p: 1, dir: 1, nome: '', uf: p.uf || '', cidade: p.cidade || '', tipo: 'fixa', dia: 6, hora: '08:00', fim: '09:00', times: 2, por: 5, mens: 80, diaria: 20, gid: null, escudo: null }; }
+function fgIr(n) { if (!FG) return; FG.dir = n >= FG.p ? 1 : -1; FG.p = n; TELA = 'formar'; mostrarCasca(true); render(); window.scrollTo(0, 0); }
+function fgEscudoHTML(g) { const nome = (FG && FG.nome) || 'Pelada', ws = nome.split(/\s+/).filter(Boolean), gg = ws.filter(w => w.length > 2);
+  const ini = escH(((gg.length ? gg : ws).slice(0, 2).map(w => w[0]).join('')).toUpperCase() || '?');
+  return FG && FG.escudo ? `<span class="fg-esc img"><img src="${FG.escudo}" alt="Escudo"></span>` : `<span class="fg-esc"><span>${ini}</span></span>`; }
+function fgLink() { const G = FG && FG.gid && GRUPOS[FG.gid]; return G ? LINK_APP + '?c=' + G.codigo : ''; }
+function fgConviteTxt() { const G = GRUPOS[FG.gid] || {}, quando = (G.dia != null || G.evento) ? quandoG(G) + '\n' : '';
+  return `⚽ Você está convidado pra *${G.nome || 'pelada'}*!\n${quando}\nEntre no grupo pelo app: ${fgLink()}\n\n📲 *Para ter o app no celular:*\niPhone: abra o link no Safari → Compartilhar → Adicionar à Tela de Início\nAndroid: abra no Chrome → menu ⋮ → Instalar app`; }
+function telaFormar() {
+  if (!FG) FG = fgNovo();
+  const n = FG.p, ev = FG.tipo === 'evento';
+  const pontos = `<div class="fg-pp" aria-label="Passo ${n} de ${FG_TOT}">${Array.from({ length: FG_TOT }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
+  const pag = (tit, sub, corpo, pe) => `<div class="fg${FG.dir > 0 ? ' fg-vai' : FG.dir < 0 ? ' fg-volta' : ''}">${pontos}<div class="fg-tit"><span class="fg-rot">Passo ${n} de ${FG_TOT}</span><h2>${tit}</h2>${sub ? `<p class="lead">${sub}</p>` : ''}</div>
+    <div class="fg-corpo stack">${corpo}</div><div class="fg-pe">${pe}</div></div>`;
+  const dois = (a, b) => `<div class="fg-dois">${a}${b}</div>`;
+  const voltar = `<button class="btn" data-sh="fg-voltar">Voltar</button>`;
+  if (n === 1) return pag('Como se chama o grupo?', 'É o nome que a galera vai ver no app.',
+    `<label class="field"><span>Nome do grupo</span><input type="text" id="n-nome" maxlength="40" placeholder="Ex.: Pelada do Sábado" value="${escH(FG.nome)}" enterkeyhint="next"></label>
+    ${campoUFCidade('n', FG.cidade, FG.uf)}<p class="sub" style="margin:0">A cidade ajuda a galera a achar o grupo e entra nos avisos.</p>`,
+    dois(voltar, `<button class="btn primary" data-sh="fg-ok">Próximo</button>`));
+  if (n === 2) return pag('Quando vocês jogam?', 'Dá para mudar tudo depois nos Ajustes.',
+    `<div class="field"><span>Tipo</span><div class="pick fg-tipo"><button type="button" data-sh="fg-tipo" data-v="fixa" aria-pressed="${!ev}">Fixa (toda semana)</button><button type="button" data-sh="fg-tipo" data-v="evento" aria-pressed="${ev}">Evento livre</button></div>
+      <p class="sub" style="margin:6px 0 0">${ev ? 'Sem cobrança e sem dia fixo: o administrador marca cada pelada na data que quiser. Ninguém entra como mensalista nem diarista: quem confirma primeiro garante a vaga.' : 'Tem mensalistas e diaristas, e acontece toda semana no mesmo dia.'}</p></div>
+    ${ev ? '' : `<label class="field"><span>Dia da semana</span><select id="n-dia">${DIASN.map((d, i) => `<option value="${i}" ${i === FG.dia ? 'selected' : ''}>${d}</option>`).join('')}</select></label>`}
+    <div class="fg-horas"><label class="field"><span>Começa às</span><input type="time" id="n-hora" value="${escH(FG.hora)}"></label><label class="field"><span>Termina às</span><input type="time" id="n-fim" value="${escH(FG.fim)}"></label></div>`,
+    dois(voltar, `<button class="btn primary" data-sh="fg-ok">Próximo</button>`));
+  if (n === 3) return pag(ev ? 'Como são os times?' : 'Times e valores', ev ? 'Usado no sorteio. Dá para mudar a cada pelada.' : 'Usado no sorteio e na cobrança. Dá para mudar depois nos Ajustes.',
+    `<div class="fg-horas"><label class="field"><span>Quantos times</span><select id="n-times">${[2, 3, 4].map(x => `<option ${x === FG.times ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label class="field"><span>Jogadores de linha por time</span><input type="number" id="n-por" value="${FG.por}" min="3" max="11" inputmode="numeric"></label></div>
+    ${ev ? '' : `<div class="fg-horas"><label class="field"><span>Mensalidade (R$)</span><input type="number" id="n-mens" value="${FG.mens}" min="0" inputmode="numeric"></label><label class="field"><span>Diária (R$)</span><input type="number" id="n-dia2" value="${FG.diaria}" min="0" inputmode="numeric"></label></div>
+      <p class="sub" style="margin:0">Mensalista paga o mês; diarista paga só quando joga. Sem cobrança? Deixe 0.</p>`}`,
+    dois(voltar, `<button class="btn primary" data-sh="fg-ok">${FG.gid ? 'Próximo' : 'Formar grupo'}</button>`));
+  if (n === 4) { const E = FG.escCmp;
+    return pag('Escudo do grupo', 'Aparece na tela inicial e nas artes dos destaques. Sem escudo, o app usa as iniciais.',
+    E ? `<p class="sub" style="margin:0">O app tirou a cor do fundo. Veja como fica no fundo xadrez (transparente) e no verde das artes, e escolha.</p>
+      <div class="esc-cmp">${[[E.sem, 'Sem fundo', 'fg-esc-sem', 1], [E.orig, 'Original', 'fg-esc-orig', 0]].map(([src, lbl, act, pri]) => `<button class="esc-op" data-sh="${act}"><span class="esc-bx xad"><img src="${src}" alt=""></span><span class="esc-bx verde"><img src="${src}" alt=""></span><b>${lbl}</b><span class="btn ${pri ? 'primary' : ''} block">${pri ? 'Usar este' : 'Manter original'}</span></button>`).join('')}</div>
+      <p class="sub" style="margin:0">Se o escudo ficou com buracos ou o fundo não saiu direito, mantenha o original.</p>`
+    : `<div class="fg-esc-box">${fgEscudoHTML()}</div>
+      <div class="dica-foto"><b>🛡️ Para o escudo ficar bonito nas artes</b><ul><li><b>PNG com fundo transparente</b> (sem fundo branco ou colorido em volta)</li><li>Só o escudo, sem textos ou bordas sobrando</li><li>Imagem nítida, de pelo menos 500 pixels</li></ul></div>
+      <label class="btn block">${FG.escudo ? 'Trocar escudo' : 'Escolher imagem'}<input type="file" accept="image/png,image/webp,image/*" id="fg-escudo" class="vh"></label>
+      <p class="sub" style="margin:0">Se a imagem tiver fundo, o app oferece tirar o fundo antes de salvar.</p>`,
+    E ? voltar : dois(voltar, FG.escudo ? `<button class="btn primary" data-sh="fg-ok">Próximo</button>` : `<button class="btn primary" data-sh="fg-ok">Fazer depois</button>`)); }
+  const link = fgLink(), txt = fgConviteTxt(), G = GRUPOS[FG.gid] || {};
+  UIp.qrLink = link; UIp.qrTxt = txt;
+  return pag('Grupo formado! 🎉', 'Agora chame a galera. Quem entrar pelo link ou pelo QR Code já cai direto no grupo.',
+    `<div class="fg-conv"><div class="fg-conv-h">${fgEscudoHTML()}<span class="grow"><b>${escH(G.nome || FG.nome)}</b><span class="sub">${escH(quandoG(G))}</span></span></div>
+      <div class="fg-qr">${window.qrSVG(link)}</div>
+      <div class="num fg-link">${escH(link)}</div><div class="sub" style="text-align:center">Código do grupo: <b>${escH(G.codigo || '')}</b></div></div>
+    <a class="btn wa block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Enviar convite no WhatsApp</a>
+    <div class="fg-dois"><button class="btn" data-sh="copiar-qrg">Copiar link</button>${navigator.share ? '<button class="btn" data-sh="share-qrg">Compartilhar…</button>' : ''}</div>
+    <p class="sub fg-depois">Dentro do grupo, na ⚙️ engrenagem (Ajustes), você coloca a chave Pix para receber, o local do jogo, os nomes dos times e os avisos automáticos.</p>`,
+    `<button class="btn primary block" data-sh="fg-entrar">Entrar na minha pelada</button>`);
+}
+// lê os campos da página aberta; devolve o texto do erro (ou '')
+function fgLer() { const n = FG.p, v = id => ($(id) || {}).value;
+  if (n === 1) { FG.nome = (v('n-nome') || '').trim(); FG.uf = v('n-uf') || ''; FG.cidade = v('n-cidade') || '';
+    if (!FG.nome) return 'Dê um nome para o grupo.'; if (!FG.uf) return 'Escolha o estado.'; if (!FG.cidade) return 'Escolha a cidade.'; }
+  if (n === 2) { if ($('n-dia')) FG.dia = Number(v('n-dia')); FG.hora = v('n-hora') || '08:00'; FG.fim = v('n-fim') || ''; if (!FG.hora) return 'Diga a hora que começa.'; }
+  if (n === 3) { FG.times = Number(v('n-times')) || 2; FG.por = Math.max(3, Math.min(11, Number(v('n-por')) || 5)); if ($('n-mens')) { FG.mens = Math.max(0, Number(v('n-mens')) || 0); FG.diaria = Math.max(0, Number(v('n-dia2')) || 0); } }
+  return ''; }
+async function fgOk(bt) {
+  const erro = fgLer(); if (erro) { aviso(erro); return; }
+  if (FG.p < 3) return fgIr(FG.p + 1);
+  if (FG.p === 3) { const ev = FG.tipo === 'evento', f = { evento: ev, data: null, nome: FG.nome, cidade: FG.cidade, uf: FG.uf, dia: ev ? null : FG.dia, hora: FG.hora, fim: FG.fim, times: FG.times, por: FG.por, mens: FG.mens, diaria: FG.diaria };
+    if (bt) bt.disabled = true;
+    const ok = FG.gid ? await fgAtualizar(f) : !!(FG.gid = await criarGrupo(f, { abrir: false }));
+    if (bt) bt.disabled = false;
+    if (ok) fgIr(4); return; }
+  if (FG.p === 4) return fgIr(5);
+}
+// voltou e mudou algo depois de o grupo já existir: só atualiza (não cria outro)
+async function fgAtualizar(f) {
+  const gid = FG.gid, G = GRUPOS[gid] || {};
+  try { await B.batch([{ op: 'merge', path: 'grupos/' + gid, data: { nome: f.nome, dia: f.dia, hora: f.hora, evento: !!f.evento } },
+      { op: 'merge', path: `grupos/${gid}/config/geral`, data: { nome: f.nome, cidade: f.cidade, uf: f.uf, dia: f.dia, hora: f.hora, horaFim: f.fim, times: f.times, porTime: f.por, mensal: f.evento ? 0 : f.mens, diaria: f.evento ? 0 : f.diaria, evento: !!f.evento } }]);
+    GRUPOS[gid] = { ...G, nome: f.nome, dia: f.dia, hora: f.hora, evento: !!f.evento }; return true; }
+  catch (e) { aviso(msgErro(e)); return false; }
+}
+async function fgSalvarEscudo(d) {
+  try { await B.batch([{ op: 'merge', path: `grupos/${FG.gid}/config/geral`, data: { escudo: d } }, { op: 'merge', path: 'grupos/' + FG.gid, data: { escudo: d } }]);
+    FG.escudo = d; if (GRUPOS[FG.gid]) GRUPOS[FG.gid].escudo = d; FG.escCmp = null; aviso('Escudo salvo.'); fgIr(4); }
+  catch (e) { aviso(msgErro(e)); }
+}
+document.addEventListener('change', async e => {
+  const t = e.target; if (t.id !== 'fg-escudo' || !t.files || !t.files[0] || !FG) return;
+  const file = t.files[0]; t.value = '';
+  let d; try { d = await window.redimEscudo(file, 520); } catch (err) { aviso('Não consegui abrir essa imagem. Tente outra (PNG ou JPG).'); return; }
+  const r = window.semFundo ? await window.semFundo(d) : { ja: true };
+  if (r.ja || r.erro || !r.url || r.parte < .03) return fgSalvarEscudo(d);
+  FG.escCmp = { orig: d, sem: r.url }; fgIr(4);
+});
+async function criarGrupo(f, op = {}) {
   if (OCUPADO) return; OCUPADO = true;
   const gid = novoId(), codigo = novoCodigo(), p = PERFIL || {}, now = Date.now();
   const cfg = { nome: f.nome, cidade: f.cidade || '', uf: f.uf || '', dia: f.dia, hora: f.hora, horaFim: f.fim, golSorteio: false, local: '', times: f.times, porTime: f.por, mensal: f.evento ? 0 : f.mens, diaria: f.evento ? 0 : f.diaria, pix: '', restr: [], nivelPublico: false, evento: !!f.evento, dataEvento: f.data || null };
@@ -620,10 +706,12 @@ async function criarGrupo(f) {
       { op: 'merge', path: 'users/' + EU.uid, data: { grupos: { [gid]: { t: now } } } }
     ]);
     GRUPOS[gid] = { nome: f.nome, dia: f.dia, hora: f.hora, evento: !!f.evento, data: f.data || null, dono: EU.uid, admins: [EU.uid], codigo };
+    OCUPADO = false;
+    if (op.abrir === false) return gid;
     aviso('Pelada criada! Agora cadastre o elenco e convide a galera.');
-    abrirGrupo(gid);
+    abrirGrupo(gid); return gid;
   } catch (e) { aviso(msgErro(e)); }
-  OCUPADO = false;
+  OCUPADO = false; return null;
 }
 function makeDb(gid) {
   const base = 'grupos/' + gid + '/', unsubs = [];
@@ -976,6 +1064,7 @@ async function vtChecar() {
 async function vtProximo() {
   // pula o que já foi visto ou adiado enquanto esperava (a fila pode ter sido montada de novo)
   while (VT_FILA.length && (((PERFIL && PERFIL.avisosLidos) || {})[VT_FILA[0].id] || VT_ADIADOS.has(VT_FILA[0].id))) VT_FILA.shift();
+  if (TELA === 'formar' && VT_FILA.length) { setTimeout(vtProximo, 3000); return; } // não abre por cima do "Formar grupo"
   if (VT_ABERTO || !VT_FILA.length) return;
   const { id, data: a, imp } = VT_FILA.shift(); VT_ABERTO = true;
   const url = await vtMidia(id, a).catch(() => null);
@@ -1841,9 +1930,9 @@ function telaDemoHome() {
     <div class="ob-top"><span class="ob-sim" style="background:var(--pitch);color:var(--pitch-ink)">PELOTA FC</span><span class="ob-dir"><span class="eu-av">L<img class="eu-av-img" src="${escH(F.foto)}" alt=""></span></span></div>
     ${cartaAtleta(ola, { apelido: 'Lipe' }, F)}
     <button class="prox-linha" data-sh="demo-abrir">${calIc((() => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return d; })())}<span class="grow"><b>Sábado, 08:00</b> · Pelada do Sábado</span><span class="seta" aria-hidden="true">›</span></button>
+    <div class="home-acoes"><button class="btn primary" data-sh="demo-so">+ Formar grupo</button><button class="btn" data-sh="demo-so">📷 Entrar com código</button></div>
     <h3 class="home-sec">Você administra</h3>
     <button class="clube demo-clube" data-sh="demo-abrir" style="--cor:#1B6A36"><span class="escudo"><span>PS</span></span><span class="grow"><b>Pelada do Sábado</b><span class="sub">Sábado 08:00 · <em>esta semana</em></span></span><span class="papel">Admin</span><span class="seta" aria-hidden="true">›</span></button>
-    <div class="home-acoes"><button class="btn primary" data-sh="demo-so">+ Criar pelada</button><button class="btn" data-sh="demo-so">📷 Entrar com código</button></div>
     <button class="ob-link" style="align-self:center;margin-top:6px;font-size:13px" data-sh="demo-tour-casa">Ver o passeio de novo</button>`;
 }
 // explicação da nota geral (a mesma na carta de verdade e na demonstração)
@@ -2020,6 +2109,13 @@ document.addEventListener('click', async e => {
     el.href = u; el.download = `PelotaFC_notas_${D.mes}.csv`; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
   if (a === 'ler-qr') abrirLeitor();
   if (a === 'fechar-leitor') fecharLeitor();
+  if (a === 'formar') { FG = fgNovo(); FG.dir = 1; ir('formar'); }
+  if (a === 'fg-ok') { fgOk(b); }
+  if (a === 'fg-voltar') { if (FG && FG.p === 4 && FG.escCmp) { FG.escCmp = null; fgIr(4); } else if (!FG || FG.p === 1) { FG = null; ir('minhas'); } else { if (FG.p <= 3) fgLer(); fgIr(FG.p - 1); } }
+  if (a === 'fg-tipo') { fgLer(); FG.tipo = v === 'evento' ? 'evento' : 'fixa'; const y = window.scrollY; render(); window.scrollTo(0, y); }
+  if (a === 'fg-esc-sem' && FG && FG.escCmp) fgSalvarEscudo(FG.escCmp.sem);
+  if (a === 'fg-esc-orig' && FG && FG.escCmp) fgSalvarEscudo(FG.escCmp.orig);
+  if (a === 'fg-entrar') { const g = FG && FG.gid; FG = null; if (g) abrirGrupo(g); else ir('minhas'); }
   if (a === 'qr-grupo') { UIp.qrg = v; ir('qr-grupo'); }
   if (a === 'copiar-qrg') { try { await navigator.clipboard.writeText(UIp.qrLink); aviso('Link da pelada copiado.'); } catch (err) { aviso(UIp.qrLink); } }
   if (a === 'share-qrg') { try { await navigator.share({ title: 'Pelota FC', text: UIp.qrTxt }); } catch (err) { } }
@@ -2101,9 +2197,6 @@ document.addEventListener('submit', async e => {
     catch (err) { aviso(msgErro(err)); OCUPADO = false; }
     return;
   }
-  if (f.id === 'f-nova') { if (!val('n-nome')) { aviso('Dê um nome para a pelada.'); return; } if (!val('n-cidade') || !$('n-uf').value) { aviso('Diga a cidade e o estado da pelada.'); return; }
-    const ev = UIp.tipoPel === 'evento', dataEv = null;
-    criarGrupo({ evento: ev, data: dataEv, nome: val('n-nome'), cidade: val('n-cidade'), uf: $('n-uf').value, dia: ev ? null : Number($('n-dia').value), hora: $('n-hora').value || '08:00', fim: $('n-fim').value || '', times: Number($('n-times').value) || 2, por: Math.max(3, Math.min(11, Number($('n-por').value) || 5)), mens: Number($('n-mens').value) || 0, diaria: Number($('n-dia2').value) || 0 }); }
   if (f.id === 'f-codigo') buscarCodigo(val('cod'));
 });
 

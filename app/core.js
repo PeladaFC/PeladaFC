@@ -1167,6 +1167,7 @@ function semFundo(dataUrl){return new Promise(res=>{const im=new Image();im.onlo
   // borda suave: vizinhos do fundo ficam semitransparentes conforme a semelhança
   for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const p=j*W+i;if(vis[p])continue;if(!(vis[p-1]||vis[p+1]||vis[p-W]||vis[p+W]))continue;const k=p*4,d=dist(k);if(d<T2)a[k+3]=Math.min(a[k+3],Math.round(255*(d-T)/(T2-T)))}
   x.putImageData(D,0,0);res({url:c.toDataURL('image/png'),parte:tirados/(W*H),cobre})};im.onerror=()=>res({erro:true});im.src=dataUrl})}
+window.semFundo=semFundo;
 const XADREZ='background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px';
 async function sheetEscudoFundo(orig){openSheet('Tirar o fundo?','<div class="empty">Preparando…</div>');const r=await semFundo(orig);
   if(r.ja||r.erro||!r.url||r.parte<.03){salvarEscudo(orig,r.ja?'Escudo salvo. Ele já estava sem fundo.':'Escudo salvo.');return}
