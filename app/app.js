@@ -599,7 +599,8 @@ async function aceitarConvite() {
   OCUPADO = false;
 }
 /* ================= Formar grupo (passo a passo, como o "Criar escola" do Turma em Dia) =================
-   1 nome e cidade · 2 quando joga · 3 times e valores (aqui o grupo é criado) · 4 escudo ("Fazer depois") · 5 convite (QR Code e link)
+   1 nome e cidade · 2 quando joga · 3 times e valores · 4 escudo ("Fazer depois") · 5 conferir + 30 dias grátis → "Formar grupo" (só aqui o grupo
+   é criado) · depois: "Grupo formado!" com o convite (QR Code, link, WhatsApp) e "Entrar na minha pelada" (sem Voltar: o grupo já existe)
    Cada "Próximo" guarda o que foi preenchido e a página seguinte entra da direita para a esquerda (Voltar: da esquerda). */
 let FG = null;
 const FG_TOT = 5;
@@ -627,10 +628,10 @@ function guiaCasa() { clearTimeout(GUIA_CASA_T); GUIA_CASA_T = setTimeout(() => 
 function telaFormar() {
   if (!FG) FG = fgNovo();
   const n = FG.p, ev = FG.tipo === 'evento';
-  const pontos = `<div class="fg-pp" aria-label="Passo ${n} de ${FG_TOT}">${Array.from({ length: FG_TOT }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
+  const pontos = `<div class="fg-pp" aria-label="${n > FG_TOT ? 'Pronto' : `Passo ${n} de ${FG_TOT}`}">${Array.from({ length: FG_TOT }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
   // cartão no meio da tela, sempre da mesma altura; só o miolo desliza de uma página para outra
   const pag = (tit, corpo, pe) => `<div class="fg-bg"><div class="fg-card" role="dialog" aria-modal="true" aria-label="Formar grupo">${pontos}
-    <div class="fg-in${FG.dir > 0 ? ' fg-vai' : FG.dir < 0 ? ' fg-volta' : ''}"><div class="fg-tit"><span class="fg-rot">Passo ${n} de ${FG_TOT}</span><h2>${tit}</h2></div><div class="fg-corpo">${corpo}</div></div>
+    <div class="fg-in${FG.dir > 0 ? ' fg-vai' : FG.dir < 0 ? ' fg-volta' : ''}"><div class="fg-tit"><span class="fg-rot">${n > FG_TOT ? 'Tudo pronto' : `Passo ${n} de ${FG_TOT}`}</span><h2>${tit}</h2></div><div class="fg-corpo">${corpo}</div></div>
     <div class="fg-pe">${pe}</div></div></div>`;
   const dois = (a, b) => `<div class="fg-dois">${a}${b}</div>`;
   const voltar = `<button class="btn" data-sh="fg-voltar">Voltar</button>`, prox = t => `<button class="btn primary" data-sh="fg-ok">${t || 'Próximo'}</button>`;
@@ -647,7 +648,7 @@ function telaFormar() {
     `<div class="fg-2col"><label class="field"><span>Times</span><select id="n-times">${[2, 3, 4].map(x => `<option ${x === FG.times ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label class="field"><span>Na linha, por time</span><input type="number" id="n-por" value="${FG.por}" min="3" max="11" inputmode="numeric"></label></div>
     ${ev ? '' : `<div class="fg-2col"><label class="field"><span>Mensalidade (R$)</span><input type="number" id="n-mens" value="${FG.mens}" min="0" inputmode="numeric"></label><label class="field"><span>Diária (R$)</span><input type="number" id="n-dia2" value="${FG.diaria}" min="0" inputmode="numeric"></label></div>`}`,
-    dois(voltar, prox(FG.gid ? 'Próximo' : 'Formar grupo')));
+    dois(voltar, prox()));
   if (n === 4) { const E = FG.escCmp;
     return pag('Escudo',
     E ? `<div class="esc-cmp">${[[E.sem, 'Sem fundo', 'fg-esc-sem', 1], [E.orig, 'Original', 'fg-esc-orig', 0]].map(([src, lbl, act, pri]) => `<button class="esc-op" data-sh="${act}"><span class="esc-bx xad"><img src="${src}" alt=""></span><span class="esc-bx verde"><img src="${src}" alt=""></span><b>${lbl}</b><span class="btn ${pri ? 'primary' : ''} block">${pri ? 'Usar este' : 'Manter'}</span></button>`).join('')}</div>`
@@ -655,6 +656,14 @@ function telaFormar() {
       <label class="btn block">${FG.escudo ? 'Trocar escudo' : 'Escolher imagem'}<input type="file" accept="image/png,image/webp,image/*" id="fg-escudo" class="vh"></label>
       <p class="sub fg-nota" style="text-align:center">De preferência PNG sem fundo.</p>`,
     dois(voltar, E ? '<span></span>' : prox(FG.escudo ? 'Próximo' : 'Fazer depois'))); }
+  if (n === 5) { const G = { dia: ev ? null : FG.dia, hora: FG.hora, fim: FG.fim, evento: ev };
+    return pag('Tudo certo?',
+    `<div class="fg-res"><div class="fg-res-h">${fgEscudoHTML()}<span class="grow"><b>${escH(FG.nome)}</b><span class="sub">${escH(FG.cidade)}${FG.uf ? ' · ' + escH(FG.uf) : ''}</span></span></div>
+      <div class="fg-res-l"><span>Quando</span><b>${ev ? 'Datas livres' : escH(quandoG(G))}</b></div>
+      <div class="fg-res-l"><span>Times</span><b>${FG.times} times de ${FG.por} na linha</b></div>
+      ${ev ? '' : `<div class="fg-res-l"><span>Valores</span><b>Mensal R$ ${FG.mens} · Diária R$ ${FG.diaria}</b></div>`}</div>
+    <div class="fg-gratis"><b>🎁 30 dias grátis</b><span>Depois, R$ 19,90 por mês por grupo.</span></div>`,
+    dois(voltar, `<button class="btn primary" data-sh="fg-ok">Formar grupo</button>`)); }
   const link = fgLink(), txt = fgConviteTxt();
   UIp.qrLink = link; UIp.qrTxt = txt;
   return pag('Grupo formado! 🎉',
@@ -673,13 +682,13 @@ function fgLer() { const n = FG.p, v = id => ($(id) || {}).value;
   return ''; }
 async function fgOk(bt) {
   const erro = fgLer(); if (erro) { aviso(erro); return; }
-  if (FG.p < 3) return fgIr(FG.p + 1);
-  if (FG.p === 3) { const ev = FG.tipo === 'evento', f = { evento: ev, data: null, nome: FG.nome, cidade: FG.cidade, uf: FG.uf, dia: ev ? null : FG.dia, hora: FG.hora, fim: FG.fim, times: FG.times, por: FG.por, mens: FG.mens, diaria: FG.diaria };
+  if (FG.p < 5) return fgIr(FG.p + 1);
+  if (FG.p === 5) { const ev = FG.tipo === 'evento', f = { evento: ev, data: null, nome: FG.nome, cidade: FG.cidade, uf: FG.uf, dia: ev ? null : FG.dia, hora: FG.hora, fim: FG.fim, times: FG.times, por: FG.por, mens: FG.mens, diaria: FG.diaria };
     if (bt) bt.disabled = true;
     const ok = FG.gid ? await fgAtualizar(f) : !!(FG.gid = await criarGrupo(f, { abrir: false }));
+    if (ok && FG.escudo) { try { await B.batch([{ op: 'merge', path: `grupos/${FG.gid}/config/geral`, data: { escudo: FG.escudo } }, { op: 'merge', path: 'grupos/' + FG.gid, data: { escudo: FG.escudo } }]); if (GRUPOS[FG.gid]) GRUPOS[FG.gid].escudo = FG.escudo; } catch (e) { aviso('O grupo foi formado, mas o escudo não salvou. Envie de novo nos Ajustes.'); } }
     if (bt) bt.disabled = false;
-    if (ok) fgIr(4); return; }
-  if (FG.p === 4) return fgIr(5);
+    if (ok) fgIr(6); return; }
 }
 // voltou e mudou algo depois de o grupo já existir: só atualiza (não cria outro)
 async function fgAtualizar(f) {
@@ -689,11 +698,7 @@ async function fgAtualizar(f) {
     GRUPOS[gid] = { ...G, nome: f.nome, dia: f.dia, hora: f.hora, evento: !!f.evento }; return true; }
   catch (e) { aviso(msgErro(e)); return false; }
 }
-async function fgSalvarEscudo(d) {
-  try { await B.batch([{ op: 'merge', path: `grupos/${FG.gid}/config/geral`, data: { escudo: d } }, { op: 'merge', path: 'grupos/' + FG.gid, data: { escudo: d } }]);
-    FG.escudo = d; if (GRUPOS[FG.gid]) GRUPOS[FG.gid].escudo = d; FG.escCmp = null; aviso('Escudo salvo.'); fgIr(4); }
-  catch (e) { aviso(msgErro(e)); }
-}
+function fgSalvarEscudo(d) { FG.escudo = d; FG.escCmp = null; fgIr(4); } // vai para o grupo quando ele for formado (passo 5)
 document.addEventListener('change', async e => {
   const t = e.target; if (t.id !== 'fg-escudo' || !t.files || !t.files[0] || !FG) return;
   const file = t.files[0]; t.value = '';
@@ -2136,6 +2141,7 @@ document.addEventListener('click', async e => {
   if (a === 'guias-reset') { try { Object.keys(localStorage).filter(k => k.startsWith('pelota.guia.v1.' + EU.uid + '.')).forEach(k => localStorage.removeItem(k)); } catch (err) { } aviso('Pronto! As dicas aparecem de novo em cada tela.'); ir('minhas'); }
   if (a === 'formar') { FG = fgNovo(); FG.dir = 1; ir('formar'); }
   if (a === 'fg-ok') { fgOk(b); }
+  if (a === 'fg-voltar' && FG && FG.p > 5) a = 'fg-entrar'; // grupo já formado: voltar = entrar nele
   if (a === 'fg-voltar') { if (FG && FG.p === 4 && FG.escCmp) { FG.escCmp = null; fgIr(4); } else if (!FG || FG.p === 1) { FG = null; ir('minhas'); } else { if (FG.p <= 3) fgLer(); fgIr(FG.p - 1); } }
   if (a === 'fg-tipo') { fgLer(); FG.tipo = v === 'evento' ? 'evento' : 'fixa'; const y = window.scrollY; render(); window.scrollTo(0, y); }
   if (a === 'fg-esc-sem' && FG && FG.escCmp) fgSalvarEscudo(FG.escCmp.sem);

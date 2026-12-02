@@ -1334,7 +1334,7 @@ function renderTop(){
   const c=cfg();
   const nv=ready?nivelPelada():null;
   const nvTxt=nv!=null&&nivelVisivel()?` · <span class="nivel">${starsHTML(nv)} ${String(nv).replace('.',',')}${ADM()&&!c.nivelPublico?' (só você vê)':''}</span>`:'';
-  let h=`<div class="top"><button class="iconbtn" data-act="voltar-grupos" aria-label="Minhas peladas" style="flex:none">‹</button><div class="brand grow">${esc(c.nome)}<small>${SUP?'Suporte técnico':ADM()?'Administrador':'Jogador'}${nvTxt}</small></div>`;
+  let h=`<div class="top"><button class="iconbtn" data-act="voltar-grupos" aria-label="Minhas peladas" style="flex:none">‹</button><div class="brand grow${(c.nome||'').length>22?' mlongo':(c.nome||'').length>13?' longo':''}">${esc(c.nome)}<small>${SUP?'Suporte técnico':ADM()?'Administrador':'Jogador'}${nvTxt}</small></div>`;
   {const n=ready?naoLidas():0;
     h+=`<div class="row" style="flex-wrap:nowrap">${!demo&&GRUPO&&GRUPO.codigo?`<button class="iconbtn" data-act="qr-pelada" aria-label="Convidar para a pelada">${ICON.convidar}</button>`:''}<button class="iconbtn bell" data-act="notif" aria-label="Notificações${n?', '+n+' novas':''}">${ICON.bell}${n?`<span class="badge num">${n>9?'9+':n}</span>`:''}</button>${ADM()?`<button class="iconbtn" data-act="cfg" aria-label="Ajustes da pelada">${ICON.cfg}</button>`:!demo&&GRUPO?`<button class="iconbtn" data-act="menu-jog" aria-label="Opções do grupo">${ICON.cfg}</button>`:''}</div>`}
   h+='</div>';
