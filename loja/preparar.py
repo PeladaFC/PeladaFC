@@ -56,7 +56,7 @@ trocar(estilos, r'(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)',
 man = os.path.join(APP, 'src', 'main', 'AndroidManifest.xml')
 s = ler(man)
 if 'POST_NOTIFICATIONS' not in s:
-    s = s.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n\n    <application', 1)
+    s = s.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="com.android.vending.BILLING" />\n\n    <application', 1)
 meta = ('\n        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_notify" />'
         '\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notif_cor" />'
         '\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="avisos" />')

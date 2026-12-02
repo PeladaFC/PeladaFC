@@ -168,3 +168,18 @@ t('pelada esquecida: lembra 1 h depois do fim, encerra 12 h depois e a tela inic
   assert.deepStrictEqual(r.map(x => x.p), ['a', 'b']); assert.strictEqual(r[0].f, fim);
 });
 console.log(`\n${n} testes passaram.`);
+
+// ---- assinatura do grupo: fase (livre / teste / ativo / limitado) ----
+{
+  const { faseGrupo } = require('./assinatura');
+  const agora = Date.parse('2027-03-01T12:00:00Z'), ini = Date.parse('2027-01-01T00:00:00Z'), d = 864e5;
+  const ok = (c, m) => { if (!c) { console.error('FALHOU (assinatura):', m); process.exitCode = 1; } };
+  ok(faseGrupo({ criadoEm: agora }, { ligada: false }, agora).fase === 'livre', 'cobrança desligada = livre');
+  ok(faseGrupo({ criadoEm: ini - d }, { ligada: true, inicio: ini }, agora).fase === 'livre', 'grupo antigo = livre para sempre');
+  ok(faseGrupo({}, { ligada: true, inicio: ini }, agora).fase === 'livre', 'grupo sem data = antigo');
+  ok(faseGrupo({ criadoEm: ini + d }, { ligada: true, inicio: ini }, agora).fase === 'limitado', 'grupo novo sem assinatura = limitado');
+  ok(faseGrupo({ criadoEm: ini + d, plano: { ate: agora + d, teste: true } }, { ligada: true, inicio: ini }, agora).fase === 'teste', 'no teste grátis');
+  ok(faseGrupo({ criadoEm: ini + d, plano: { ate: agora + d } }, { ligada: true, inicio: ini }, agora).fase === 'ativo', 'assinatura em dia');
+  ok(faseGrupo({ criadoEm: ini + d, plano: { ate: agora - 1 } }, { ligada: true, inicio: ini }, agora).fase === 'limitado', 'assinatura vencida');
+  console.log('assinatura: ok');
+}

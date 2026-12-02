@@ -532,6 +532,7 @@ function seguirIntro() { clearTimeout(INTRO_T); if (TELA !== 'intro') return; IN
 
 /* ================= Fluxos ================= */
 async function carregarPerfil() {
+  carregarCobranca().then(() => { if (TELA === 'formar' || TELA === 'dono') render(); }); assinPendente();
   if (unsubPerfil) unsubPerfil();
   return new Promise(res => {
     let first = true;
@@ -656,14 +657,15 @@ function telaFormar() {
       <label class="btn block">${FG.escudo ? 'Trocar escudo' : 'Escolher imagem'}<input type="file" accept="image/png,image/webp,image/*" id="fg-escudo" class="vh"></label>
       <p class="sub fg-nota" style="text-align:center">De preferência PNG sem fundo.</p>`,
     dois(voltar, E ? '<span></span>' : prox(FG.escudo ? 'Próximo' : 'Fazer depois'))); }
-  if (n === 5) { const G = { dia: ev ? null : FG.dia, hora: FG.hora, fim: FG.fim, evento: ev };
+  if (n === 5) { const COB = !!(window.COBRANCA || {}).ligada, G = { dia: ev ? null : FG.dia, hora: FG.hora, fim: FG.fim, evento: ev };
     return pag('Tudo certo?',
     `<div class="fg-res"><div class="fg-res-h">${fgEscudoHTML()}<span class="grow"><b>${escH(FG.nome)}</b><span class="sub">${escH(FG.cidade)}${FG.uf ? ' · ' + escH(FG.uf) : ''}</span></span></div>
       <div class="fg-res-l"><span>Quando</span><b>${ev ? 'Datas livres' : escH(quandoG(G))}</b></div>
       <div class="fg-res-l"><span>Times</span><b>${FG.times} times de ${FG.por} na linha</b></div>
       ${ev ? '' : `<div class="fg-res-l"><span>Valores</span><b>Mensal R$ ${FG.mens} · Diária R$ ${FG.diaria}</b></div>`}</div>
-    <div class="fg-gratis"><b>🎁 30 dias grátis</b><span>Depois, R$ 19,90 por mês por grupo.</span></div>`,
-    dois(voltar, `<button class="btn primary" data-sh="fg-ok">Formar grupo</button>`)); }
+    ${COB ? `<div class="fg-gratis"><b>🎁 30 dias grátis</b><span>Depois, R$ 19,90 por mês, cobrados pela ${/iPhone|iPad/.test(navigator.userAgent) ? 'App Store' : 'Google Play'}. Cancele quando quiser na loja.</span></div>` : ''}
+    ${COB && !podeAssinar() ? `<p class="sub fg-nota" style="text-align:center">Para formar um grupo, baixe o app Pelota FC na Google Play.</p>` : ''}`,
+    dois(voltar, COB && !podeAssinar() ? `<a class="btn primary" target="_blank" rel="noopener" href="https://play.google.com/store/apps/details?id=br.com.pelotafc.app">Baixar o app</a>` : `<button class="btn primary" data-sh="fg-ok">${COB ? 'Assinar e formar' : 'Formar grupo'}</button>`)); }
   const link = fgLink(), txt = fgConviteTxt();
   UIp.qrLink = link; UIp.qrTxt = txt;
   return pag('Grupo formado! 🎉',
@@ -685,7 +687,10 @@ async function fgOk(bt) {
   if (FG.p < 5) return fgIr(FG.p + 1);
   if (FG.p === 5) { const ev = FG.tipo === 'evento', f = { evento: ev, data: null, nome: FG.nome, cidade: FG.cidade, uf: FG.uf, dia: ev ? null : FG.dia, hora: FG.hora, fim: FG.fim, times: FG.times, por: FG.por, mens: FG.mens, diaria: FG.diaria };
     if (bt) bt.disabled = true;
+    let token = null;
+    if ((window.COBRANCA || {}).ligada && !FG.gid) { try { token = await comprarAssinatura(); } catch (e) { if (bt) bt.disabled = false; if (!/cancel/i.test(String(e && e.message))) aviso(e.message || 'A assinatura não foi concluída.'); return; } }
     const ok = FG.gid ? await fgAtualizar(f) : !!(FG.gid = await criarGrupo(f, { abrir: false }));
+    if (ok && token) { try { await registrarAssinatura(FG.gid, token); } catch (e) { aviso('O grupo foi formado e a assinatura foi feita. Falta só ligar as duas: o app tenta de novo sozinho.'); } }
     if (ok && FG.escudo) { try { await B.batch([{ op: 'merge', path: `grupos/${FG.gid}/config/geral`, data: { escudo: FG.escudo } }, { op: 'merge', path: 'grupos/' + FG.gid, data: { escudo: FG.escudo } }]); if (GRUPOS[FG.gid]) GRUPOS[FG.gid].escudo = FG.escudo; } catch (e) { aviso('O grupo foi formado, mas o escudo não salvou. Envie de novo nos Ajustes.'); } }
     if (bt) bt.disabled = false;
     if (ok) fgIr(6); return; }
@@ -928,6 +933,7 @@ const compartilhar = {
 function abrirGrupo(gid, resp) {
   const G = GRUPOS[gid]; if (!G) { ir('minhas'); return; }
   ABERTO = gid; ls.set('pelada.ultimo', gid); mostrarCasca(false);
+  carregarCobranca().then(() => { if (ABERTO === gid && GRUPOS[gid] && window.atualizarGrupo) window.atualizarGrupo({ ...GRUPOS[gid] }); });
   const sup = !!(SUPORTE && SUPORTE.gid === gid); mostrarFaixaSuporte();
   window.iniciarPelada({ eu: { nome: (PERFIL && PERFIL.nome) || EU.nome || '', apelido: (PERFIL && PERFIL.apelido) || '', pos: (PERFIL && PERFIL.pos) || '', foto: (PERFIL && PERFIL.foto) || null, tel: (PERFIL && PERFIL.tel) || '' }, db: makeDb(gid), uid: EU.uid, isAdmin: sup || (G.admins || []).includes(EU.uid), grupo: { ...G }, gid, dl: compartilhar, resp: resp || null, suporte: sup });
   if (unsubGrupo) unsubGrupo();
@@ -1682,6 +1688,63 @@ async function carregarReps() { const R = UIp.reps = UIp.reps || {}; R.carregand
     if (R.simSalvo && !UIp.simMexido) { const f = v => String(v).replace('.', ','); UIp.sim = { ...(UIp.sim || SIM0), preco: f(R.simSalvo.preco.toFixed(2)), loja: f(R.simSalvo.loja), imp: f(R.simSalvo.imp), regime: R.simSalvo.regime }; } } catch (e) { R.erro = e.message; }
   R.carregando = false; if (TELA === 'donoreps') render(); }
 const REG_ORDEM = ['Nordeste', 'Sudeste', 'Sul', 'Centro-Oeste', 'Norte', 'Sem cidade informada'];
+/* ================= Assinatura do grupo (R$ 19,90/mês por grupo, cobrada pela loja) =================
+   Regra e textos combinados com o Felipe em 02/12/2026; o servidor está em functions/assinatura.js.
+   - appConfig/cobranca { ligada, inicio }: só o dono do app liga (Painel do dono). Desligada = tudo grátis.
+   - Grupos formados antes de ligar ficam grátis para sempre. Grupos novos: assinatura com 30 dias grátis da loja
+     (a loja não repete o grátis para a mesma conta Google/Apple). Sem assinatura: modo limitado (core.js: tarjaPlano).
+   - Pela loja: produto "grupo_mensal", plano base "mensal", oferta "gratis-30". No site não há compra. */
+const URL_ASSIN = 'https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net/assinatura';
+window.COBRANCA = { ligada: false };
+let COB_EM = 0;
+async function carregarCobranca(forcar) {
+  if (MOCK) { window.COBRANCA = new URLSearchParams(location.search).get('cobranca') ? { ligada: true, inicio: Date.now() - 6e4 } : (window.COBRANCA || { ligada: false }); return window.COBRANCA; }
+  if (!forcar && Date.now() - COB_EM < 10 * 6e4) return window.COBRANCA;
+  try { window.COBRANCA = (await B.get('appConfig/cobranca')) || { ligada: false }; COB_EM = Date.now(); } catch (e) { console.warn(e); }
+  return window.COBRANCA;
+}
+const lojaCompra = () => NATIVO() && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases;
+const podeAssinar = () => MOCK || !!lojaCompra();
+// abre a assinatura da loja; devolve o código da compra (purchaseToken)
+async function comprarAssinatura() {
+  if (MOCK) return 'mock-' + Date.now();
+  const P = lojaCompra(); if (!P) throw new Error('A assinatura é feita no app Pelota FC, baixado na Google Play.');
+  let oferta = null;
+  try { const { products } = await P.getProducts({ productIdentifiers: ['grupo_mensal'], productType: 'subs' });
+    const l = (products || []).filter(x => x.offerToken);
+    // a oferta grátis só aparece para quem ainda não usou (a loja decide)
+    oferta = l.find(x => /gratis/i.test(String(x.offerId || x.identifier || ''))) || l.find(x => Number(x.price) === 0) || null; } catch (e) { console.warn(e); }
+  const t = await P.purchaseProduct({ productIdentifier: 'grupo_mensal', planIdentifier: (oferta && oferta.identifier) || 'mensal', ...(oferta ? { offerToken: oferta.offerToken } : {}), productType: 'subs' });
+  if (!t || !t.purchaseToken) throw new Error('A assinatura não foi concluída.');
+  return t.purchaseToken;
+}
+// liga a compra ao grupo no servidor; se falhar, guarda no celular e tenta de novo depois
+async function registrarAssinatura(gid, token) {
+  if (MOCK) { const plano = { loja: 'google', st: 'ok', ate: Date.now() + 30 * 864e5, teste: true, renova: true, por: EU.uid };
+    await B.batch([{ op: 'merge', path: 'grupos/' + gid, data: { plano } }]); if (GRUPOS[gid]) GRUPOS[gid].plano = plano; return plano; }
+  ls.set('pelota.assinPend', JSON.stringify({ gid, token }));
+  const t = await B.token();
+  const r = await fetch(URL_ASSIN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ acao: 'registrar', gid, token }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || 'Não deu certo agora. Tente de novo.');
+  ls.set('pelota.assinPend', null);
+  if (GRUPOS[gid]) GRUPOS[gid].plano = j.plano;
+  return j.plano;
+}
+async function assinPendente() { let p = null; try { p = JSON.parse(ls.get('pelota.assinPend') || 'null'); } catch (e) { } if (p && p.gid && p.token && EU) try { await registrarAssinatura(p.gid, p.token); } catch (e) { console.warn(e); } }
+window.assinarGrupo = async (gid, bt) => {
+  if (!podeAssinar()) { aviso('A assinatura do grupo é feita no app Pelota FC, baixado na Google Play: https://play.google.com/store/apps/details?id=br.com.pelotafc.app'); return; }
+  if (bt) bt.disabled = true;
+  try { const plano = await registrarAssinatura(gid, await comprarAssinatura());
+    if (ABERTO === gid && GRUPOS[gid]) window.atualizarGrupo({ ...GRUPOS[gid], plano }); aviso('Assinatura feita. Bom jogo!'); }
+  catch (e) { if (!/cancel/i.test(String(e && e.message))) aviso(e.message || 'A assinatura não foi concluída.'); }
+  if (bt) bt.disabled = false;
+};
+function cobrancaDonoHTML() { const c = window.COBRANCA || {};
+  return `<div class="panel" style="padding:14px;display:grid;gap:8px"><div class="row between"><b style="font-size:18px">Cobrança dos grupos</b><b class="${c.ligada ? '' : 'sub'}">${c.ligada ? 'Ligada' : 'Desligada'}</b></div>
+    <span class="sub">${c.ligada ? `Ligada em ${new Date(c.inicio).toLocaleDateString('pt-BR')}. Grupos formados antes disso são grátis para sempre; os novos assinam por R$ 19,90/mês, com 30 dias grátis da loja.` : 'Hoje tudo é grátis. Ao ligar, os grupos que já existem ficam grátis para sempre e os novos passam a assinar por R$ 19,90/mês, com 30 dias grátis da loja. Ligue só depois de criar a assinatura no Play Console e de o app do iPhone estar na loja.'}</span>
+    <button class="btn${c.ligada ? '' : ' primary'}" data-sh="dono-cobranca">${c.ligada ? 'Desligar a cobrança' : 'Ligar a cobrança'}</button></div>`; }
+
 function telaDono() { const P = UIp.painel || {}, D = P.dados;
   if (P.carregando && !D) return '<h2>Painel do dono</h2><p class="lead">Contando usuários, grupos e jogadores…</p>';
   if (P.erro && !D) return `<h2>Painel do dono</h2><div class="banner">${escH(P.erro)}</div><button class="btn block" data-sh="dono-atualizar">Tentar de novo</button>`;
@@ -1708,6 +1771,7 @@ function telaDono() { const P = UIp.painel || {}, D = P.dados;
   </div>
   <p class="sub" style="margin:2px 0 0">${n(C.comCidade)} de ${n(C.total)} contas já têm cidade no cadastro. As outras entram pela cidade da pelada.</p>
   <p class="sub" style="margin:2px 0 0">"Pagantes" conta quem gerou comissão no Pix. Quando a assinatura Pro existir, ela entra aqui também.</p>
+  ${cobrancaDonoHTML()}
   <div class="panel" style="padding:14px;display:grid;gap:12px"><b style="font-size:18px">Uso por região</b>
     <div class="pick">${Object.entries(MET).map(([k, v]) => `<button type="button" data-sh="dono-met" data-v="${k}" aria-pressed="${met === k}">${v}</button>`).join('')}</div>
     ${barras(D.regioes, REG_ORDEM)}
@@ -2141,7 +2205,12 @@ document.addEventListener('click', async e => {
   if (a === 'guias-reset') { try { Object.keys(localStorage).filter(k => k.startsWith('pelota.guia.v1.' + EU.uid + '.')).forEach(k => localStorage.removeItem(k)); } catch (err) { } aviso('Pronto! As dicas aparecem de novo em cada tela.'); ir('minhas'); }
   if (a === 'formar') { FG = fgNovo(); FG.dir = 1; ir('formar'); }
   if (a === 'fg-ok') { fgOk(b); }
-  if (a === 'fg-voltar' && FG && FG.p > 5) a = 'fg-entrar'; // grupo já formado: voltar = entrar nele
+  if (a === 'dono-cobranca') { const c = window.COBRANCA || {};
+    if (!doisToques(b, c.ligada ? 'Toque de novo para desligar' : 'Toque de novo para ligar')) return;
+    const novo = c.ligada ? { ligada: false, inicio: c.inicio || null, desligadaEm: Date.now() } : { ligada: true, inicio: Date.now() };
+    try { if (MOCK) window.COBRANCA = novo; else { await B.set('appConfig/cobranca', novo); await carregarCobranca(true); } render(); aviso(novo.ligada ? 'Cobrança ligada.' : 'Cobrança desligada.'); } catch (e) { aviso(msgErro(e)); }
+    return; }
+  if (a === 'fg-voltar' && FG && FG.p > 5) { const g = FG.gid; FG = null; if (g) abrirGrupo(g); else ir('minhas'); return; } // grupo já formado: voltar = entrar nele
   if (a === 'fg-voltar') { if (FG && FG.p === 4 && FG.escCmp) { FG.escCmp = null; fgIr(4); } else if (!FG || FG.p === 1) { FG = null; ir('minhas'); } else { if (FG.p <= 3) fgLer(); fgIr(FG.p - 1); } }
   if (a === 'fg-tipo') { fgLer(); FG.tipo = v === 'evento' ? 'evento' : 'fixa'; const y = window.scrollY; render(); window.scrollTo(0, y); }
   if (a === 'fg-esc-sem' && FG && FG.escCmp) fgSalvarEscudo(FG.escCmp.sem);

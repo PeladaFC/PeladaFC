@@ -74,6 +74,12 @@ service cloud.firestore {
       allow read: if logado() && eu() == uid;
       allow write: if false;
     }
+    // Cobrança dos grupos (ligada/desligada e quando começou): todos leem, só o dono do app muda
+    match /appConfig/{doc} {
+      allow read: if logado();
+      allow write: if donoDoApp();
+    }
+
     match /servidor/{doc} {
       allow read, write: if false;
     }
@@ -103,7 +109,8 @@ service cloud.firestore {
       allow read: if logado();
       allow create: if logado()
         && request.resource.data.dono == eu()
-        && request.resource.data.admins == [eu()];
+        && request.resource.data.admins == [eu()]
+        && !('plano' in request.resource.data);  // a assinatura do grupo só o servidor escreve
       // o dono passa o grupo para outro administrador (ele mesmo continua administrador)
       allow update: if logado() && resource.data.dono == eu()
         && request.resource.data.dono in resource.data.admins && request.resource.data.dono != eu()
@@ -114,13 +121,14 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['suportePedido']);
       // o suporte pode ajustar a pelada, mas não mexe em quem administra, no dono, no representante nem na própria liberação
       allow update: if suporte(gid)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['admins', 'dono', 'rep', 'suporte', 'suportePedido', 'codigo']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['admins', 'dono', 'rep', 'suporte', 'suportePedido', 'codigo', 'plano']);
       allow update: if admin(gid)
         && request.resource.data.dono == resource.data.dono
         && request.resource.data.dono in request.resource.data.admins
         && request.resource.data.admins.size() > 0
         // o representante que trouxe o grupo não muda depois de criado
-        && request.resource.data.get('rep', null) == resource.data.get('rep', null);
+        && request.resource.data.get('rep', null) == resource.data.get('rep', null)
+        && request.resource.data.get('plano', null) == resource.data.get('plano', null);
       allow delete: if logado() && resource.data.dono == eu();
 
       // Quem entrou na pelada. A pessoa entra sozinha se souber o código.

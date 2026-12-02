@@ -31,6 +31,8 @@ const { interno: NFSE, ...notas } = require('./nfse')(db, PAG);
 Object.assign(exports, notas);
 /* Excluir a própria conta (pedido das lojas) */
 Object.assign(exports, require('./conta')(db));
+const { interno: ASSIN, ...assinaturas } = require('./assinatura')(db);
+Object.assign(exports, assinaturas);
 const MAX_DESTINOS = 300;
 
 /* ---------- chaves VAPID ---------- */
@@ -330,6 +332,7 @@ exports.pushCobrancas = onSchedule({ schedule: '0 10 * * *', timeZone: 'America/
   const hoje = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
   try { await NFSE.tarefaDiaria(hoje); } catch (e) { logger.error('nota fiscal', e.message); }
   try { await avisarErros(); } catch (e) { logger.error('aviso de erros', e.message); }
+  try { await ASSIN.tarefaDiaria(); } catch (e) { logger.error('assinaturas', e.message); }
   const grupos = await db.collection('grupos').select().get();
   for (const g of grupos.docs) {
     try { const ctx = await contexto(g.id, { pres: true, jog: true, pel: true, caixa: true, membros: true }); await enviarTodos(R.avisosCobranca(ctx, hoje), ctx); }

@@ -1339,9 +1339,24 @@ function renderTop(){
     h+=`<div class="row" style="flex-wrap:nowrap">${!demo&&GRUPO&&GRUPO.codigo?`<button class="iconbtn" data-act="qr-pelada" aria-label="Convidar para a pelada">${ICON.convidar}</button>`:''}<button class="iconbtn bell" data-act="notif" aria-label="Notificações${n?', '+n+' novas':''}">${ICON.bell}${n?`<span class="badge num">${n>9?'9+':n}</span>`:''}</button>${ADM()?`<button class="iconbtn" data-act="cfg" aria-label="Ajustes da pelada">${ICON.cfg}</button>`:!demo&&GRUPO?`<button class="iconbtn" data-act="menu-jog" aria-label="Opções do grupo">${ICON.cfg}</button>`:''}</div>`}
   h+='</div>';
   h+=tagSuporte();
+  h+=tarjaPlano();
   if(demo)h+=`<div class="banner demo"><span><b>Demonstração.</b> ${UI.comoJogador?'Você está vendo o app como um jogador vê.':'Dados de exemplo. Nada aqui é salvo.'}</span><div class="row" style="gap:6px"><button class="btn sm" data-act="como-jogador">${UI.comoJogador?'Ver como administrador':'Ver como jogador'}</button></div></div>`;
   return h;
 }
+/* Assinatura do grupo (R$ 19,90/mês, cobrada pela loja). Mesma regra do servidor (functions/assinatura.js: faseGrupo).
+   livre = sem cobrança (desligada ou grupo formado antes de ela ser ligada: grátis para sempre) · teste/ativo = em dia ·
+   limitado = sem assinatura: todos veem tudo, mas não dá para marcar pelada nem sortear. */
+function faseGrupo(g,cob,agora){agora=agora||Date.now();g=g||{};const c=cob||{};
+  if(!c.ligada)return{fase:'livre'};
+  if(!g.criadoEm||!c.inicio||g.criadoEm<c.inicio)return{fase:'livre',antigo:true};
+  const p=g.plano||{};
+  if((p.ate||0)>agora&&p.st!=='revogada')return{fase:p.teste?'teste':'ativo',ate:p.ate,renova:p.renova!==false};
+  return{fase:'limitado',ate:p.ate||null,st:p.st||null}}
+function planoAgora(){return demo?{fase:'livre'}:faseGrupo(GRUPO,window.COBRANCA)}
+const PAUSA_ACTS=new Set(['np-abrir','nova-pel','sortear']);
+function tarjaPlano(){const f=planoAgora();if(f.fase!=='limitado')return'';
+  const dono=GRUPO&&GRUPO.dono===myId;
+  return`<div class="banner plano-pausa"><span><b>Grupo pausado.</b> ${dono?'Assine por R$ 19,90 por mês para voltar a marcar peladas e sortear os times.':ADM()?'O dono do grupo precisa assinar para voltar a marcar peladas e sortear.':'O grupo volta quando o administrador renovar.'}</span>${dono?'<button class="btn primary" data-act="assinar">Assinar</button>':''}</div>`}
 function renderNav(){
   const tabs=[['jogo','Jogo'],['elenco','Elenco'],['avisos','Avisos'],['ranking','Ranking'],['caixa','Caixa']].filter(([k])=>(ADM()||!['avisos','caixa'].includes(k))&&!(k==='caixa'&&!CX()));
   if(!tabs.some(([k])=>k===UI.tab))UI.tab='jogo';
@@ -2688,6 +2703,8 @@ document.addEventListener('click',async e=>{
   if(act==='close-bg'&&e.target!==b)return;
   if(b.tagName==='SELECT')return;
   const A=ADM();
+  if(PAUSA_ACTS.has(act)&&planoAgora().fase==='limitado'){toast(GRUPO&&GRUPO.dono===myId?'Grupo pausado. Toque em Assinar, no topo.':'Grupo pausado: o dono do grupo precisa assinar.');return}
+  if(act==='assinar'){if(window.assinarGrupo)window.assinarGrupo(GID,b);return}
   switch(act){
     case'tab':UI.tab=d.v;UI.sel=null;try{localStorage.setItem('pelada.tab',d.v)}catch(_){};render();window.scrollTo(0,0);if(demo&&!UI.comoJogador)dicaDemo(d.v);break;
     case'sub':{if(demo&&!UI.comoJogador)dicaDemo(d.v);UI.sub=d.v;UI.sel=null;UI.confirmEnd=false;const s0=document.querySelector('.subtabs'),y0=s0?s0.getBoundingClientRect().top+window.scrollY-12:0,colado=s0&&window.scrollY>y0;render();
