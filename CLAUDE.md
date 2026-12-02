@@ -99,6 +99,8 @@ No ar em https://pelotafc.com.br/app.
 
 - **Grátis para sempre por grupo** (pedido do Felipe, 02/12/2026, para o grupo da conta de revisão do Google Play e da Apple): Painel do dono → Grupos → "🎁 Deixar grátis para sempre" (2 toques; "Voltar a cobrar normalmente" desfaz). Grava `grupos/{gid}.cortesia` (só o dono do app escreve; administradores não mudam); `faseGrupo` (servidor e app) trata como livre, com ou sem cobrança ligada. O nome do grupo e a conta de revisão ficam fora deste repositório público.
 
+- 02/12/2026, 19h30 (Publique): versão 20261202e no ar (olhinho nas senhas, Estado e Cidade no seletor bolha, grupo grátis para sempre no Painel do dono). Precisa do Cloud Shell `instalar.sh` (regras e nfse.js).
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
