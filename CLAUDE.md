@@ -91,6 +91,8 @@ No ar em https://pelotafc.com.br/app.
 
 - **Corretor de erros** (pedido do Felipe, 02/12/2026; montando): função `errosExport` (`functions/erros.js`) entrega os erros SEM uid/nome/e-mail/telefone, só para a conta `github-erros` (não tem acesso ao banco), que o repositório PRIVADO `PeladaFC/pelota-erros` usa pelo GitHub (`configurar-erros.sh`, Cloud Shell, uma vez; amplia a ligação do GitHub para os 2 repositórios). Lá, todo dia às 9h, `buscar.py` junta em `pendentes.json` (situação novo/corrigido/ignorado); às 10h uma tarefa programada do Claude corrige os "novo" na `previa-grupos`, marca "corrigido" e manda resumo; o Felipe aprova com "Publique".
 
+- 02/12/2026, 13h30 (Publique): versão 20261202b no ar (nova ordem do Formar grupo, título do grupo alinhado, iPhone sem zoom, cobrança dos grupos DESLIGADA, grátis uma vez por grupo, contador de erros, botões do Bora montar, função errosExport). Precisa do Cloud Shell `instalar.sh` (assinatura e errosExport) e do `configurar-erros.sh`.
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
