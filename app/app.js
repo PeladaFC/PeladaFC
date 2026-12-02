@@ -623,7 +623,7 @@ function guiaCasa() { clearTimeout(GUIA_CASA_T); GUIA_CASA_T = setTimeout(() => 
     { el: '#shell [data-sh=ir][data-v=codigo]', t: 'Entrar com código', x: 'Recebeu um convite? Leia o QR Code ou digite o código.' },
     ...(tem ? [{ el: '#shell .clube', t: 'Suas peladas', x: 'Toque numa pelada para ver presença, times, notas e o caixa.' }] : []),
     { el: '#shell [data-sh=ir][data-v=perfil]', t: 'Seu perfil', x: 'Foto, posição e seus dados. Lá também dá para ver estas dicas de novo.' }].filter(p => document.querySelector(p.el));
-  if (!P.length) return; ls.set(ck, '1'); window.scrollTo(0, 0); window.tourGuia(P, { fimTxt: 'Entendi' }); }, 1200); }
+  if (!P.length) return; ls.set(ck, '1'); window.scrollTo(0, 0); window.tourGuia(P, { fimTxt: 'Entendi', aoCancelar: () => ls.set(ck, null) }); }, 1200); }
 function telaFormar() {
   if (!FG) FG = fgNovo();
   const n = FG.p, ev = FG.tipo === 'evento';
@@ -1827,6 +1827,21 @@ const FMN = () => NATIVO() && window.Capacitor.Plugins && window.Capacitor.Plugi
     }
     return clicar.call(this);
   };
+})();
+// botão voltar do Android (app da loja): fecha a dica ou a janela; na pelada volta para a aba Jogo e depois para Minhas peladas;
+// no passo a passo do "Formar grupo" volta um passo; nas outras telas volta para Minhas peladas; lá, manda o app para o segundo plano
+(function voltarAndroid() {
+  const A = NATIVO() && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (!A || !/android/i.test(navigator.userAgent)) return;
+  A.addListener('backButton', () => {
+    if (document.querySelector('.vt-bg')) return; // aviso da Vitrine: só fecha pelos botões dele
+    if (window.__tourCancela) { window.__tourCancela(); return; }
+    const app = $('app');
+    if (app && !app.hidden && ABERTO) { if (window.voltarGrupo && window.voltarGrupo()) return; if (window.voltarGrupos) { window.voltarGrupos(); return; } }
+    if (document.querySelector('#sheet .sheet')) { history.back(); return; }
+    if (TELA === 'formar' && FG) { const b = document.querySelector('[data-sh="fg-voltar"]'); if (b) { b.click(); return; } }
+    if (EU && TELA !== 'minhas' && TELA !== 'carregando') { ir('minhas'); return; }
+    A.minimizeApp();
+  });
 })();
 let FMN_LIGADO = false;
 function ligarAvisosNativos() {

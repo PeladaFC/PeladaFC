@@ -2490,7 +2490,11 @@ function gravarPag(kind,key,id,val){const at=kind==='x'?((((S.caixa[key.split('~
 function openSheet(title,body,foot=''){
   // mesma folha já aberta: troca só o conteúdo (sem animar de novo nem pular a rolagem)
   const cur=document.querySelector('#sheet .sheet');if(cur&&cur.getAttribute('aria-label')===title){const sb=cur.querySelector('#sheet-body');if(sb){while(sb.nextSibling)sb.nextSibling.remove();sb.innerHTML=body;if(foot)sb.insertAdjacentHTML('afterend',foot);return}}
-  document.getElementById('sheet').innerHTML=`<div class="scrim" data-act="close-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-grab" aria-hidden="true"></div><div class="sheet-h"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fechar">✕</button></div><div id="sheet-body">${body}</div>${foot}</div></div>`;
+  const hAnt=cur?cur.offsetHeight:0;
+  document.getElementById('sheet').innerHTML=`<div class="scrim${cur?' troca':''}" data-act="close-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-grab" aria-hidden="true"></div><div class="sheet-h"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fechar">✕</button></div><div id="sheet-body">${body}</div>${foot}</div></div>`;
+  // janela que abre no lugar de outra (ex.: Ajustes → Enviar escudo): não sobe de novo e começa na mesma altura,
+  // salvo se o conteúdo for muito menor (como o alinharJanela do Turma em Dia)
+  if(hAnt){const nv=document.querySelector('#sheet .sheet');if(nv){const h=nv.offsetHeight;if(h<hAnt&&h>hAnt*.55)nv.style.minHeight=hAnt+'px'}}
 }
 function closeSheet(){UI.supAberto=false;if(UI.trocaPend){UI.trocaPend=null;UI.sel=null;setTimeout(render,0)}document.getElementById('sheet').innerHTML='';F=null;UI.rasc=null;UI.ed=null;UI.mt=null;UI.xc=null}
 let F=null;
@@ -3369,8 +3373,12 @@ function tourGuia(passos,op={}){let i=0;document.querySelectorAll('.tour').forEa
   const el=document.createElement('div');el.className='tour';el.innerHTML='<div class="tour-spot"></div><div class="tour-bal" role="dialog" aria-live="polite"></div>';document.body.appendChild(el);
   const spot=el.querySelector('.tour-spot'),bal=el.querySelector('.tour-bal');
   const trava=e=>{if(!bal.contains(e.target))e.preventDefault()};el.addEventListener('touchmove',trava,{passive:false});el.addEventListener('wheel',trava,{passive:false});
-  const raiz=document.documentElement,ovA=raiz.style.overflow;raiz.style.overflow='hidden';TOUR_ON=true;const tick=setInterval(()=>pos(),300);
-  const fechar=()=>{el.remove();clearInterval(tick);raiz.style.overflow=ovA;TOUR_ON=false;window.removeEventListener('resize',pos);window.removeEventListener('scroll',pos,true);if(op.aoSair)op.aoSair()};
+  const teclas=e=>{if([' ','PageUp','PageDown','Home','End','ArrowUp','ArrowDown'].includes(e.key)&&!bal.contains(e.target))e.preventDefault()};document.addEventListener('keydown',teclas,true);
+  let sumiu=0;
+  const raiz=document.documentElement,ovA=raiz.style.overflow;raiz.style.overflow='hidden';TOUR_ON=true;const tick=setInterval(()=>{if(alvo&&!alvo.isConnected){if(++sumiu>3)cancela()}else{sumiu=0;pos()}},300);
+  const fechar=()=>{if(!el.isConnected)return;el.remove();clearInterval(tick);raiz.style.overflow=ovA;TOUR_ON=false;window.__tourCancela=null;document.removeEventListener('keydown',teclas,true);window.removeEventListener('resize',pos);window.removeEventListener('scroll',pos,true);if(op.aoSair)op.aoSair()};
+  // saiu da tela no meio da dica (o item sumiu por ~1 s, ou gesto/botão de voltar): a dica some e aparece de novo na próxima vez
+  const cancela=()=>{fechar();if(op.aoCancelar)op.aoCancelar()};window.__tourCancela=cancela;
   let alvo=null;
   function pos(){if(!alvo||!alvo.isConnected)return;const r=alvo.getBoundingClientRect(),m=6,vh=window.innerHeight;
     Object.assign(spot.style,{left:r.left-m+'px',top:r.top-m+'px',width:r.width+2*m+'px',height:r.height+2*m+'px'});
@@ -3384,6 +3392,52 @@ function tourGuia(passos,op={}){let i=0;document.querySelectorAll('.tour').forEa
       requestAnimationFrame(pos);setTimeout(pos,250);setTimeout(pos,600)},P.antes?350:60)}
   window.addEventListener('resize',pos);window.addEventListener('scroll',pos,true);mostra()}
 window.tourGuia=tourGuia;
+/* ================= Tela parada (as mesmas regras do Turma em Dia, 02/12/2026) =================
+   1) abrir/fechar uma lista (details) não muda o lugar do título na tela;
+   2) janela aberta = um passo no histórico: o gesto de voltar do iPhone e o botão voltar do Android fecham só a janela;
+   3) com o teclado aberto, a janela (e o cartão do "Formar grupo") fica parada logo acima do teclado e o campo tocado continua à vista;
+   4) logo depois de mexer num campo de uma janela, se o celular fizer a janela pular, ela rola de volta até o campo. */
+(function listaNoLugar(){let ant=null;
+  document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('details > summary');ant=s?{s,top:s.getBoundingClientRect().top}:null},true);
+  document.addEventListener('toggle',e=>{if(!ant||ant.s.parentElement!==e.target)return;const{s,top}=ant;ant=null;
+    const fix=()=>{if(!s.isConnected)return;const dif=s.getBoundingClientRect().top-top;if(Math.abs(dif)<1)return;const sh=s.closest('.sheet');if(sh)sh.scrollTop+=dif;else window.scrollBy(0,dif)};
+    fix();requestAnimationFrame(fix);setTimeout(fix,60);setTimeout(fix,250)},true)})();
+let HIST_JANELA=false,HIST_IGNORA=false;
+(function janelaNoHistorico(){const box=document.getElementById('sheet');if(!box||!window.MutationObserver)return;
+  new MutationObserver(()=>{const aberta=!!box.querySelector('.sheet');
+    if(aberta&&!HIST_JANELA){try{history.pushState({...(history.state||{}),janela:1},'');HIST_JANELA=true}catch(e){}}
+    else if(!aberta&&HIST_JANELA){HIST_JANELA=false;try{if(history.state&&history.state.janela){HIST_IGNORA=true;history.back()}}catch(e){}}}).observe(box,{childList:true});
+  window.addEventListener('popstate',()=>{if(HIST_IGNORA){HIST_IGNORA=false;return}
+    if(window.__tourCancela)window.__tourCancela();
+    if(!HIST_JANELA)return;HIST_JANELA=false;
+    const sh=box.querySelector('.sheet');if(!sh)return;const b=sh.querySelector('.sheet-h [data-act=close],.sheet-h button');if(b)b.click();else closeSheet();
+    if(box.querySelector('.sheet')){try{history.pushState({...(history.state||{}),janela:1},'');HIST_JANELA=true}catch(e){}}})})();
+// voltar uma camada (botão voltar do Android): janela → aba Jogo → (quem chamou volta para Minhas peladas)
+window.voltarGrupo=function(){if(window.__tourCancela){window.__tourCancela();return true}
+  const sh=document.querySelector('#sheet .sheet');if(sh){if(HIST_JANELA)history.back();else{const b=sh.querySelector('.sheet-h [data-act=close],.sheet-h button');if(b)b.click();else closeSheet()}return true}
+  if(UI.tab!=='jogo'){UI.tab='jogo';render();window.scrollTo(0,0);return true}return false};
+(function janelaAcimaDoTeclado(){const vv=window.visualViewport;if(!vv)return;let raf=0;
+  const pos=()=>{raf=0;const teclado=window.innerHeight-vv.height>120;
+    document.querySelectorAll('#sheet .scrim,.fg-bg').forEach(bg=>{
+      if(!teclado){bg.classList.remove('teclado');bg.style.top=bg.style.height=bg.style.bottom='';return}
+      bg.classList.add('teclado');bg.style.top=vv.offsetTop+'px';bg.style.height=vv.height+'px';bg.style.bottom='auto';
+      const el=document.activeElement,sh=bg.querySelector('.sheet,.fg-corpo');
+      if(sh&&el&&sh.contains(el)&&el!==sh){const r=el.getBoundingClientRect(),rs=sh.getBoundingClientRect();
+        if(r.bottom>rs.bottom-12||r.top<rs.top+12)sh.scrollTop+=r.top-rs.top-Math.min(rs.height*.3,140)}})};
+  const agendar=()=>{if(!raf)raf=requestAnimationFrame(pos)};
+  document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('#sheet .sheet,.fg-bg'))[120,350,700].forEach(t=>setTimeout(agendar,t))});
+  vv.addEventListener('resize',agendar);vv.addEventListener('scroll',agendar)})();
+(function manterCampoNaJanela(){let ult=null,ate=0;
+  const marcar=el=>{const sh=el&&el.closest&&el.closest('#sheet .sheet');if(!sh||el===sh)return;ult={el,sh};ate=Date.now()+1800};
+  const conferir=()=>{if(!ult||Date.now()>ate)return;const{el,sh}=ult;if(!el.isConnected||!sh.isConnected){ult=null;return}
+    const vv=window.visualViewport;if(vv&&window.innerHeight-vv.height>120&&document.activeElement===el&&el.matches('input:not([type=checkbox]):not([type=radio]),textarea'))return;
+    const r=el.getBoundingClientRect(),rs=sh.getBoundingClientRect();if(!r.height)return;
+    if(r.bottom<rs.top+12||r.top>rs.bottom-12)sh.scrollTop+=r.top-rs.top-Math.min(rs.height*.35,220)};
+  const depois=()=>[80,300,700,1200].forEach(t=>setTimeout(conferir,t));
+  document.addEventListener('focusin',e=>marcar(e.target));
+  document.addEventListener('change',e=>{marcar(e.target);depois()},true);
+  document.addEventListener('focusout',e=>{if(ult&&e.target===ult.el){ate=Date.now()+1800;depois()}})})();
+
 // passeio de dentro da pelada de exemplo (visão do administrador)
 const painelDe=t=>[...document.querySelectorAll('#app .panel,#app details.panel')].find(e=>(e.innerText||'').trim().toUpperCase().startsWith(t.toUpperCase()));
 window.tourDemoGrupo=function(){if(!demo)return;UI.comoJogador=false;UI.tab='jogo';UI.sub='presenca';render();window.scrollTo(0,0);DICA_VISTA.clear();
@@ -3476,7 +3530,7 @@ function guiaGrupo(){clearTimeout(GUIA_T);GUIA_T=setTimeout(()=>{
   const ck='pelota.guia.v1.'+guiaUid()+'.'+k;try{if(localStorage.getItem(ck))return}catch(e){return}
   const ps=lista.filter(P=>typeof P.el==='function'?P.el():document.querySelector(P.el));if(!ps.length)return;
   try{localStorage.setItem(ck,'1')}catch(e){}
-  window.scrollTo(0,0);tourGuia(ps,{fimTxt:'Entendi'})},800)}
+  window.scrollTo(0,0);tourGuia(ps,{fimTxt:'Entendi',aoCancelar:()=>{try{localStorage.removeItem(ck)}catch(e){}}})},800)}
 window.guiaGrupo=guiaGrupo;
 function dicaDemo(k){if(!demo||TOUR_ON||DICA_VISTA.has(k)||!DICAS[k])return;DICA_VISTA.add(k);setTimeout(()=>tourGuia(DICAS[k],{fimTxt:'Entendi'}),350)}
 function startDemo(){
