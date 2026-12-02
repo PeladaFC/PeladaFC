@@ -181,5 +181,6 @@ console.log(`\n${n} testes passaram.`);
   ok(faseGrupo({ criadoEm: ini + d, plano: { ate: agora + d, teste: true } }, { ligada: true, inicio: ini }, agora).fase === 'teste', 'no teste grátis');
   ok(faseGrupo({ criadoEm: ini + d, plano: { ate: agora + d } }, { ligada: true, inicio: ini }, agora).fase === 'ativo', 'assinatura em dia');
   ok(faseGrupo({ criadoEm: ini + d, plano: { ate: agora - 1 } }, { ligada: true, inicio: ini }, agora).fase === 'limitado', 'assinatura vencida');
+  ok(faseGrupo({ criadoEm: ini + d, cortesia: true }, { ligada: true, inicio: ini }, agora).fase === 'livre', 'grupo grátis para sempre');
   console.log('assinatura: ok');
 }

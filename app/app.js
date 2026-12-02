@@ -1305,7 +1305,8 @@ function listaGruposHTML() { const L = gruposFiltrados(), n = v => Number(v || 0
       <span class="small" style="flex:none;padding:3px 10px;border-radius:999px;font-weight:700;background:${g.ativo ? '#d8eedd' : '#e6e8e4'};color:${g.ativo ? '#0F4D27' : '#56665B'}">${g.ativo ? 'Ativo' : 'Parado'}</span></div>
     <div class="small" style="display:flex;flex-wrap:wrap;gap:4px 14px"><span>👥 ${n(g.jogadores)} no elenco · ${n(g.contas)} com conta</span><span>📅 Última pelada: ${dt(g.ultima)}</span>
       <span>${g.pix ? '💳 Pix conectado' : '💳 Sem Pix'}${g.comissaoMes > 0 ? ' · ' + rs(g.comissaoMes) + ' de comissão no mês' : ''}</span><span>🔑 Código ${escH(g.codigo || '—')}</span>${g.rep ? `<span>🤝 Representante ${escH(g.rep)}</span>` : ''}<span>🗓️ Criado em ${dc(g.criadoEm)}</span></div>
-    <button class="btn sm" style="align-self:flex-start" data-sh="suporte-dono" data-v="${escH(g.gid)}">🛟 Suporte</button></div>`).join('')
+    ${g.cortesia ? '<span class="small" style="font-weight:700;color:var(--pitch)">🎁 Grátis para sempre: nunca é cobrado</span>' : ''}
+    <div class="row" style="gap:8px"><button class="btn sm" data-sh="suporte-dono" data-v="${escH(g.gid)}">🛟 Suporte</button><button class="btn sm" data-sh="dono-cortesia" data-v="${escH(g.gid)}">${g.cortesia ? 'Voltar a cobrar normalmente' : '🎁 Deixar grátis para sempre'}</button></div></div>`).join('')
     : '<p class="sub">Nenhum grupo com esses filtros.</p>'); }
 // os filtros da aba Grupos (iguais na Vitrine → Escolher grupos): caixinhas em grade, só com opções que existem
 function filtrosGruposHTML(F, G, attr, pref, qr) {
@@ -2218,6 +2219,10 @@ document.addEventListener('click', async e => {
   if (a === 'guias-reset') { try { Object.keys(localStorage).filter(k => k.startsWith('pelota.guia.v1.' + EU.uid + '.')).forEach(k => localStorage.removeItem(k)); } catch (err) { } aviso('Pronto! As dicas aparecem de novo em cada tela.'); ir('minhas'); }
   if (a === 'formar') { FG = fgNovo(); FG.dir = 1; ir('formar'); }
   if (a === 'fg-ok') { fgOk(b); }
+  if (a === 'dono-cortesia') { const g = ((UIp.painel || {}).dados || { grupos: [] }).grupos.find(x => x.gid === b.dataset.v); if (!g) return;
+    if (!doisToques(b, 'Toque de novo para confirmar')) return;
+    try { await B.batch([{ op: 'merge', path: 'grupos/' + g.gid, data: { cortesia: !g.cortesia } }]); g.cortesia = !g.cortesia; if (GRUPOS[g.gid]) GRUPOS[g.gid].cortesia = g.cortesia; render(); aviso(g.cortesia ? `${g.nome}: grátis para sempre.` : `${g.nome}: volta a seguir a cobrança normal.`); } catch (e) { aviso(msgErro(e)); }
+    return; }
   if (a === 'dono-cobranca') { const c = window.COBRANCA || {};
     if (!doisToques(b, c.ligada ? 'Toque de novo para desligar' : 'Toque de novo para ligar')) return;
     const novo = c.ligada ? { ligada: false, inicio: c.inicio || null, desligadaEm: Date.now() } : { ligada: true, inicio: Date.now() };

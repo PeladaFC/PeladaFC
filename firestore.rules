@@ -110,7 +110,7 @@ service cloud.firestore {
       allow create: if logado()
         && request.resource.data.dono == eu()
         && request.resource.data.admins == [eu()]
-        && !('plano' in request.resource.data) && !('gratisUsado' in request.resource.data);  // a assinatura do grupo só o servidor escreve
+        && !('plano' in request.resource.data) && !('gratisUsado' in request.resource.data) && !('cortesia' in request.resource.data);  // a assinatura do grupo só o servidor escreve
       // o dono passa o grupo para outro administrador (ele mesmo continua administrador)
       allow update: if logado() && resource.data.dono == eu()
         && request.resource.data.dono in resource.data.admins && request.resource.data.dono != eu()
@@ -119,9 +119,12 @@ service cloud.firestore {
       // o dono do app só pode registrar o pedido de suporte (o administrador libera ou recusa)
       allow update: if donoDoApp()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['suportePedido']);
+      // o dono do app deixa um grupo grátis para sempre (ex.: grupo da conta de revisão das lojas)
+      allow update: if donoDoApp()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cortesia']);
       // o suporte pode ajustar a pelada, mas não mexe em quem administra, no dono, no representante nem na própria liberação
       allow update: if suporte(gid)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['admins', 'dono', 'rep', 'suporte', 'suportePedido', 'codigo', 'plano', 'gratisUsado']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['admins', 'dono', 'rep', 'suporte', 'suportePedido', 'codigo', 'plano', 'gratisUsado', 'cortesia']);
       allow update: if admin(gid)
         && request.resource.data.dono == resource.data.dono
         && request.resource.data.dono in request.resource.data.admins
@@ -129,7 +132,8 @@ service cloud.firestore {
         // o representante que trouxe o grupo não muda depois de criado
         && request.resource.data.get('rep', null) == resource.data.get('rep', null)
         && request.resource.data.get('plano', null) == resource.data.get('plano', null)
-        && request.resource.data.get('gratisUsado', null) == resource.data.get('gratisUsado', null);
+        && request.resource.data.get('gratisUsado', null) == resource.data.get('gratisUsado', null)
+        && request.resource.data.get('cortesia', null) == resource.data.get('cortesia', null);
       allow delete: if logado() && resource.data.dono == eu();
 
       // Quem entrou na pelada. A pessoa entra sozinha se souber o código.

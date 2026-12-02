@@ -1348,6 +1348,7 @@ function renderTop(){
    limitado = sem assinatura: todos veem tudo, mas não dá para marcar pelada nem sortear. */
 function faseGrupo(g,cob,agora){agora=agora||Date.now();g=g||{};const c=cob||{};
   if(!c.ligada)return{fase:'livre'};
+  if(g.cortesia)return{fase:'livre',cortesia:true};
   if(!g.criadoEm||!c.inicio||g.criadoEm<c.inicio)return{fase:'livre',antigo:true};
   const p=g.plano||{};
   if((p.ate||0)>agora&&p.st!=='revogada')return{fase:p.teste?'teste':'ativo',ate:p.ate,renova:p.renova!==false};

@@ -224,7 +224,7 @@ module.exports = (db, PAG) => {
       const G = gd.data();
       listaGrupos.push({ gid: gd.id, nome: G.nome || cfg.nome || 'Pelada', codigo: G.codigo || '', rep: G.rep || '', cidade: onde.cidade || '', uf: onde.uf || '', regiao: onde.regiao,
         criadoEm: G.criadoEm || null, ultima: ultS.empty ? null : String(ultS.docs[0].data().data || '') || null, ativo: g.ativo, jogadores: g.jogadores, contas: ids.length,
-        pix: !!cfg.mpConectadoEm, pixMes: pix, comissaoMes: Math.round(comissao * 100) / 100, evento: !!(G.evento || cfg.evento), dia: G.dia != null ? Number(G.dia) : (cfg.dia != null ? Number(cfg.dia) : null) });
+        pix: !!cfg.mpConectadoEm, pixMes: pix, comissaoMes: Math.round(comissao * 100) / 100, evento: !!(G.evento || cfg.evento), cortesia: !!G.cortesia, dia: G.dia != null ? Number(G.dia) : (cfg.dia != null ? Number(cfg.dia) : null) });
       const nomeG = G.nome || cfg.nome || 'Pelada', comConta = new Set(presS.docs.map(d => d.data().jogador).filter(Boolean));
       jogC.forEach(j => { const x = j.data(); elenco.push({ nome: String(x.apelido || x.nome || 'Sem nome').slice(0, 60), grupo: nomeG, conta: comConta.has(j.id), ativo: x.ativo !== false }); });
       nomesGrupo[gd.id] = nomeG;
