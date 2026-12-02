@@ -93,6 +93,8 @@ No ar em https://pelotafc.com.br/app.
 
 - 02/12/2026, 13h30 (Publique): versão 20261202b no ar (nova ordem do Formar grupo, título do grupo alinhado, iPhone sem zoom, cobrança dos grupos DESLIGADA, grátis uma vez por grupo, contador de erros, botões do Bora montar, função errosExport). Precisa do Cloud Shell `instalar.sh` (assinatura e errosExport) e do `configurar-erros.sh`.
 
+- **Olhinho nas senhas** (pedido do Felipe, 02/12/2026): todo `input[type=password]` ganha um olho à direita (bloco no fim de `app/core.js`, vigia que pega também campos que aparecem depois; CSS `.senha-w`/`.olho`). Regra dele: olho FECHADO = senha escondida, olho ABERTO = aparecendo. Campos hoje: entrar (`l-senha`), criar conta (`c-senha`), senha do certificado (`nfc-senha`) e os da demonstração de abertura (`ob-senha`, `ob-senha2`). Trocar/redefinir senha não tem tela no app: é a página do e-mail do Firebase.
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.

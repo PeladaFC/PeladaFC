@@ -3840,3 +3840,21 @@ document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.datase
   },{passive:true});
   document.addEventListener('touchcancel',()=>{if(G&&G.tipo==='aba'&&G.ini)terminaPagina(G,false);if(G&&G.tipo==='folha'){G.sh.style.transform='';G.sh.style.transition=''}G=null},{passive:true});
 })();
+
+/* ================= Olhinho nas senhas (pedido do Felipe, 02/12/2026) =================
+   Todo campo de senha do app ganha um olho à direita, em todas as telas (entrar, criar conta, senha do
+   certificado e qualquer campo novo, inclusive os que aparecem depois: um vigia pega sozinho).
+   O desenho mostra como a senha está: olho FECHADO = escondida · olho ABERTO = aparecendo. Tocar troca. */
+(()=>{const S='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  const ABERTO=S+'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const FECHADO=S+'<path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function olhinho(inp){if(inp.dataset.olho)return;inp.dataset.olho='1';
+    const w=document.createElement('span');w.className='senha-w';inp.parentNode.insertBefore(w,inp);w.appendChild(inp);
+    const b=document.createElement('button');b.type='button';b.className='olho';
+    const pinta=()=>{const ve=inp.type!=='password';b.innerHTML=ve?ABERTO:FECHADO;b.setAttribute('aria-label',ve?'Esconder a senha':'Mostrar a senha');b.setAttribute('aria-pressed',String(ve))};
+    b.addEventListener('mousedown',e=>e.preventDefault()); // não tira o foco nem fecha o teclado
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();inp.type=inp.type==='password'?'text':'password';pinta()});
+    pinta();w.appendChild(b)}
+  const pegar=r=>r.querySelectorAll&&r.querySelectorAll('input[type=password]:not([data-olho])').forEach(olhinho);
+  const ir=()=>{pegar(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('input[type=password]'))olhinho(n);else pegar(n)}))).observe(document.body,{childList:true,subtree:true})};
+  if(document.body)ir();else document.addEventListener('DOMContentLoaded',ir)})();
