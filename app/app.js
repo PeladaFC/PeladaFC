@@ -306,7 +306,8 @@ function render() {
       <button class="btn primary block" type="submit">Salvar</button></form>
     ${EU ? `<button class="btn block" data-sh="sair">Sair da conta</button>${EU.email ? `<p class="sub" style="text-align:center">Você entrou como: <b>${escH(EU.email)}</b></p>` : ''}
       <p class="sub" style="text-align:center;margin:0"><a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
-      <button class="btn sm" style="align-self:center;margin-top:8px" data-sh="excluir-ver">Excluir minha conta</button>` : ''}`; }
+      <button class="btn sm" style="align-self:center;margin-top:8px" data-sh="excluir-ver">Excluir minha conta</button>` : ''}
+    ${EU ? '<button class="ob-link" style="align-self:center;font-size:13px" data-sh="guias-reset">Ver as dicas do app de novo</button>' : ''}`; }
   if (t === 'dono') h = topo('perfil', '<button class="ob-link" style="font-size:13px;padding:4px 0" data-sh="demo">Ver demonstração do app</button>') + abasDono('dono') + telaDono();
   if (t === 'donolista') h = topo('dono') + telaListaDono();
   if (t === 'donogrupos') h = topo('perfil') + abasDono('grupos') + (UIp.supInfo ? `<div class="sup-info"><span>🛟 <b>${UIp.supInfo.novo ? 'Pedido enviado' : 'Pedido já enviado'}</b> · ${escH(UIp.supInfo.nome)} · vale até ${(d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'))(new Date(UIp.supInfo.em + PEDIDO_VALE))}</span><button class="btn sm" data-sh="sup-cancelar" data-v="${escH(UIp.supInfo.gid)}">Retirar</button><button class="btn sm" data-sh="sup-info-ok" aria-label="Fechar">✕</button></div>` : '') + telaGruposDono();
@@ -476,7 +477,7 @@ function render() {
   el.dataset.tela = t;
   if (['minhas', 'boas', 'login', 'criar'].includes(t)) try { localStorage.setItem('pf_logado', t === 'minhas' ? '1' : '0'); } catch (e) {}
   if (t === 'minhas' && de && de.r.height) animarCarta(el, de);
-  if (t === 'minhas') { vtExemplosMock(); vtAgendar(); }
+  if (t === 'minhas') { vtExemplosMock(); vtAgendar(); guiaCasa(); }
   if (t === 'donovitform') vtUrlPrev().then(vtPrev);
 }
 // A carta nasce do cartão verde: mesma posição e altura, e vai crescendo até caber as valências e os números.
@@ -610,6 +611,19 @@ function fgEscudoHTML(g) { const nome = (FG && FG.nome) || 'Pelada', ws = nome.s
 function fgLink() { const G = FG && FG.gid && GRUPOS[FG.gid]; return G ? LINK_APP + '?c=' + G.codigo : ''; }
 function fgConviteTxt() { const G = GRUPOS[FG.gid] || {}, quando = (G.dia != null || G.evento) ? quandoG(G) + '\n' : '';
   return `⚽ Você está convidado pra *${G.nome || 'pelada'}*!\n${quando}\nEntre no grupo pelo app: ${fgLink()}\n\n📲 *Para ter o app no celular:*\niPhone: abra o link no Safari → Compartilhar → Adicionar à Tela de Início\nAndroid: abra no Chrome → menu ⋮ → Instalar app`; }
+/* Dicas da primeira vez na tela inicial (mesmo jeito das de dentro da pelada, em core.js: guiaGrupo) */
+let GUIA_CASA_T = 0;
+function guiaCasa() { clearTimeout(GUIA_CASA_T); GUIA_CASA_T = setTimeout(() => {
+  if (TELA !== 'minhas' || !EU || !window.tourGuia || document.querySelector('.tour,.vt-bg,.fg-bg')) return;
+  const ck = 'pelota.guia.v1.' + EU.uid + '.casa'; if (ls.get(ck)) return;
+  const tem = !!document.querySelector('#shell .clube');
+  const P = [
+    { el: '#shell .atl-carta', t: 'Sua carta de atleta', x: 'A sua nota geral, de 0 a 99, sai das notas que a galera te dá em todas as suas peladas. Só você vê.' },
+    { el: '[data-sh=formar]', t: 'Formar grupo', x: 'Crie a sua pelada em 5 passos e chame a galera com um link.' },
+    { el: '#shell [data-sh=ir][data-v=codigo]', t: 'Entrar com código', x: 'Recebeu um convite? Leia o QR Code ou digite o código.' },
+    ...(tem ? [{ el: '#shell .clube', t: 'Suas peladas', x: 'Toque numa pelada para ver presença, times, notas e o caixa.' }] : []),
+    { el: '#shell [data-sh=ir][data-v=perfil]', t: 'Seu perfil', x: 'Foto, posição e seus dados. Lá também dá para ver estas dicas de novo.' }].filter(p => document.querySelector(p.el));
+  if (!P.length) return; ls.set(ck, '1'); window.scrollTo(0, 0); window.tourGuia(P, { fimTxt: 'Entendi' }); }, 1200); }
 function telaFormar() {
   if (!FG) FG = fgNovo();
   const n = FG.p, ev = FG.tipo === 'evento';
@@ -1059,7 +1073,7 @@ async function vtChecar() {
 async function vtProximo() {
   // pula o que já foi visto ou adiado enquanto esperava (a fila pode ter sido montada de novo)
   while (VT_FILA.length && (((PERFIL && PERFIL.avisosLidos) || {})[VT_FILA[0].id] || VT_ADIADOS.has(VT_FILA[0].id))) VT_FILA.shift();
-  if (TELA === 'formar' && VT_FILA.length) { setTimeout(vtProximo, 3000); return; } // não abre por cima do "Formar grupo"
+  if ((TELA === 'formar' || document.querySelector('.tour')) && VT_FILA.length) { setTimeout(vtProximo, 3000); return; } // não abre por cima do "Formar grupo"
   if (VT_ABERTO || !VT_FILA.length) return;
   const { id, data: a, imp } = VT_FILA.shift(); VT_ABERTO = true;
   const url = await vtMidia(id, a).catch(() => null);
@@ -2104,6 +2118,7 @@ document.addEventListener('click', async e => {
     el.href = u; el.download = `PelotaFC_notas_${D.mes}.csv`; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
   if (a === 'ler-qr') abrirLeitor();
   if (a === 'fechar-leitor') fecharLeitor();
+  if (a === 'guias-reset') { try { Object.keys(localStorage).filter(k => k.startsWith('pelota.guia.v1.' + EU.uid + '.')).forEach(k => localStorage.removeItem(k)); } catch (err) { } aviso('Pronto! As dicas aparecem de novo em cada tela.'); ir('minhas'); }
   if (a === 'formar') { FG = fgNovo(); FG.dir = 1; ir('formar'); }
   if (a === 'fg-ok') { fgOk(b); }
   if (a === 'fg-voltar') { if (FG && FG.p === 4 && FG.escCmp) { FG.escCmp = null; fgIr(4); } else if (!FG || FG.p === 1) { FG = null; ir('minhas'); } else { if (FG.p <= 3) fgLer(); fgIr(FG.p - 1); } }

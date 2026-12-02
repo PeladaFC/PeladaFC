@@ -1301,7 +1301,7 @@ function render(){
   // quem mudou de lugar na lista desliza até a nova posição (sem pular)
   if(Object.keys(antes).length&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))app.querySelectorAll('.lista-pres [data-fl]').forEach(e=>{const t0=antes[e.dataset.fl];if(t0==null||!e.animate)return;const dy=t0-e.getBoundingClientRect().top;if(Math.abs(dy)>2)e.animate([{transform:`translateY(${dy}px)`,position:'relative',zIndex:2},{transform:'none',position:'relative',zIndex:2}],{duration:520,easing:'cubic-bezier(.22,.8,.28,1)'})});
   if(aid&&!document.getElementById('sheet').contains(ae)){const el=document.getElementById(aid);if(el&&el!==ae){el.focus();if(sel)try{el.setSelectionRange(sel[0],sel[1])}catch(e){}}}
-  if(ready&&!demo){sincAvisoAval();sincPeladas();setTimeout(popupAval,0)}
+  if(ready&&!demo){sincAvisoAval();sincPeladas();setTimeout(popupAval,0);guiaGrupo()}
 }
 /* pelada esquecida aberta: 12 h depois do fim o app encerra sozinho (o servidor faz o mesmo de 15 em 15 min; aqui o app do administrador
    completa quem jogou e a divisão). E guarda no grupo as peladas marcadas: a tela inicial só mostra o 📅 quando o administrador marcou. */
@@ -3379,8 +3379,8 @@ function tourGuia(passos,op={}){let i=0;document.querySelectorAll('.tour').forEa
   function mostra(){const P=passos[i];if(!P){fechar();return}if(P.antes)P.antes();
     setTimeout(()=>{alvo=typeof P.el==='function'?P.el():document.querySelector(P.el);if(!alvo){i++;mostra();return}
       alvo.scrollIntoView({block:P.bloco||'center',behavior:'instant'});const ult=i===passos.length-1;
-      bal.innerHTML=`<b>${P.t}</b><p>${P.x}</p><div class="tour-pe"><span class="tour-n">${i+1} de ${passos.length}</span><button type="button" class="tour-pular">${ult?'Fechar':'Pular'}</button><button type="button" class="btn primary sm tour-prox">${ult?(op.fimTxt||'Começar'):'Próximo'}</button></div>`;
-      bal.querySelector('.tour-pular').onclick=fechar;bal.querySelector('.tour-prox').onclick=()=>{if(ult){fechar();if(op.aoFim)op.aoFim()}else{i++;mostra()}};
+      bal.innerHTML=`<b>${P.t}</b><p>${P.x}</p><div class="tour-pe"><span class="tour-n">${i+1} de ${passos.length}</span>${ult?'':'<button type="button" class="tour-pular">Pular</button>'}<button type="button" class="btn primary sm tour-prox">${ult?(op.fimTxt||'Começar'):'Próximo'}</button></div>`;
+      if(bal.querySelector('.tour-pular'))bal.querySelector('.tour-pular').onclick=fechar;bal.querySelector('.tour-prox').onclick=()=>{if(ult){fechar();if(op.aoFim)op.aoFim()}else{i++;mostra()}};
       requestAnimationFrame(pos);setTimeout(pos,250);setTimeout(pos,600)},P.antes?350:60)}
   window.addEventListener('resize',pos);window.addEventListener('scroll',pos,true);mostra()}
 window.tourGuia=tourGuia;
@@ -3419,6 +3419,65 @@ const DICAS={
     {el:()=>painelDe('Cobranças extras'),t:'Cobranças extras',x:'Churrasco, camisa nova, evento… Crie uma cobrança avulsa; dá até para pedir o tamanho da camisa de cada um.'},
     {el:()=>painelDe('Outras entradas e saídas'),t:'Despesas e entradas',x:'Aluguel do campo, bola nova… Lance aqui e o saldo se ajusta.'},
     {el:'[data-act=msg][data-v=prestacao]',t:'Prestação de contas',x:'Com um toque, a prestação de contas do mês sai em PDF ou vai direto para o WhatsApp da galera.'}]};
+/* Dicas da primeira vez (pelada de verdade): balões com "Entendi" no fim, uma vez por conta e por celular, em cada aba.
+   Chave pelota.guia.v1.{uid}.{nome}; "Ver as dicas do app de novo" (Meu perfil) apaga as chaves. Na demonstração quem explica é o passeio. */
+const achaTxt=(sel,t)=>()=>[...document.querySelectorAll(sel)].find(e=>(e.innerText||'').trim().toUpperCase().startsWith(t.toUpperCase()));
+const paiDe=sel=>()=>{const e=document.querySelector(sel);return e&&e.parentElement};
+const G_TOPO=[
+  {el:'[data-act=qr-pelada]',t:'Convidar',x:'O QR Code e o link da pelada. Quem entra por eles já cai direto no grupo.'},
+  {el:'[data-act=notif]',t:'Sino',x:'Tudo o que chegou para você: avisos da pelada e lembretes.'}];
+const GUIAS={
+  'jogo0-adm':[
+    {el:'#app .panel.stack',t:'Comece por aqui',x:'Ajuste o dia e os valores, cadastre o elenco, convide a galera e programe os avisos. Depois o app sorteia os times sozinho.'},
+    ...G_TOPO,{el:'[data-act=cfg]',t:'Ajustes',x:'Dia, local, valores, chave Pix, escudo e nomes dos times.'}],
+  'jogo-adm':[
+    {el:'.board-pel',t:'A pelada da semana',x:'Data, hora e local. O botão <b>🎨 Arte</b> faz a convocação pronta para o Instagram e o WhatsApp.'},
+    {el:'[data-act=nova-pel]',t:'Marcar a pelada',x:'Marque a próxima pelada e a galera recebe o aviso no celular para confirmar.'},
+    {el:'.subtabs',t:'Presença, Times e Jogo',x:'<b>Presença</b>: quem vai. <b>Times</b>: o sorteio equilibrado. <b>Jogo e pós-jogo</b>: gols, notas, craque e artes.'},
+    {el:'[data-act=wa-pres]',t:'Mandar no WhatsApp',x:'Convocação, cobrança de resposta e a lista, prontas para colar no grupo.'},
+    ...G_TOPO,{el:'[data-act=cfg]',t:'Ajustes',x:'Dia, local, valores, chave Pix, escudo e nomes dos times.'}],
+  'jogo-jog':[
+    {el:'.board-pel',t:'A próxima pelada',x:'Dia, hora e local. <b>Como chegar</b> abre o mapa.'},
+    {el:achaTxt('#app .panel','Você vai'),t:'Vai ou não vai?',x:'Responda com um toque. Se encher, você entra na espera e sobe sozinho quando abrir vaga.'},
+    {el:'.subtabs',t:'Times e pós-jogo',x:'Os times sorteados, os gols e a sua nota para a galera depois da pelada.'},
+    {el:'.board.dcq',t:'Craque da pelada',x:'O destaque da última pelada, escolhido pela galera.'},
+    ...G_TOPO],
+  'elenco-adm':[
+    {el:'[data-act=add-jog]',t:'+ Jogador',x:'Cadastre cada um com posição e nota inicial. Quem entra pelo convite aparece para você autorizar.'},
+    {el:paiDe('[data-act=filtro]'),t:'Filtros',x:'Veja só mensalistas, diaristas ou uma posição.'},
+    {el:'#app [data-act=av-novo]',t:'Avaliação geral',x:'Abra de tempos em tempos: a galera dá nota a todos e os times ficam mais equilibrados.'},
+    {el:'#app .item[data-act=ver-jog]',t:'Ficha do jogador',x:'Toque para ver os números, as notas e editar.'}],
+  'elenco-jog':[
+    {el:paiDe('[data-act=filtro]'),t:'Filtros',x:'Veja só mensalistas, diaristas ou uma posição.'},
+    {el:'#app .item[data-act=ver-jog]',t:'Ficha do jogador',x:'Toque para ver os números de cada um.'}],
+  'avisos-adm':[
+    {el:'.av-auto',t:'Automáticos',x:'O que o app manda sozinho no celular da galera. Desligue o que não quiser; toque no texto para mudar.'},
+    {el:'.av-agenda',t:'Agenda',x:'Na hora certa, o app lembra você de mandar a convocação, cobrar respostas e a lista no WhatsApp.'},
+    {el:achaTxt('#app .panel','Mandar agora'),t:'Mandar agora',x:'Um recado na hora, no app e/ou no WhatsApp.'}],
+  'ranking':[
+    {el:paiDe('[data-act=per]'),t:'Período',x:'Mês, semestre ou ano. As setas trocam o período.'},
+    {el:paiDe('[data-act=rk]'),t:'O que ver',x:'Melhor nota, artilharia, assistências, prêmios e presença, atualizados sozinhos.'}],
+  'caixa-adm':[
+    {el:'.cx-conta',t:'Saldo do caixa',x:'Quanto tinha, o que entrou e saiu no mês e quanto tem agora.'},
+    {el:'.cx-data',t:'Data e valores',x:'Vencimento, mensalidade e diária. O app cobra sozinho no vencimento e 3 e 5 dias depois.'},
+    {el:achaTxt('#app .panel','Mensalidades'),t:'Mensalidades',x:'Quem deve aparece primeiro. Pagou com Pix, o app dá baixa sozinho; em dinheiro, você marca.'},
+    {el:achaTxt('#app .panel','Cobranças extras'),t:'Cobranças extras',x:'Churrasco, camisa, evento… dá até para pedir o tamanho da camisa.'},
+    {el:'[data-act=msg][data-v=prestacao]',t:'Prestação de contas',x:'Em PDF ou direto no WhatsApp da galera.'}],
+  times:null,pos:null};
+let GUIA_T=0;
+function guiaUid(){return myId||''}
+function guiaChave(){const A=ADM();
+  if(UI.tab==='jogo'){if(!Object.keys(S.jog).length)return A?'jogo0-adm':null;if(UI.sub==='times')return A?'times':null;if(UI.sub==='pos')return A?'pos':null;return A?'jogo-adm':'jogo-jog'}
+  if(UI.tab==='elenco')return A?'elenco-adm':'elenco-jog';if(UI.tab==='avisos')return A?'avisos-adm':null;if(UI.tab==='ranking')return'ranking';if(UI.tab==='caixa')return A?'caixa-adm':null;return null}
+function guiaGrupo(){clearTimeout(GUIA_T);GUIA_T=setTimeout(()=>{
+  if((demo&&!window.__guiaDemo)||SUP||!ready||TOUR_ON||!guiaUid()||document.querySelector('.tour,.vt-bg'))return;
+  const sh=document.getElementById('sheet');if(sh&&sh.innerHTML.trim())return;
+  const k=guiaChave();if(!k)return;const lista=GUIAS[k]||DICAS[k];if(!lista)return;
+  const ck='pelota.guia.v1.'+guiaUid()+'.'+k;try{if(localStorage.getItem(ck))return}catch(e){return}
+  const ps=lista.filter(P=>typeof P.el==='function'?P.el():document.querySelector(P.el));if(!ps.length)return;
+  try{localStorage.setItem(ck,'1')}catch(e){}
+  window.scrollTo(0,0);tourGuia(ps,{fimTxt:'Entendi'})},800)}
+window.guiaGrupo=guiaGrupo;
 function dicaDemo(k){if(!demo||TOUR_ON||DICA_VISTA.has(k)||!DICAS[k])return;DICA_VISTA.add(k);setTimeout(()=>tourGuia(DICAS[k],{fimTxt:'Entendi'}),350)}
 function startDemo(){
   REAL=S;demo=true;REAL_ID=myId;myId='demo-me';
