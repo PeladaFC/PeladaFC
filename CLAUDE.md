@@ -89,6 +89,8 @@ No ar em https://pelotafc.com.br/app.
 - **Contador de erros** (pedido do Felipe, 02/12): aba Erros do Painel e o botão 👑 Painel da tela inicial mostram um numerozinho laranja: tipos de erro ainda na lista (somem ao tocar "Apagar") + pedidos de suporte abertos (no botão da tela inicial). `contarErros`/`errosN`/`pendDono` em app.js (lê os 500 últimos no máximo a cada 10 min, só para o dono). Combinado: ele abre o erro, "Copiar detalhe", cola na conversa; corrigido na previa → "Publique" → "Apagar".
 - "Bora montar a pelada": os 4 botões numa coluna à direita, do mesmo tamanho (`.comeco-l`, 02/12).
 
+- **Corretor de erros** (pedido do Felipe, 02/12/2026; montando): função `errosExport` (`functions/erros.js`) entrega os erros SEM uid/nome/e-mail/telefone, só para a conta `github-erros` (não tem acesso ao banco), que o repositório PRIVADO `PeladaFC/pelota-erros` usa pelo GitHub (`configurar-erros.sh`, Cloud Shell, uma vez; amplia a ligação do GitHub para os 2 repositórios). Lá, todo dia às 9h, `buscar.py` junta em `pendentes.json` (situação novo/corrigido/ignorado); às 10h uma tarefa programada do Claude corrige os "novo" na `previa-grupos`, marca "corrigido" e manda resumo; o Felipe aprova com "Publique".
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.

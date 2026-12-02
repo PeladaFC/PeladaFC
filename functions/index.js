@@ -33,6 +33,7 @@ Object.assign(exports, notas);
 Object.assign(exports, require('./conta')(db));
 const { interno: ASSIN, ...assinaturas } = require('./assinatura')(db);
 Object.assign(exports, assinaturas);
+Object.assign(exports, require('./erros')(db));
 const MAX_DESTINOS = 300;
 
 /* ---------- chaves VAPID ---------- */
