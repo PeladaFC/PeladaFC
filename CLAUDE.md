@@ -95,3 +95,4 @@ No ar em https://pelotafc.com.br/app.
 - Fase 2 — assinatura pelas lojas: 30 dias grátis por grupo (da criação; não zera ao trocar de dono); sem carência, sem pagamento o grupo pausa em modo limitado; push só quando a cobrança falhar; 1 assinatura por grupo, só o dono assina; ao passar o dono, Android cancela renovação via API e iPhone bloqueia a troca até cancelar; avisar o novo dono 2 dias antes, 1 dia antes e no dia.
 - Antes de enviar às lojas: lembrar do robô de IA no WhatsApp para atendimento (`LOJA.md`).
 - Migrar hospedagem para Firebase Hosting e fechar o repositório (avisar sobre custos antes).
+  **Compromisso com o Felipe (02/12/2026):** quando o corretor de erros existir num repositório privado separado (os erros não podem ir para este, que é público), ao migrar para o Firebase e tornar ESTE repositório privado, juntar tudo aqui (erros + corretor) e desligar o repositório separado. Lembrar disso sem ele pedir.
