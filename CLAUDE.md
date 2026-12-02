@@ -95,6 +95,8 @@ No ar em https://pelotafc.com.br/app.
 
 - **Olhinho nas senhas** (pedido do Felipe, 02/12/2026): todo `input[type=password]` ganha um olho à direita (bloco no fim de `app/core.js`, vigia que pega também campos que aparecem depois; CSS `.senha-w`/`.olho`). Regra dele: olho FECHADO = senha escondida, olho ABERTO = aparecendo. Campos hoje: entrar (`l-senha`), criar conta (`c-senha`), senha do certificado (`nfc-senha`) e os da demonstração de abertura (`ob-senha`, `ob-senha2`). Trocar/redefinir senha não tem tela no app: é a página do e-mail do Firebase.
 
+- **Estado e Cidade no seletor "bolha"** (pedido do Felipe, 02/12/2026): os dois são a lista nativa do celular (`<select>`), em todas as telas que usam `campoUFCidade` (perfil `p`, Formar grupo `n`, cartão da cidade `k`, Ajustes do grupo `c`). A Cidade se enche sozinha com as cidades do estado (`encherCidades`, vigia em core.js); trocar o estado limpa a cidade se ela não existir lá; sem internet para a lista, a Cidade vira campo de digitar. Saiu a janela antiga de procurar cidade (`abrirCidades`/`cidPor`).
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.

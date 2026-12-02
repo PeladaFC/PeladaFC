@@ -3739,27 +3739,25 @@ function pdfCampeonato(pid){const p=S.pel[pid];if(!p)return null;const c=cfg(),T
 let CIDADES_P=null;
 function cidadesUF(uf){if(!CIDADES_P)CIDADES_P=fetch('cidades.json?v=1').then(r=>r.ok?r.json():Promise.reject()).catch(()=>{CIDADES_P=null;return null});return CIDADES_P.then(d=>d?(d[uf]||[]):null)}
 const cidN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+/* Estado e Cidade: os dois no seletor "bolha" do celular (a lista nativa, igual em todo o app e no Turma em Dia; pedido do
+   Felipe, 02/12/2026). A Cidade só lista as cidades do estado escolhido (cidades.json). Sem internet para baixar a lista,
+   a Cidade vira um campo para digitar. Ler sempre por document.getElementById(pre+'-uf'/'-cidade').value. */
 function campoUFCidade(pre,cidade,uf){cidade=cidade||'';uf=uf||'';
   return`<div class="ufcid"><label class="field"><span>Estado</span><select id="${pre}-uf" data-ufcid="${pre}"><option value="">Escolha</option>${UFS.map(u=>`<option ${uf===u?'selected':''}>${u}</option>`).join('')}</select></label>
-  <div class="field"><span>Cidade</span><input type="hidden" id="${pre}-cidade" value="${esc(cidade)}"><button type="button" class="cidbtn${cidade?'':' vazio'}" id="${pre}-cidbtn" data-cidpick="${pre}">${esc(cidade||(uf?'Toque para escolher':'Escolha o estado antes'))}</button></div></div>`}
-function cidPor(pre,nome){const h=document.getElementById(pre+'-cidade'),b=document.getElementById(pre+'-cidbtn'),uf=(document.getElementById(pre+'-uf')||{}).value;if(h)h.value=nome||'';if(b){b.textContent=nome||(uf?'Toque para escolher':'Escolha o estado antes');b.classList.toggle('vazio',!nome)}}
-function abrirCidades(pre){const uf=(document.getElementById(pre+'-uf')||{}).value;if(!uf){toast('Escolha o estado primeiro.');const s=document.getElementById(pre+'-uf');if(s)s.focus();return}
-  const atual=(document.getElementById(pre+'-cidade')||{}).value||'',el=document.createElement('div');el.className='scrim cidpick';
-  el.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Escolher cidade"><div class="sheet-h"><h2>Cidade · ${esc(uf)}</h2><button type="button" class="iconbtn" data-cidx aria-label="Fechar">✕</button></div>
-    <input type="search" placeholder="Digite o nome da cidade" aria-label="Procurar cidade" autocomplete="off" enterkeyhint="done"><div class="cidlista" role="listbox"><p class="sub" style="padding:10px 2px">Carregando as cidades…</p></div></div>`;
-  document.body.appendChild(el);const q=el.querySelector('input'),L=el.querySelector('.cidlista');let todas=[];
-  const fecha=()=>{el.remove();const b=document.getElementById(pre+'-cidbtn');if(b)b.focus({preventScroll:true})};
-  const pinta=()=>{const t=cidN(q.value),l=t?todas.filter(c=>cidN(c).includes(t)).sort((a,b)=>cidN(a).startsWith(t)===cidN(b).startsWith(t)?0:cidN(a).startsWith(t)?-1:1):todas;
-    L.innerHTML=l.map(c=>`<button type="button" role="option" data-cid="${esc(c)}"${cidN(c)===cidN(atual)?' aria-selected="true"':''}>${esc(c)}</button>`).join('')||(todas.length?`<p class="sub" style="padding:10px 2px">Nenhuma cidade com esse nome em ${esc(uf)}.</p>`:'')
-      +(!todas.length&&q.value.trim()?`<button type="button" data-cid="${esc(q.value.trim())}">Usar “${esc(q.value.trim())}”</button>`:'')};
-  el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-cidx]'))return fecha();const b=e.target.closest('[data-cid]');if(b){cidPor(pre,b.dataset.cid);fecha()}});
-  el.addEventListener('keydown',e=>{if(e.key==='Escape')fecha();if(e.key==='Enter'){e.preventDefault();const b=L.querySelector('[data-cid]');if(b)b.click()}});
-  q.addEventListener('input',pinta);
-  cidadesUF(uf).then(l=>{if(!el.isConnected)return;if(l===null){L.innerHTML='<p class="sub" style="padding:10px 2px">Não consegui carregar a lista agora. Digite o nome da cidade acima.</p>';return}todas=l;pinta();const s=L.querySelector('[aria-selected]');if(s)s.scrollIntoView({block:'center'})});
-  setTimeout(()=>{if(matchMedia('(pointer:fine)').matches)q.focus()},50)}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cidpick]');if(b){e.preventDefault();e.stopPropagation();abrirCidades(b.dataset.cidpick)}},true);
-document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.dataset.ufcid)return;const pre=s.dataset.ufcid,c=(document.getElementById(pre+'-cidade')||{}).value||'';
-  if(!s.value){cidPor(pre,'');return}if(!c){cidPor(pre,'');return}cidadesUF(s.value).then(l=>{if(l&&!l.some(x=>cidN(x)===cidN(c)))cidPor(pre,'')})});
+  <label class="field"><span>Cidade</span><select id="${pre}-cidade" data-cidsel="${pre}" data-atual="${esc(cidade)}">${uf?`<option value="">Escolha a cidade</option>${cidade?`<option selected>${esc(cidade)}</option>`:''}`:'<option value="">Escolha o estado antes</option>'}</select></label></div>`}
+function encherCidades(sel){const pre=sel.dataset.cidsel,uf=(document.getElementById(pre+'-uf')||{}).value||'',atual=sel.value||sel.dataset.atual||'';
+  sel.dataset.cheio=uf||'-';
+  if(!uf){sel.innerHTML='<option value="">Escolha o estado antes</option>';return}
+  cidadesUF(uf).then(l=>{if(!sel.isConnected||(document.getElementById(pre+'-uf')||{}).value!==uf)return;
+    if(l===null){const i=document.createElement('input');i.type='text';i.id=sel.id;i.placeholder='Digite a cidade';i.value=atual;i.autocomplete='address-level2';sel.replaceWith(i);return}
+    const tem=l.find(c=>cidN(c)===cidN(atual));
+    sel.innerHTML=`<option value="">Escolha a cidade</option>`+l.map(c=>`<option ${c===tem?'selected':''}>${esc(c)}</option>`).join('');
+    sel.dataset.atual=tem||''})}
+(()=>{const pegar=r=>r.querySelectorAll&&r.querySelectorAll('select[data-cidsel]:not([data-cheio])').forEach(encherCidades);
+  const ir=()=>{pegar(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('select[data-cidsel]'))encherCidades(n);else pegar(n)}))).observe(document.body,{childList:true,subtree:true})};
+  if(document.body)ir();else document.addEventListener('DOMContentLoaded',ir)})();
+document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.dataset.ufcid)return;const c=document.getElementById(s.dataset.ufcid+'-cidade');
+  if(!c)return;if(c.tagName!=='SELECT'){const n=document.createElement('select');n.id=c.id;n.dataset.cidsel=s.dataset.ufcid;n.dataset.atual=c.value;c.replaceWith(n);encherCidades(n)}else encherCidades(c)});
 
 /* ---------- Confirmação no mesmo lugar ----------
    Botões que pedem "toque de novo" não podem mudar de tamanho nem de lugar: guardamos o tamanho no toque e,
