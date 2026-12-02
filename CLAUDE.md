@@ -81,6 +81,8 @@ No ar em https://pelotafc.com.br/app.
 
 - **Tela parada** (pedido do Felipe, 02/12/2026: as mesmas regras do Turma em Dia; bloco "Tela parada" em core.js): (1) abrir/fechar lista (`details`) não muda o lugar do título (`listaNoLugar` + `details{overflow-anchor:none}`); (2) janela aberta = um passo no histórico (`HIST_JANELA`, observa o `#sheet`): gesto de voltar do iPhone e botão voltar do navegador fecham só a janela; (3) botão voltar do Android no app da loja (`voltarAndroid` em app.js, plugin App): dica → janela → aba Jogo → Minhas peladas → app para o segundo plano; no "Formar grupo" volta um passo; (4) com teclado aberto, a janela e o cartão do Formar grupo ficam logo acima do teclado e o campo tocado fica à vista (`janelaAcimaDoTeclado`, classe `teclado`); (5) `manterCampoNaJanela`: se a janela pular depois de mexer num campo, rola de volta até ele; (6) janela que abre no lugar de outra não sobe de novo (`.scrim.troca`) e começa na mesma altura, salvo se o conteúdo for muito menor (menos de 55%); (7) `html,body{overscroll-behavior-y:none}`, janela com `overscroll-behavior:contain` e a página de fundo parada com janela aberta; (8) dica (balão): teclas de rolar travadas; se o item sumir por ~1 s ou a pessoa voltar, a dica some e NÃO conta como vista (`aoCancelar`).
 
+- 02/12/2026, 08h22: versão 20261202a no ar (Formar grupo, dicas da primeira vez e tela parada). Só visual: sem Cloud Shell.
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
