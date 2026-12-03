@@ -2309,8 +2309,10 @@ document.addEventListener('submit', async e => {
     if (!nasc) { aviso('Coloque sua data de nascimento.'); const c = $('p-nasc'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.focus(); } return; }
     OCUPADO = true;
     const foto = UIp.foto !== undefined ? UIp.foto : ((PERFIL && PERFIL.foto) || null);
-    try { await B.set('users/' + EU.uid, { nasc, niver, nome: val('p-nome'), apelido: val('p-ap'), tel: val('p-tel'), pos, foto, cidade: val('p-cidade'), uf: $('p-uf').value, email: EU.email || '', compartilharNota: !!($('p-compnota') || { checked: true }).checked }, { merge: true }); PERFIL = { ...(PERFIL || {}), nasc, niver, nome: val('p-nome'), apelido: val('p-ap'), tel: val('p-tel'), pos, foto, cidade: val('p-cidade'), uf: $('p-uf').value }; UIp.pcid = UIp.puf = undefined;
-      await Promise.all(Object.keys(GRUPOS).map(g => B.set(`grupos/${g}/membros/${EU.uid}`, { nome: val('p-nome'), apelido: val('p-ap'), tel: val('p-tel'), pos, foto, niver }, { merge: true }).catch(e => console.warn(e))));
+    // lê tudo ANTES de salvar: ao salvar, a tela pode ser redesenhada e os campos somem (erro "$(id).value" de null)
+    const nome = val('p-nome'), apelido = val('p-ap'), tel = val('p-tel'), cidade = val('p-cidade'), uf = $('p-uf').value, compartilharNota = !!($('p-compnota') || { checked: true }).checked;
+    try { await B.set('users/' + EU.uid, { nasc, niver, nome, apelido, tel, pos, foto, cidade, uf, email: EU.email || '', compartilharNota }, { merge: true }); PERFIL = { ...(PERFIL || {}), nasc, niver, nome, apelido, tel, pos, foto, cidade, uf }; UIp.pcid = UIp.puf = undefined;
+      await Promise.all(Object.keys(GRUPOS).map(g => B.set(`grupos/${g}/membros/${EU.uid}`, { nome, apelido, tel, pos, foto, niver }, { merge: true }).catch(e => console.warn(e))));
       UIp.foto = undefined; OCUPADO = false; await depoisDoLogin(); }
     catch (err) { aviso(msgErro(err)); OCUPADO = false; }
     return;

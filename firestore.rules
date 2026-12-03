@@ -194,6 +194,8 @@ service cloud.firestore {
       match /notas/{doc} {
         allow read: if gestor(gid);
         allow write: if doc == 'atual' && (adminDepois(gid) || suporte(gid));
+        // quem criou o grupo apaga as notas (inclusive as sugestões do servidor) quando apaga o grupo inteiro
+        allow delete: if logado() && grupo(gid).dono == eu();
       }
 
       match /{colecao}/{doc} {

@@ -1,3 +1,11 @@
+/* Android/Chrome antigos (ex.: Chrome 90 no app da loja) não têm roundRect no canvas: desenha o retângulo arredondado à mão (usado nas artes). */
+if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+  let a=Array.isArray(r)?r:[r==null?0:r];a=a.map(v=>typeof v==='number'?v:((v&&v.x)||0));
+  const [tl,tr,br,bl]=a.length===1?[a[0],a[0],a[0],a[0]]:a.length===2?[a[0],a[1],a[0],a[1]]:a.length===3?[a[0],a[1],a[2],a[1]]:a;
+  const m=Math.min(Math.abs(w),Math.abs(h))/2,c=v=>Math.max(0,Math.min(v,m));const q=[c(tl),c(tr),c(br),c(bl)];
+  if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}
+  this.moveTo(x+q[0],y);this.lineTo(x+w-q[1],y);this.arcTo(x+w,y,x+w,y+q[1],q[1]);this.lineTo(x+w,y+h-q[2]);this.arcTo(x+w,y+h,x+w-q[2],y+h,q[2]);
+  this.lineTo(x+q[3],y+h);this.arcTo(x,y+h,x,y+h-q[3],q[3]);this.lineTo(x,y+q[0]);this.arcTo(x,y,x+q[0],y,q[0]);this.closePath();return this}}
 /* ---------- constantes ---------- */
 const POS={GOL:'Goleiro',ZAG:'Zagueiro',LAT:'Lateral',VOL:'Volante',MEI:'Meio-campo',ATA:'Atacante'};
 const LINHA=['ZAG','LAT','VOL','MEI','ATA'],SETOR={ZAG:'def',LAT:'def',VOL:'meio',MEI:'meio',ATA:'atq'};
