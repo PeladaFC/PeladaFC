@@ -101,6 +101,8 @@ No ar em https://pelotafc.com.br/app.
 
 - 02/12/2026, 19h30 (Publique): versão 20261202e no ar (olhinho nas senhas, Estado e Cidade no seletor bolha, grupo grátis para sempre no Painel do dono). Precisa do Cloud Shell `instalar.sh` (regras e nfse.js).
 
+- 03/12/2026 (Publique): versão 20261203a no ar (corretor de erros: arte de convocação em Android antigo sem roundRect, erro falso ao salvar o perfil, regra para quem criou o grupo apagar as notas ao apagar o grupo). Precisa do Cloud Shell `instalar.sh` (firestore.rules). Pendente com ele: permissão de câmera no app Android da loja (ler QR Code).
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
