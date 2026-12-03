@@ -102,7 +102,7 @@ No ar em https://pelotafc.com.br/app.
 - 02/12/2026, 19h30 (Publique): versão 20261202e no ar (olhinho nas senhas, Estado e Cidade no seletor bolha, grupo grátis para sempre no Painel do dono). Precisa do Cloud Shell `instalar.sh` (regras e nfse.js).
 
 - 03/12/2026 (Publique): versão 20261203a no ar (corretor de erros: arte de convocação em Android antigo sem roundRect, erro falso ao salvar o perfil, regra para quem criou o grupo apagar as notas ao apagar o grupo). Precisa do Cloud Shell `instalar.sh` (firestore.rules). Pendente com ele: permissão de câmera no app Android da loja (ler QR Code).
-- 03/12/2026: câmera no app Android (QR Code): `loja/preparar.py` põe a permissão CAMERA (câmera não obrigatória para instalar). App 1.0.6 montado e assinado na `previa-loja`, mas NÃO foi sozinho para o Teste interno (Google Play 403: a conta github-publicar ainda não está convidada no Play Console). Na `previa-grupos`: mensagem do leitor fala "celular" em vez de "iPhone" (20261203b, falta Publique).
+- 03/12/2026: câmera no app Android (QR Code): `loja/preparar.py` põe a permissão CAMERA (câmera não obrigatória para instalar). App 1.0.6 montado, mas o Google Play recusou (403). Ele convidou a conta github-publicar no Play Console (03/12, só "Liberar apps para as faixas de teste" e "Gerenciar faixas de teste"; produção NÃO) e a 1.0.7 foi sozinha para o Teste interno: o envio automático funciona desde então. Na `previa-grupos`: mensagem do leitor fala "celular" em vez de "iPhone" (20261203b, falta Publique).
 
 ## Pendente
 
