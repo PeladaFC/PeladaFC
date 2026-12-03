@@ -57,6 +57,10 @@ man = os.path.join(APP, 'src', 'main', 'AndroidManifest.xml')
 s = ler(man)
 if 'POST_NOTIFICATIONS' not in s:
     s = s.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="com.android.vending.BILLING" />\n\n    <application', 1)
+# câmera para ler o QR Code do convite (03/12, erro do corretor: no app da loja a câmera era recusada).
+# required="false": celular sem câmera continua podendo instalar.
+if 'android.permission.CAMERA' not in s:
+    s = s.replace('<application', '<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n\n    <application', 1)
 meta = ('\n        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_notify" />'
         '\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notif_cor" />'
         '\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="avisos" />')
