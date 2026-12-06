@@ -154,7 +154,7 @@ function falta(d, longo) { const h0 = new Date(); h0.setHours(0, 0, 0, 0); const
   return longo ? `${DIASN[d.getDay()]}, ${hora}` : `em ${n} dias`; }
 function proxSabado() { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return d.toISOString().slice(0, 10); }
 const ERROS = {
-  'invalid-credential': 'E-mail ou senha incorretos.', 'wrong-password': 'E-mail ou senha incorretos.', 'user-not-found': 'Não existe conta com esse e-mail.',
+  'invalid-credential': 'E-mail ou senha incorretos. Se você entrava com o Google, toque em "Esqueci minha senha" para criar uma senha.', 'wrong-password': 'E-mail ou senha incorretos.', 'user-not-found': 'Não existe conta com esse e-mail.',
   'email-already-in-use': 'Já existe uma conta com esse e-mail. Toque em "Já tenho conta".', 'invalid-email': 'Esse e-mail não parece válido.',
   'weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'too-many-requests': 'Muitas tentativas. Espere um pouco e tente de novo.',
   'network-request-failed': 'Sem internet. Verifique a conexão.', 'popup-closed-by-user': 'O login com Google foi fechado antes de terminar.',
@@ -262,8 +262,6 @@ function render() {
     ${respGuardada() ? `<div class="banner due"><span><b>Entre na sua conta para responder.</b><br>Assim que você entrar, sua resposta da pelada é registrada.</span></div>` : ls.get('pelada.convite') ? `<div class="banner due"><span><b>Você recebeu um convite!</b><br>Crie sua conta ou entre para participar.</span></div>` : ''}
     <button class="btn primary block" data-sh="ir" data-v="criar">Criar conta</button>
     <button class="btn block" data-sh="ir" data-v="login">Já tenho conta</button>
-    <div class="ob-div">ou</div>
-    <button class="btn block ob-google" data-sh="google">Continuar com o Google</button>
     ${ls.get('pelada.convite') ? '' : '<button class="btn block" data-sh="ler-qr">📷 Recebi um QR Code de convite</button>'}`;
   if (t === 'login') h = HERO_BOAS + `<div class="ob-troca"><h2>Entrar</h2><p class="lead">Bem-vindo de volta.</p>
     <form id="f-login" class="stack" novalidate>
@@ -271,8 +269,6 @@ function render() {
       <label class="field"><span>Senha</span><input type="password" id="l-senha" autocomplete="current-password" placeholder="Sua senha" required></label>
       <button class="btn primary block" type="submit">Entrar</button></form>
     <button class="ob-link" data-sh="reset">Esqueci minha senha</button>
-    <div class="ob-div">ou</div>
-    <button class="btn block ob-google" data-sh="google">Continuar com o Google</button>
     <p class="sub" style="text-align:center">Não tem conta? <button class="ob-link" data-sh="ir" data-v="criar">Criar conta</button></p>
     <button class="ob-link ob-voltar" data-sh="ir" data-v="boas">‹ Voltar</button></div>`;
   if (t === 'criar') h = HERO_BOAS + `<div class="ob-troca"><h2>Criar conta</h2><p class="lead">Leva menos de um minuto.</p>
@@ -281,8 +277,6 @@ function render() {
       <label class="field"><span>E-mail</span><input type="email" id="c-email" autocomplete="email" inputmode="email" placeholder="seu@email.com" required></label>
       <label class="field"><span>Senha</span><input type="password" id="c-senha" autocomplete="new-password" placeholder="Mínimo de 6 caracteres" required></label>
       <button class="btn primary block" type="submit">Criar conta</button></form>
-    <div class="ob-div">ou</div>
-    <button class="btn block ob-google" data-sh="google">Continuar com o Google</button>
     <p class="sub" style="text-align:center;margin:0">Ao criar a conta, você aceita os <a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
     <button class="ob-link ob-voltar" data-sh="ir" data-v="boas">‹ Voltar</button></div>`;
   if (t === 'perfil' && EU && UIp.parcOk === undefined) { UIp.parcOk = ls.get('pelota.parc.' + EU.uid) === '1' ? true : null; carregarParceiro(true); }

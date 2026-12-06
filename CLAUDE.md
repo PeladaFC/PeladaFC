@@ -111,6 +111,8 @@ No ar em https://pelotafc.com.br/app.
 
 - 06/12/2026, 14h45 (Publique): versão 20261206b no ar (site completo, Política/Termos da empresa, excluir-conta, site sem botão de entrar, "App só pelas lojas" pronto e desligado). Precisa do Cloud Shell `instalar.sh` (regra do appConfig/loja).
 
+- **Login só com e-mail e senha** (decisão dele, 06/12/2026, igual ao Turma em Dia): saiu o "Continuar com o Google" das telas de abertura, entrar e criar conta (sem login de terceiros, a Apple não exige "Entrar com a Apple"). Quem criou a conta pelo Google entra pelo "Esqueci minha senha" (a mensagem de senha errada avisa). Na Segurança dos dados do Play Console: só "Nome de usuário e senha".
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
