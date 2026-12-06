@@ -19,10 +19,21 @@
       "style": "DEFAULT"
     },
     "FirebaseMessaging": {
-      "presentationOptions": ["badge", "sound", "alert"]
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     },
     "Keyboard": {
-      "resizeOnFullScreen": true
+      "resizeOnFullScreen": true,
+      "resize": "none"
     }
+  },
+  "ios": {
+    "appendUserAgent": "PelotaFCApp",
+    "backgroundColor": "#EEF2EB",
+    "contentInset": "never",
+    "scrollEnabled": true
   }
 }

@@ -44,3 +44,8 @@ salvar(REDONDO.resize((288, 288), Image.LANCZOS), 'res', 'drawable-xxhdpi', 'spl
 # loja: ícone 512 (o Google pede PNG 512x512, sem transparência; ele mesmo arredonda os cantos)
 salvar(MASK.convert('RGB'), 'loja-google', 'icone-512.png')
 print('ok')
+# iPhone (App Store): ícone 1024 quadrado e sem transparência (o iPhone arredonda os cantos) e abertura 2732 (verde com o ícone no meio)
+salvar(MASK.resize((1024, 1024), Image.LANCZOS).convert('RGB'), 'res-ios', 'AppIcon-1024.png')
+ab = Image.new('RGB', (2732, 2732), (0x1A, 0x69, 0x35)); ic = REDONDO.resize((560, 560), Image.LANCZOS)
+ab.paste(ic, ((2732 - 560) // 2, (2732 - 560) // 2), ic); salvar(ab, 'res-ios', 'splash-2732.png')
+print('ok: iPhone')

@@ -1,0 +1,115 @@
+# Pelota FC · monta o app do iPhone (App Store) num Mac do GitHub e manda para o TestFlight.
+# - Roda quando muda a montagem do iPhone (loja/, menos as telas do Google) na previa-grupos, ou à mão:
+#   Actions → "App iPhone (App Store)" → Run workflow. Repositório público: os minutos de Mac do GitHub são grátis.
+# - Igual ao Android, o app abre https://pelotafc.com.br/app/ : o "Publique" já chega no iPhone sem versão nova.
+# - Assinatura automática pela chave da API da App Store Connect (segredo apple-api-chave no Secret Manager,
+#   guardado pelo configurar-ios.sh); a Apple cria o certificado e o perfil sozinha.
+name: App iPhone (App Store)
+
+on:
+  push:
+    branches: [previa-grupos]
+    paths: ['loja/**', '!loja/loja-google/**', '!loja/res/**', '!loja/preparar.py', '!loja/enviar-play.py', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJ: pelada-fc-990d6
+  EQUIPE: B3Y5PUTGW8
+  CHAVE_ID: XLJ6R8V7LG
+  EMISSOR: 01969aa9-b206-4a71-a66f-5371b8123015
+
+jobs:
+  montar:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Escolher o Xcode mais novo
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Entrar no Google (sem senha guardada)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/249043067298/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-publicar@pelada-fc-990d6.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Pegar a chave da Apple e a ligação com o Firebase
+        id: seg
+        run: |
+          S="$RUNNER_TEMP/seg"; mkdir -p "$S"
+          gcloud secrets versions access latest --secret=apple-api-chave --project "$PROJ" > "$S/AuthKey.p8"
+          [ -s "$S/AuthKey.p8" ] || { echo "::error::Falta a chave da Apple (rodar o configurar-ios.sh)"; exit 1; }
+          if gcloud secrets versions access latest --secret=ios-google-services --project "$PROJ" > "$S/GoogleService-Info.plist" && [ -s "$S/GoogleService-Info.plist" ]; then
+            echo "gs=$S/GoogleService-Info.plist" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Sem a ligação com o Firebase: os avisos no iPhone não vão funcionar."
+          fi
+          echo "chave=$S/AuthKey.p8" >> "$GITHUB_OUTPUT"
+
+      - name: Montar o projeto iPhone (Capacitor)
+        working-directory: loja
+        run: |
+          npm install --no-audit --no-fund --loglevel=error
+          npx cap add ios
+          python3 preparar-ios.py "${{ steps.seg.outputs.gs }}"
+          gem install xcodeproj --no-document >/dev/null
+          ruby projeto-ios.rb
+          npx cap sync ios
+
+      - name: Montar e assinar o app
+        working-directory: loja/ios/App
+        run: |
+          if [ -d App.xcworkspace ]; then ALVO="-workspace App.xcworkspace"; else ALVO="-project App.xcodeproj"; fi
+          AUT="-allowProvisioningUpdates -authenticationKeyPath ${{ steps.seg.outputs.chave }} -authenticationKeyID $CHAVE_ID -authenticationKeyIssuerID $EMISSOR"
+          xcodebuild $ALVO -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" $AUT \
+            MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            DEVELOPMENT_TEAM=$EQUIPE CODE_SIGN_STYLE=Automatic archive | tail -40
+          test -d "$RUNNER_TEMP/App.xcarchive" || { echo "::error::A montagem não gerou o app"; exit 1; }
+
+      - name: Mandar para o TestFlight
+        working-directory: loja/ios/App
+        run: |
+          cat > "$RUNNER_TEMP/opcoes.plist" <<FIM
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$EQUIPE</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          FIM
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/opcoes.plist" \
+            -exportPath "$RUNNER_TEMP/saida" -allowProvisioningUpdates \
+            -authenticationKeyPath ${{ steps.seg.outputs.chave }} -authenticationKeyID $CHAVE_ID -authenticationKeyIssuerID $EMISSOR | tail -30
+          rm -f ${{ steps.seg.outputs.chave }}
+
+      - name: Resumo
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/seg/AuthKey.p8"
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "✅ App iPhone 1.0 (${{ github.run_number }}) enviado para o TestFlight. A Apple leva de 5 a 30 min para processar; depois aparece em App Store Connect → TestFlight." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "⚠️ A montagem do iPhone parou. Ver o registro do passo que ficou vermelho." >> "$GITHUB_STEP_SUMMARY"
+          fi

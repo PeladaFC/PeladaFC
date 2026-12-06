@@ -1,7 +1,7 @@
 {
   "name": "pelotafc-loja",
   "private": true,
-  "description": "Pelota FC · app das lojas (Google Play; depois App Store). Montado pelo GitHub (.github/workflows/android.yml); versão = número da montagem (1.0.N).",
+  "description": "Pelota FC · app das lojas (Google Play e App Store). Montado pelo GitHub (android.yml e ios.yml); versão = número da montagem.",
   "dependencies": {
     "@capacitor-firebase/messaging": "^8.0.0",
     "@capacitor/android": "^8.0.0",
@@ -9,6 +9,7 @@
     "@capacitor/cli": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/filesystem": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
     "@capacitor/keyboard": "^8.0.0",
     "@capacitor/share": "^8.0.0",
     "@capgo/native-purchases": "^8.0.0",
