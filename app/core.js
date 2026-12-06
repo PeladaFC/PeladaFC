@@ -2222,10 +2222,10 @@ function saldoAnterior(m){const ks=[...Object.keys(S.caixa),...Object.values(S.p
 function armarDel(id){UI.delArm=id;render();clearTimeout(armarDel.t);armarDel.t=setTimeout(()=>{if(UI.delArm===id){UI.delArm=null;render()}},4000)}
 function ajDif(){const A0=UI.aj,i=document.getElementById('aj-saldo'),o=document.getElementById('aj-dif');if(!A0||!i||!o)return;const v=Math.round(((Number(String(i.value).replace(',','.'))||0)-A0.base)*100)/100;o.innerHTML='Ajuste: <b class="num" style="color:'+(v<0?'var(--red)':'var(--pitch)')+'">'+(v?sinal(v):BRL(0))+'</b>'}
 function pagoPorPix(x){const st=stPag(x);return!!(st&&st.s==='pago'&&st.via==='pix')}
-// Marcar como pago pede 2 toques: o 1º vira "Pagou?" por 4 s, o 2º marca (evita marcar o jogador errado sem querer).
+// Marcar como pago pede 2 toques: o 1º vira "Confirmar?" por 4 s, o 2º marca (evita marcar o jogador errado sem querer).
 function confirmaPag(b){if(b.dataset.conf==='1'){delete b.dataset.conf;clearTimeout(b._tc);return true}
-  b.dataset.conf='1';b.dataset.txt0=b.textContent;b.textContent='Pagou?';b.classList.add('conf');
-  b._tc=setTimeout(()=>{if(b.dataset.conf==='1'){delete b.dataset.conf;b.textContent=b.dataset.txt0;b.classList.remove('conf')}},4000);return false}
+  b.dataset.conf='1';b.dataset.txt0=b.textContent;b.dataset.travado='1';b.style.minWidth=b.offsetWidth+'px';b.textContent='Confirmar?';b.classList.add('conf');
+  b._tc=setTimeout(()=>{if(b.dataset.conf==='1'){delete b.dataset.conf;b.textContent=b.dataset.txt0;b.style.minWidth='';delete b.dataset.travado;b.classList.remove('conf')}},4000);return false}
 function botaoPag(x,act,attrs,A){const st=stPag(x);if(pagoPorPix(x))return`<span class="paid on" title="Pago por Pix pelo app. Não pode ser alterado.">PAGO${st.d?' '+dBR(st.d):''} 🔒</span>`;const cls=!st?'':st.s==='isento'?'isento':'on',txt=!st?'DEVE':st.s==='isento'?'ISENTO':'PAGO'+(st.d?' '+dBR(st.d):'');
   return A?`<div class="row" style="gap:4px;flex-wrap:nowrap"><button class="paid ${cls}" data-act="${act}" ${attrs}>${txt}</button><button class="btn sm pag-mais" data-act="${act}-mais" ${attrs} aria-label="Mais opções">⋯</button></div>`:`<span class="paid ${cls}">${txt}</span>`}
 function tCaixa(A){
@@ -3116,7 +3116,7 @@ document.addEventListener('click',async e=>{
     case'mp-desconectar':if(demo){toast('Na demonstração não dá para desconectar.');return}if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Toque de novo';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Desconectar'}},3500);return}
       b.disabled=true;window.mpConta('desconectar').then(()=>{toast('Conta do Mercado Pago desconectada. O Pix automático foi desligado.');closeSheet()},e=>{b.disabled=false;toast(e.message||'Não deu certo. Tente de novo.')});break;
     case'pagou-x':{const e=((S.caixa[d.m]||{}).extras||{})[d.x];if(!e)return;const st=stPag((e.pag||{})[d.j]);if(st){sheetPag('x',d.m+'~'+d.x,d.j,d.m);break}if(!confirmaPag(b))break;
-      const dt=dataLanc(d.m);gravarPag('x',d.m+'~'+d.x,d.j,{s:'pago',d:dt,v:Number(e.v)||0});toast(`${nm(d.j)}: pago em ${dBR(dt)}.`);break}
+      const dt=dataLanc(d.m);gravarPag('x',d.m+'~'+d.x,d.j,{s:'pago',d:dt,v:Number(e.v)||0});toast(`Confirmado: ${nm(d.j)} pagou em ${dBR(dt)}.`);break}
     case'pagou-x-mais':sheetPag('x',d.m+'~'+d.x,d.j,d.m);break;
     case'x-todos':{const e=((S.caixa[d.m]||{}).extras||{})[d.x];if(!e)return;const dt=dataLanc(d.m),pg={...(e.pag||{})};let n=0;for(const id of e.quem||[])if(S.jog[id]&&!stPag(pg[id])){pg[id]={s:'pago',d:dt,v:Number(e.v)||0};n++}gravarExtra(d.m,d.x,{...e,pag:pg});toast(`${n} pagamento(s) marcados em ${dBR(dt)}.`);break}
     case'x-nova':UI.xc={m:d.m,xid:null,sel:ativos()};sheetExtra();break;
@@ -3194,7 +3194,7 @@ document.addEventListener('click',async e=>{
     case'pagou-m':case'pagou-d':{const kind=d.act==='pagou-m'?'m':'d',key=kind==='m'?d.m:d.p,src=kind==='m'?((S.caixa[key]||{}).mens||{}):((S.pel[key]||{}).diarias||{}),st=stPag(src[d.j]);
       if(st){sheetPag(kind,key,d.j,kind==='m'?d.m:S.pel[key].data.slice(0,7));break}
       if(!confirmaPag(b))break;
-      const m=kind==='m'?d.m:S.pel[key].data.slice(0,7),c=cfg(),dt=dataLanc(m);if(kind==='m'){UI.recemPag=UI.recemPag||{};UI.recemPag[m+':'+d.j]=1}gravarPag(kind,key,d.j,{s:'pago',d:dt,v:kind==='m'?precoM(key):valorDe(S.pel[key],d.j)});toast(`${nm(d.j)}: pago em ${dBR(dt)}.`);break}
+      const m=kind==='m'?d.m:S.pel[key].data.slice(0,7),c=cfg(),dt=dataLanc(m);if(kind==='m'){UI.recemPag=UI.recemPag||{};UI.recemPag[m+':'+d.j]=1}gravarPag(kind,key,d.j,{s:'pago',d:dt,v:kind==='m'?precoM(key):valorDe(S.pel[key],d.j)});toast(`Confirmado: ${nm(d.j)} pagou em ${dBR(dt)}.`);break}
     case'pg-pct':{document.getElementById('pg-valor').value=d.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));break}
     case'preco-pel':{const p=S.pel[d.p],m=p.data.slice(0,7);openSheet((PA(p)?'Valor do evento de ':'Diária da pelada de ')+dShort(p.data),`<div class="stack"><p class="sub" style="margin:0">${PA(p)?'Quanto cada atleta paga nesta pelada. Coloque 0 para não cobrar.':'Ex.: precisando de diarista, baixa o valor só nesta pelada. Coloque 0 para não cobrar. Quem já pagou não muda.'}</p>
       <label class="field"><span>${PA(p)?'Valor por atleta (R$)':'Valor da diária (R$)'}</span><input type="number" id="pp-v" inputmode="decimal" min="0" step="0.01" value="${precoDP(p)||''}"></label>
