@@ -621,7 +621,7 @@ function guiaCasa() { clearTimeout(GUIA_CASA_T); GUIA_CASA_T = setTimeout(() => 
     { el: '#shell [data-sh=ir][data-v=codigo]', t: 'Entrar com código', x: 'Recebeu um convite? Leia o QR Code ou digite o código.' },
     ...(tem ? [{ el: '#shell .clube', t: 'Suas peladas', x: 'Toque numa pelada para ver presença, times, notas e o caixa.' }] : []),
     { el: '#shell [data-sh=ir][data-v=perfil]', t: 'Seu perfil', x: 'Foto, posição e seus dados. Lá também dá para ver estas dicas de novo.' }].filter(p => document.querySelector(p.el));
-  if (!P.length) return; ls.set(ck, '1'); window.scrollTo(0, 0); window.tourGuia(P, { fimTxt: 'Entendi', aoCancelar: () => ls.set(ck, null) }); }, 1200); }
+  if (!P.length) return; window.quandoParada(() => { if (TELA !== 'minhas' || window.TOUR_ATIVO && window.TOUR_ATIVO() || document.querySelector('.tour,.vt-bg')) return; ls.set(ck, '1'); window.scrollTo(0, 0); window.tourGuia(P, { fimTxt: 'Entendi', aoCancelar: () => ls.set(ck, null) }); }); }, 1200); }
 function telaFormar() {
   if (!FG) FG = fgNovo();
   const n = FG.p, ev = FG.tipo === 'evento';

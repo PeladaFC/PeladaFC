@@ -3402,20 +3402,34 @@ ${ocl}</svg>`;
 window.avatarDesenho=avatarDesenho;
 /* passeio guiado: escurece a tela, destaca um pedaço e mostra um balão com "Próximo"; "Pular" fecha a qualquer momento */
 let TOUR_ON=false;
-function tourGuia(passos,op={}){let i=0;document.querySelectorAll('.tour').forEach(e=>e.remove());
+/* Tela parada antes de qualquer balão (06/12/2026, ele viu no iPhone: a dica abriu com a tela ainda correndo, a página subiu,
+   o balão ficou fora da tela e não dava para sair): a dica só começa com o dedo fora da tela e a tela parada há ~0,6 s;
+   o balão nunca sai da parte visível (respeita a faixa da hora do iPhone) e, se o item destacado sair da tela, ela volta até ele. */
+const TELA_MEXE={t:0,toque:false};
+(function(){const o={passive:true,capture:true},mexeu=()=>{TELA_MEXE.t=Date.now()};
+  addEventListener('scroll',mexeu,o);addEventListener('touchstart',()=>{TELA_MEXE.toque=true;mexeu()},o);
+  addEventListener('touchend',()=>{TELA_MEXE.toque=false;mexeu()},o);addEventListener('touchcancel',()=>{TELA_MEXE.toque=false;mexeu()},o)})();
+function quandoParada(cb,ms=600,lim=20000){const t0=Date.now();(function v(){if((!TELA_MEXE.toque&&Date.now()-TELA_MEXE.t>=ms)||Date.now()-t0>lim)cb();else setTimeout(v,150)})()}
+window.quandoParada=quandoParada;window.TOUR_ATIVO=()=>TOUR_ON;
+let FAIXA_TOPO=-1;function faixaTopo(){if(FAIXA_TOPO<0){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';document.body.appendChild(d);FAIXA_TOPO=d.offsetHeight||0;d.remove()}return FAIXA_TOPO}
+function tourGuia(passos,op={}){TOUR_ON=true;quandoParada(()=>tourGuiaJa(passos,op),400)}
+function tourGuiaJa(passos,op={}){let i=0;document.querySelectorAll('.tour').forEach(e=>e.remove());
   const el=document.createElement('div');el.className='tour';el.innerHTML='<div class="tour-spot"></div><div class="tour-bal" role="dialog" aria-live="polite"></div>';document.body.appendChild(el);
   const spot=el.querySelector('.tour-spot'),bal=el.querySelector('.tour-bal');
   const trava=e=>{if(!bal.contains(e.target))e.preventDefault()};el.addEventListener('touchmove',trava,{passive:false});el.addEventListener('wheel',trava,{passive:false});
   const teclas=e=>{if([' ','PageUp','PageDown','Home','End','ArrowUp','ArrowDown'].includes(e.key)&&!bal.contains(e.target))e.preventDefault()};document.addEventListener('keydown',teclas,true);
   let sumiu=0;
-  const raiz=document.documentElement,ovA=raiz.style.overflow;raiz.style.overflow='hidden';TOUR_ON=true;const tick=setInterval(()=>{if(alvo&&!alvo.isConnected){if(++sumiu>3)cancela()}else{sumiu=0;pos()}},300);
-  const fechar=()=>{if(!el.isConnected)return;el.remove();clearInterval(tick);raiz.style.overflow=ovA;TOUR_ON=false;window.__tourCancela=null;document.removeEventListener('keydown',teclas,true);window.removeEventListener('resize',pos);window.removeEventListener('scroll',pos,true);if(op.aoSair)op.aoSair()};
+  TOUR_ON=true;let volta=0;const tick=setInterval(()=>{if(alvo&&!alvo.isConnected){if(++sumiu>3)cancela()}else{sumiu=0;pos()}},300);
+  const fechar=()=>{if(!el.isConnected)return;el.remove();clearInterval(tick);TOUR_ON=false;window.__tourCancela=null;document.removeEventListener('keydown',teclas,true);window.removeEventListener('resize',pos);window.removeEventListener('scroll',pos,true);if(op.aoSair)op.aoSair()};
   // saiu da tela no meio da dica (o item sumiu por ~1 s, ou gesto/botão de voltar): a dica some e aparece de novo na próxima vez
   const cancela=()=>{fechar();if(op.aoCancelar)op.aoCancelar()};window.__tourCancela=cancela;
   let alvo=null;
-  function pos(){if(!alvo||!alvo.isConnected)return;const r=alvo.getBoundingClientRect(),m=6,vh=window.innerHeight;
+  function pos(){if(!alvo||!alvo.isConnected)return;let r=alvo.getBoundingClientRect();const m=6,vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,sa=faixaTopo();
+    // o item saiu da parte visível (a tela correu): volta até ele, no máximo a cada 0,8 s
+    if((r.bottom<sa+8||r.top>vh-8)&&Date.now()-volta>800){volta=Date.now();alvo.scrollIntoView({block:'center',behavior:'instant'});r=alvo.getBoundingClientRect()}
     Object.assign(spot.style,{left:r.left-m+'px',top:r.top-m+'px',width:r.width+2*m+'px',height:r.height+2*m+'px'});
-    const bh=bal.offsetHeight,baixo=r.bottom+m+14+bh<vh-8;bal.style.top=(baixo?r.bottom+m+12:Math.max(8,r.top-m-12-bh))+'px';bal.classList.toggle('cima',!baixo);
+    const bh=bal.offsetHeight,baixo=r.bottom+m+14+bh<vh-8;let bt=baixo?r.bottom+m+12:r.top-m-12-bh;
+    bt=Math.max(sa+8,Math.min(bt,vh-bh-8));bal.style.top=bt+'px';bal.classList.toggle('cima',!baixo);
     const cx=Math.min(Math.max(r.left+r.width/2,40),window.innerWidth-40);bal.style.setProperty('--seta',(cx-bal.getBoundingClientRect().left)+'px')}
   function mostra(){const P=passos[i];if(!P){fechar();return}if(P.antes)P.antes();
     setTimeout(()=>{alvo=typeof P.el==='function'?P.el():document.querySelector(P.el);if(!alvo){i++;mostra();return}
@@ -3562,8 +3576,9 @@ function guiaGrupo(){clearTimeout(GUIA_T);GUIA_T=setTimeout(()=>{
   const k=guiaChave();if(!k)return;const lista=GUIAS[k]||DICAS[k];if(!lista)return;
   const ck='pelota.guia.v1.'+guiaUid()+'.'+k;try{if(localStorage.getItem(ck))return}catch(e){return}
   const ps=lista.filter(P=>typeof P.el==='function'?P.el():document.querySelector(P.el));if(!ps.length)return;
-  try{localStorage.setItem(ck,'1')}catch(e){}
-  window.scrollTo(0,0);tourGuia(ps,{fimTxt:'Entendi',aoCancelar:()=>{try{localStorage.removeItem(ck)}catch(e){}}})},800)}
+  TOUR_ON=true;quandoParada(()=>{TOUR_ON=false;if(document.querySelector('.tour,.vt-bg')||(sh&&sh.innerHTML.trim()))return;
+    try{localStorage.setItem(ck,'1')}catch(e){}
+    window.scrollTo(0,0);tourGuia(ps,{fimTxt:'Entendi',aoCancelar:()=>{try{localStorage.removeItem(ck)}catch(e){}}})})},800)}
 window.guiaGrupo=guiaGrupo;
 function dicaDemo(k){if(!demo||TOUR_ON||DICA_VISTA.has(k)||!DICAS[k])return;DICA_VISTA.add(k);setTimeout(()=>tourGuia(DICAS[k],{fimTxt:'Entendi'}),350)}
 function startDemo(){
