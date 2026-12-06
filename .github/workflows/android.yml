@@ -12,7 +12,7 @@ name: App Android (Google Play)
 on:
   push:
     branches: [previa-loja, main]
-    paths: ['loja/**', '!loja/loja-google/**', '.github/workflows/android.yml']
+    paths: ['loja/**', '!loja/loja-google/**', '!loja/loja-apple/**', '!loja/res-ios/**', '!loja/preparar-ios.py', '!loja/projeto-ios.rb', '.github/workflows/android.yml']
   workflow_dispatch:
 
 concurrency:
