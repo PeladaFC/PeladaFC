@@ -2,7 +2,8 @@
    Regras combinadas com o Felipe (02/12/2026):
    - Quem cobra é a loja: o app não vê cartão nem dado de pagamento. Os 30 dias grátis são uma oferta da loja
      ("só para cliente novo"): a loja não repete o grátis para a mesma conta Google/Apple.
-   - Grupos formados ANTES de a cobrança ser ligada ficam grátis para sempre (ninguém é cobrado sem saber).
+   - Grupos formados ANTES de a cobrança ser ligada: 3 meses grátis contados do dia de ligar (mudado pelo Felipe em 06/12/2026;
+     antes era grátis para sempre). O dono vê o aviso "Grátis até dd/mm" no último mês. Depois assina SEM os 30 dias grátis.
    - Os 30 dias grátis são do GRUPO, uma vez só: se o grupo passar para outro dono, o novo dono assina sem
      o grátis (grupos/{gid}.gratisUsado, gravado aqui quando entra uma assinatura no período grátis).
    - Sem pagar, o grupo fica em modo limitado: todos veem tudo, mas não dá para marcar pelada nem sortear.
@@ -22,6 +23,8 @@ const crypto = require('crypto');
 const PACOTE = 'br.com.pelotafc.app';
 const PRODUTO = 'grupo_mensal';
 const DIA = 864e5;
+const GRATIS_ANTIGO = 90 * DIA; // grupos formados antes de ligar a cobrança: 3 meses grátis contados do dia de ligar (decisão do Felipe, 06/12/2026)
+const grupoAntigo = (g, c) => !g.criadoEm || !c.inicio || g.criadoEm < c.inicio;
 
 // ---- regra pura (o app tem a mesma, em app/core.js: faseGrupo) ----
 // livre = sem cobrança (desligada ou grupo antigo) · teste / ativo = assinatura em dia · limitado = sem assinatura
@@ -29,10 +32,11 @@ function faseGrupo(g, cob, agora) {
   agora = agora || Date.now(); g = g || {}; const c = cob || {};
   if (!c.ligada) return { fase: 'livre' };
   if (g.cortesia) return { fase: 'livre', cortesia: true }; // grátis para sempre (Painel do dono → Grupos; ex.: conta de revisão das lojas)
-  if (!g.criadoEm || !c.inicio || g.criadoEm < c.inicio) return { fase: 'livre', antigo: true };
+  const antigo = grupoAntigo(g, c), fimGratis = (c.inicio || 0) + GRATIS_ANTIGO;
+  if (antigo && agora < fimGratis) return { fase: 'livre', antigo: true, ate: fimGratis };
   const p = g.plano || {};
-  if ((p.ate || 0) > agora && p.st !== 'revogada') return { fase: p.teste ? 'teste' : 'ativo', ate: p.ate, renova: p.renova !== false };
-  return { fase: 'limitado', ate: p.ate || null, st: p.st || null };
+  if ((p.ate || 0) > agora && p.st !== 'revogada') return { fase: p.teste ? 'teste' : 'ativo', ate: p.ate, renova: p.renova !== false, antigo };
+  return { fase: 'limitado', ate: p.ate || null, st: p.st || null, antigo };
 }
 
 module.exports = db => {
@@ -82,6 +86,8 @@ module.exports = db => {
     if (ja.exists && ja.data().gid !== gid) throw erro('Esta assinatura já é de outro grupo.', 409);
     const plano = await lerGoogle(token);
     const h = hash(token);
+    if (plano.teste && !g.gratisUsado && grupoAntigo(g, (await db.doc('appConfig/cobranca').get()).data() || {}))
+      throw erro('Este grupo já teve os 3 meses grátis. Cancele esta assinatura na loja e assine de novo pelo app, sem o período grátis.', 409);
     if (plano.teste && g.gratisUsado && g.gratisUsado.h !== h)
       throw erro('Este grupo já usou os 30 dias grátis. Cancele esta assinatura na Google Play e assine de novo pelo app, sem o período grátis.', 409);
     await ref.set({ gid, uid, loja: 'google', produto: PRODUTO, token, em: Date.now() }, { merge: true });

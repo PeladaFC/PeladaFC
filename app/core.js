@@ -1352,21 +1352,27 @@ function renderTop(){
   return h;
 }
 /* Assinatura do grupo (R$ 19,90/mês, cobrada pela loja). Mesma regra do servidor (functions/assinatura.js: faseGrupo).
-   livre = sem cobrança (desligada ou grupo formado antes de ela ser ligada: grátis para sempre) · teste/ativo = em dia ·
+   livre = sem cobrança (desligada, grupo grátis para sempre do Painel do dono, ou grupo formado antes de ela ser ligada: 3 meses grátis contados do dia de ligar; depois assina sem os 30 dias grátis) · teste/ativo = em dia ·
    limitado = sem assinatura: todos veem tudo, mas não dá para marcar pelada nem sortear. */
 function faseGrupo(g,cob,agora){agora=agora||Date.now();g=g||{};const c=cob||{};
   if(!c.ligada)return{fase:'livre'};
   if(g.cortesia)return{fase:'livre',cortesia:true};
-  if(!g.criadoEm||!c.inicio||g.criadoEm<c.inicio)return{fase:'livre',antigo:true};
+  const antigo=!g.criadoEm||!c.inicio||g.criadoEm<c.inicio,fimGratis=(c.inicio||0)+GRATIS_ANTIGO;
+  if(antigo&&agora<fimGratis)return{fase:'livre',antigo:true,ate:fimGratis};
   const p=g.plano||{};
-  if((p.ate||0)>agora&&p.st!=='revogada')return{fase:p.teste?'teste':'ativo',ate:p.ate,renova:p.renova!==false};
-  return{fase:'limitado',ate:p.ate||null,st:p.st||null}}
+  if((p.ate||0)>agora&&p.st!=='revogada')return{fase:p.teste?'teste':'ativo',ate:p.ate,renova:p.renova!==false,antigo};
+  return{fase:'limitado',ate:p.ate||null,st:p.st||null,antigo}}
+const GRATIS_ANTIGO=90*864e5; // grupos formados antes de ligar a cobrança: 3 meses grátis contados do dia de ligar (decisão do Felipe, 06/12/2026)
+const grupoAntigo=(g,cob)=>{g=g||{};const c=cob||{};return!g.criadoEm||!c.inicio||g.criadoEm<c.inicio};
 function planoAgora(){return demo?{fase:'livre'}:faseGrupo(GRUPO,window.COBRANCA)}
 const PAUSA_ACTS=new Set(['np-abrir','nova-pel','sortear']);
-function tarjaPlano(){const f=planoAgora();if(f.fase!=='limitado')return'';
+function tarjaPlano(){const f=planoAgora();
   const dono=GRUPO&&GRUPO.dono===myId;
+  if(f.fase==='livre'&&f.antigo&&dono&&f.ate&&f.ate-Date.now()<30*864e5&&!((GRUPO.plano||{}).ate>Date.now())){const d=new Date(f.ate);
+    return`<div class="banner plano-aviso"><span><b>Grátis até ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}.</b> Depois, para continuar marcando peladas e sorteando os times, o grupo custa R$ 19,90 por mês.</span><button class="btn primary" data-act="assinar">Assinar</button></div>`}
+  if(f.fase!=='limitado')return'';
   const usado=!!(GRUPO&&GRUPO.gratisUsado);
-  return`<div class="banner plano-pausa"><span><b>Grupo pausado.</b> ${dono?`Assine por R$ 19,90 por mês para voltar a marcar peladas e sortear os times.${usado?' Os 30 dias grátis deste grupo já foram usados.':''}`:ADM()?'O dono do grupo precisa assinar para voltar a marcar peladas e sortear.':'O grupo volta quando o administrador renovar.'}</span>${dono?'<button class="btn primary" data-act="assinar">Assinar</button>':''}</div>`}
+  return`<div class="banner plano-pausa"><span><b>Grupo pausado.</b> ${dono?`Assine por R$ 19,90 por mês para voltar a marcar peladas e sortear os times.${f.antigo?' Os 3 meses grátis deste grupo terminaram.':usado?' Os 30 dias grátis deste grupo já foram usados.':''}`:ADM()?'O dono do grupo precisa assinar para voltar a marcar peladas e sortear.':'O grupo volta quando o administrador renovar.'}</span>${dono?'<button class="btn primary" data-act="assinar">Assinar</button>':''}</div>`}
 function renderNav(){
   const tabs=[['jogo','Jogo'],['elenco','Elenco'],['avisos','Avisos'],['ranking','Ranking'],['caixa','Caixa']].filter(([k])=>(ADM()||!['avisos','caixa'].includes(k))&&!(k==='caixa'&&!CX()));
   if(!tabs.some(([k])=>k===UI.tab))UI.tab='jogo';

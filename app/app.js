@@ -1697,7 +1697,7 @@ const REG_ORDEM = ['Nordeste', 'Sudeste', 'Sul', 'Centro-Oeste', 'Norte', 'Sem c
 /* ================= Assinatura do grupo (R$ 19,90/mês por grupo, cobrada pela loja) =================
    Regra e textos combinados com o Felipe em 02/12/2026; o servidor está em functions/assinatura.js.
    - appConfig/cobranca { ligada, inicio }: só o dono do app liga (Painel do dono). Desligada = tudo grátis.
-   - Grupos formados antes de ligar ficam grátis para sempre. Grupos novos: assinatura com 30 dias grátis da loja
+   - Grupos formados antes de ligar: 3 meses grátis contados do dia de ligar (decisão de 06/12/2026), depois assinam sem os 30 dias grátis. Grupos novos: assinatura com 30 dias grátis da loja
      (a loja não repete o grátis para a mesma conta Google/Apple). Sem assinatura: modo limitado (core.js: tarjaPlano).
    - Pela loja: produto "grupo_mensal", plano base "mensal", oferta "gratis-30". No site não há compra. */
 const URL_ASSIN = 'https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net/assinatura';
@@ -1745,14 +1745,14 @@ async function assinPendente() { let p = null; try { p = JSON.parse(ls.get('pelo
 window.assinarGrupo = async (gid, bt) => {
   if (!podeAssinar()) { aviso('A assinatura do grupo é feita no app Pelota FC, baixado na Google Play: https://play.google.com/store/apps/details?id=br.com.pelotafc.app'); return; }
   if (bt) bt.disabled = true;
-  try { const plano = await registrarAssinatura(gid, await comprarAssinatura(!!(GRUPOS[gid] || {}).gratisUsado));
+  try { const plano = await registrarAssinatura(gid, await comprarAssinatura(!!(GRUPOS[gid] || {}).gratisUsado || grupoAntigo(GRUPOS[gid], window.COBRANCA)));
     if (ABERTO === gid && GRUPOS[gid]) window.atualizarGrupo({ ...GRUPOS[gid], plano }); aviso('Assinatura feita. Bom jogo!'); }
   catch (e) { if (!/cancel/i.test(String(e && e.message))) aviso(e.message || 'A assinatura não foi concluída.'); }
   if (bt) bt.disabled = false;
 };
 function cobrancaDonoHTML() { const c = window.COBRANCA || {};
   return `<div class="panel" style="padding:14px;display:grid;gap:8px"><div class="row between"><b style="font-size:18px">Cobrança dos grupos</b><b class="${c.ligada ? '' : 'sub'}">${c.ligada ? 'Ligada' : 'Desligada'}</b></div>
-    <span class="sub">${c.ligada ? `Ligada em ${new Date(c.inicio).toLocaleDateString('pt-BR')}. Grupos formados antes disso são grátis para sempre; os novos assinam por R$ 19,90/mês, com 30 dias grátis da loja.` : 'Hoje tudo é grátis. Ao ligar, os grupos que já existem ficam grátis para sempre e os novos passam a assinar por R$ 19,90/mês, com 30 dias grátis da loja. Ligue só depois de criar a assinatura no Play Console e de o app do iPhone estar na loja.'}</span>
+    <span class="sub">${c.ligada ? `Ligada em ${new Date(c.inicio).toLocaleDateString('pt-BR')}. Grupos formados antes disso têm 3 meses grátis (até ${new Date(c.inicio + 90 * 864e5).toLocaleDateString('pt-BR')}) e depois assinam sem os 30 dias grátis; os novos assinam por R$ 19,90/mês, com 30 dias grátis da loja.` : 'Hoje tudo é grátis. Ao ligar, os grupos que já existem ganham 3 meses grátis contados desse dia (o dono vê o aviso no último mês) e os novos passam a assinar por R$ 19,90/mês, com 30 dias grátis da loja. Ligue só depois de criar a assinatura no Play Console e de o app do iPhone estar na loja.'}</span>
     <button class="btn${c.ligada ? '' : ' primary'}" data-sh="dono-cobranca">${c.ligada ? 'Desligar a cobrança' : 'Ligar a cobrança'}</button></div>`; }
 
 function lojaDonoHTML() { const L = window.LOJA_CFG || {};
