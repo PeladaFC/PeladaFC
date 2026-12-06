@@ -73,6 +73,28 @@ jobs:
           ruby projeto-ios.rb
           npx cap sync ios
 
+      - name: Apagar certificados de teste velhos
+        # A assinatura automática cria um certificado "Development" novo a cada montagem (o Mac do GitHub
+        # começa sempre vazio) e a Apple tem um limite por equipe (a mesma do Turma em Dia): em 06/12/2026 a
+        # montagem 9 falhou com "reached the maximum number of certificates". Aqui apagamos os "Development"
+        # da equipe antes de montar (não afetam nenhum app; o "Distribution Managed" da loja fica intocado).
+        continue-on-error: true
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
+          python3 - "${{ steps.seg.outputs.chave }}" <<'PY'
+          import sys, time, json, urllib.request, jwt, os
+          chave = open(sys.argv[1]).read()
+          tok = jwt.encode({'iss': os.environ['EMISSOR'], 'iat': int(time.time()), 'exp': int(time.time()) + 600, 'aud': 'appstoreconnect-v1'},
+                           chave, algorithm='ES256', headers={'kid': os.environ['CHAVE_ID'], 'typ': 'JWT'})
+          def api(metodo, url):
+              r = urllib.request.Request('https://api.appstoreconnect.apple.com' + url, method=metodo, headers={'Authorization': 'Bearer ' + tok})
+              with urllib.request.urlopen(r) as x: return json.loads(x.read() or b'{}')
+          certs = api('GET', '/v1/certificates?limit=200')['data']
+          velhos = [c for c in certs if c['attributes'].get('certificateType') in ('DEVELOPMENT', 'IOS_DEVELOPMENT')]
+          for c in velhos: api('DELETE', '/v1/certificates/' + c['id'])
+          print(f'Certificados de teste apagados: {len(velhos)} (de {len(certs)} da equipe)')
+          PY
+
       - name: Montar e assinar o app
         working-directory: loja/ios/App
         run: |
