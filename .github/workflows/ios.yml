@@ -1,5 +1,5 @@
 # Pelota FC · monta o app do iPhone (App Store) num Mac do GitHub e manda para o TestFlight.
-# - Roda quando muda a montagem do iPhone (loja/, menos as telas do Google) na previa-grupos, ou à mão:
+# - Roda quando muda a montagem do iPhone (loja/, menos as telas e textos das lojas) na previa-grupos, ou à mão:
 #   Actions → "App iPhone (App Store)" → Run workflow. Repositório público: os minutos de Mac do GitHub são grátis.
 # - Igual ao Android, o app abre https://pelotafc.com.br/app/ : o "Publique" já chega no iPhone sem versão nova.
 # - Assinatura automática pela chave da API da App Store Connect (segredo apple-api-chave no Secret Manager,
@@ -9,7 +9,7 @@ name: App iPhone (App Store)
 on:
   push:
     branches: [previa-grupos]
-    paths: ['loja/**', '!loja/loja-google/**', '!loja/res/**', '!loja/preparar.py', '!loja/enviar-play.py', '.github/workflows/ios.yml']
+    paths: ['loja/**', '!loja/loja-google/**', '!loja/loja-apple/**', '!loja/res/**', '!loja/preparar.py', '!loja/enviar-play.py', '.github/workflows/ios.yml']
   workflow_dispatch:
 
 concurrency:
