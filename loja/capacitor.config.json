@@ -26,8 +26,7 @@
       ]
     },
     "Keyboard": {
-      "resizeOnFullScreen": true,
-      "resize": "none"
+      "resizeOnFullScreen": true
     }
   },
   "ios": {
