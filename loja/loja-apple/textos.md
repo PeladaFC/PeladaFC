@@ -59,4 +59,4 @@ O Pelota FC organiza peladas (jogos de futebol amador presenciais) de grupos fec
 
 Pagamentos: o Pix dentro do app paga a mensalidade ou a diária da pelada, que é um serviço físico prestado presencialmente (aluguel do campo e o jogo em si), por isso não usa a compra dentro do app da Apple (diretriz 3.1.3(e), bens e serviços consumidos fora do app). O app não vende nenhum conteúdo ou recurso digital nesta versão; a assinatura do grupo está desligada.
 
-Conta de demonstração: é a administradora do grupo "Grupo Demonstração", com jogadores, pelada marcada e times publicados. Para entrar: tela inicial → Continuar → Já tenho conta → e-mail e senha informados acima.
+Conta de demonstração: é a administradora de um grupo de demonstração, com jogadores, pelada marcada e times publicados. Para entrar: tela inicial → Continuar → Já tenho conta → e-mail e senha informados acima.
