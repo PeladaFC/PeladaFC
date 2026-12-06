@@ -113,6 +113,7 @@ No ar em https://pelotafc.com.br/app.
 
 - **Login só com e-mail e senha** (decisão dele, 06/12/2026, igual ao Turma em Dia): saiu o "Continuar com o Google" das telas de abertura, entrar e criar conta (sem login de terceiros, a Apple não exige "Entrar com a Apple"). Quem criou a conta pelo Google entra pelo "Esqueci minha senha" (a mensagem de senha errada avisa). Na Segurança dos dados do Play Console: só "Nome de usuário e senha".
 - **Marcar pago com 2 toques no Caixa** (06/12/2026, pedido dele: um toque marcava, quem pagou saía da lista e o próximo subia para baixo do dedo; ele marcou os 9 sem querer): o 1º toque no DEVE vira "Confirmar?" (amarelo, 4 s), o 2º marca e o botão vira PAGO (`confirmaPag`, vale em mensalidades, diárias e cobranças extras). Na mensalidade, quem acabou de pagar fica no mesmo lugar com PAGO até trocar de aba ou de mês (`UI.recemPag`).
+- **ENVIADO PARA REVISÃO DO GOOGLE em 06/12/2026, 17h05:** Produção só no Brasil com a versão 7 (1.0.7), 11 mudanças; publicação gerenciada desligada (aprovou, entra na loja sozinho). Grupo Demonstração da conta de revisão montado: 12 jogadores (2 goleiros, 3 diaristas), pelada do mês sem cobrança em 26/12 9h com times publicados, mensalidades de dezembro pagas (R$ 720). Se a revisão passar de 01/01, marcar a mensalidade de janeiro do Revisor como paga. Depois da aprovação: SHA-256 em /.well-known/assetlinks.json (Play Console → Integridade do app → Assinatura do app) e a loja da Apple.
 
 ## Pendente
 
