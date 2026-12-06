@@ -109,6 +109,8 @@ No ar em https://pelotafc.com.br/app.
 
 - **App só pelo celular** (decisão dele, 06/12/2026): o site não tem mais nenhum botão de entrar no app ("Baixar o app" leva às lojas, ainda "Em breve"); as páginas de Política/Termos/excluir-conta têm "‹ Voltar ao site". Por enquanto o app continua abrindo pelo navegador (quem já usa, sobretudo iPhone). **Pronto e DESLIGADO:** Painel do dono → Visão geral → "App só pelas lojas" (2 toques; campo para o link da App Store) grava `appConfig/loja` {soApp, apple, play}; ligado, quem abre `/app/` no navegador (celular ou computador) vê só "Baixe o Pelota FC" (`telaSoLoja` em app.js: Android → Google Play, iPhone → App Store, computador → as duas; convite `?c=` mostra o código para usar em "Entrar com código"; volta do Mercado Pago `?mp=ok` pede para voltar ao app). O app das lojas (`NATIVO()`) abre normal. Não há exceção para o Painel do dono no computador (ele usa pelo app). `appConfig/loja` é lido sem login (firestore.rules); sem o Cloud Shell `instalar.sh` a leitura falha e o app segue abrindo normal. Ligar só quando o Pelota estiver nas duas lojas. Prévia: `?mock=1&soapp=1`. `BUSCA_INICIAL` guarda o endereço como chegou (o app limpa `?c=`/`?mp=` logo no começo).
 
+- 06/12/2026, 14h45 (Publique): versão 20261206b no ar (site completo, Política/Termos da empresa, excluir-conta, site sem botão de entrar, "App só pelas lojas" pronto e desligado). Precisa do Cloud Shell `instalar.sh` (regra do appConfig/loja).
+
 ## Pendente
 
 - Sino 🔔: arrastar para excluir (perguntado, sem resposta). Sugestões sem resposta: link "Ver como funciona" na tela de abertura; desenhos de pessoas para quem não tem foto; reescrever a taxa nos Termos em reais.
