@@ -20,7 +20,7 @@ No ar em https://pelotafc.com.br/app.
 - Copiar designs fielmente quando ele pedir. Interface compacta. Não mexer nas artes sem ele pedir.
 - Publicar posts ou conteúdo público só com aprovação dele.
 - Ao mudar algo que envolve dados pessoais, atualizar `privacidade.html` (e a data no topo).
-- Este repositório é público: não colocar aqui e-mails, dados da empresa, senhas ou chaves.
+- Este repositório é público: não colocar aqui senhas, chaves nem dados internos. **Exceção decidida por ele (06/12/2026):** o nome, o CNPJ, a cidade e o e-mail público da empresa (os mesmos que a loja do Google mostra) podem ficar nas páginas do site (Política, Termos, excluir-conta, rodapé).
 
 ## Técnica
 
@@ -104,6 +104,8 @@ No ar em https://pelotafc.com.br/app.
 - 03/12/2026 (Publique): versão 20261203a no ar (corretor de erros: arte de convocação em Android antigo sem roundRect, erro falso ao salvar o perfil, regra para quem criou o grupo apagar as notas ao apagar o grupo). Cloud Shell `instalar.sh` rodado por ele em 03/12 com "✅ Pronto!" (regras no ar).
 - 03/12/2026: câmera no app Android (QR Code): `loja/preparar.py` põe a permissão CAMERA (câmera não obrigatória para instalar). App 1.0.6 montado, mas o Google Play recusou (403). Ele convidou a conta github-publicar no Play Console (03/12, só "Liberar apps para as faixas de teste" e "Gerenciar faixas de teste"; produção NÃO) e a 1.0.7 foi sozinha para o Teste interno: o envio automático funciona desde então. Mensagem do leitor fala "celular" em vez de "iPhone" (20261203b).
 - 06/12/2026 (Publique): versão 20261206a no ar (mensagem da câmera para iPhone e Android; corretor de erros: tecla Voltar/Esc sem erro quando não há janela aberta). Só visual: sem Cloud Shell.
+
+- **Site e páginas da loja** (06/12/2026, pedido dele): `index.html` deixou de ser "Em manutenção" e virou o site completo (abertura com celular e telas passando, o que faz, organizador × jogador, telas, 3 passos, rodapé com a empresa); continua escondido das buscas (`noindex` e `robots.txt`; decisão dele: "ainda não"). Mantém o desvio de convites/app instalado para `/app/`. Telas em `img/telas/*.webp` (tiradas da demonstração do `?mock=1`, sem a faixa amarela). `privacidade.html` e `termos.html` no nome da KS SOLUCOES LTDA (antes no nome dele), com câmera, arquivos e avisos do app das lojas e Google Play/App Store; nova `excluir-conta.html` (exigida pelo Google na Segurança dos dados).
 
 ## Pendente
 

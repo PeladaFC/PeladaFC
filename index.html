@@ -2,9 +2,16 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Em breve</title>
+<title>Pelota FC · a pelada organizada, do convite ao craque</title>
+<meta name="description" content="App para organizar a pelada: lista de presença, sorteio de times equilibrados, gols, notas da galera, craque do jogo, artes para o Instagram e caixa com Pix.">
+<meta name="theme-color" content="#0F4D27">
+<meta property="og:title" content="Pelota FC">
+<meta property="og:description" content="Presença, times equilibrados, notas da galera e caixa com Pix. A pelada organizada num app só.">
+<meta property="og:image" content="https://pelotafc.com.br/icon-512.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script>
 /* convites, parceiros, Mercado Pago e o ícone do app instalado vão direto para o app */
 (function () {
@@ -15,16 +22,319 @@
   } catch (e) { }
 })();
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark}
-html,body{margin:0;height:100%}
-body{display:grid;place-items:center;background:#f4f4f2;color:#2b2b2b;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;text-align:center;padding:16px;box-sizing:border-box}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#e6e6e6}}
-h1{font-size:clamp(22px,5vw,32px);font-weight:600;margin:0}
-p{margin:10px 0 0;opacity:.7;font-size:clamp(15px,3.6vw,18px)}
+:root{
+  --campo:#1B6A36; --campo2:#0F4D27; --campo3:#0B3A1E; --grama:#D5EADB;
+  --papel:#EEF2EB; --papel2:#E3EADF; --tinta:#132018; --cinza:#5A6A5F; --linha:#D2DBCE;
+  --amarelo:#F2C12E; --laranja:#F0662A; --branco:#FFFFFF;
+  --f-titulo:'Saira Condensed','Arial Narrow',Impact,sans-serif;
+  --f-texto:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --borda:max(20px,calc((100vw - 1160px) / 2));
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--papel);color:var(--tinta);font-family:var(--f-texto);font-size:18px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--amarelo);outline-offset:3px}
+
+/* listras de gramado, como no app */
+.listras{background-image:repeating-linear-gradient(-55deg,rgba(255,255,255,.045) 0 2px,transparent 2px 26px)}
+
+/* botões inclinados, como os do app */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 30px;border:0;cursor:pointer;text-decoration:none;
+  font-family:var(--f-titulo);font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.03em;font-size:1.3rem;
+  clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);transition:transform .15s ease,filter .15s ease}
+.bt:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.bt-amarelo{background:var(--amarelo);color:var(--campo3)}
+.bt-verde{background:var(--campo);color:#fff}
+.bt-linha{background:transparent;color:inherit;clip-path:none;border:2px solid currentColor;border-radius:6px;padding:0 22px;font-size:1.15rem}
+
+/* topo */
+.topo{position:sticky;top:0;z-index:20;background:var(--campo3);color:#fff}
+.topo .in{display:flex;align-items:center;gap:24px;padding:10px var(--borda);min-height:64px}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--f-titulo);font-style:italic;font-weight:800;font-size:1.6rem;letter-spacing:.01em;line-height:1}
+.marca img{width:38px;height:38px;border-radius:9px}
+.marca b{color:var(--amarelo)}
+.topo nav{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:1rem}
+.topo nav a{text-decoration:none;opacity:.85}
+.topo nav a:hover{opacity:1;text-decoration:underline;text-underline-offset:5px}
+.topo .bt{min-height:42px;font-size:1.05rem;padding:0 22px}
+@media (max-width:760px){.topo nav{display:none}.topo .bt{margin-left:auto}}
+
+/* abertura */
+.abre{background:linear-gradient(160deg,var(--campo) 0%,var(--campo2) 55%,var(--campo3) 100%);color:#fff;position:relative;
+  padding:56px var(--borda) 120px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 60px),0 100%);overflow:hidden}
+.abre::after{content:"";position:absolute;right:-120px;top:40px;width:420px;height:420px;border:3px solid rgba(255,255,255,.08);border-radius:50%;pointer-events:none}
+.selo{display:inline-block;font-family:var(--f-titulo);font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:1rem;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;margin:0 0 18px}
+.abre h1{font-family:var(--f-titulo);font-style:italic;font-weight:800;text-transform:uppercase;font-size:clamp(3rem,7vw,5.6rem);line-height:.9;margin:0 0 22px;text-shadow:0 3px 0 rgba(0,0,0,.18)}
+.abre h1 span{display:block;color:var(--amarelo)}
+.abre .lead{font-size:1.25rem;max-width:34ch;color:#DDEBE1;margin:0 0 30px}
+.abre .acoes{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.abre .acoes .bt-linha{color:#fff;min-height:50px}
+.abre .nota{margin:18px 0 0;font-size:.95rem;color:#B9D2C1}
+
+/* celular com as telas passando */
+.fone-w{display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;z-index:1}
+.fone{width:min(300px,78vw);aspect-ratio:9/16;border-radius:34px;padding:10px;background:#0A1A10;
+  box-shadow:0 30px 60px rgba(0,0,0,.35),0 0 0 2px rgba(255,255,255,.08) inset;transform:rotate(2deg)}
+.fone .tela{width:100%;height:100%;border-radius:26px;overflow:hidden;position:relative;background:var(--papel)}
+.fone .trilho{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.fone .trilho::-webkit-scrollbar{display:none}
+.fone .trilho img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;object-position:top;scroll-snap-align:center}
+.pontos{display:flex;gap:8px}
+.pontos button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.35);cursor:pointer}
+.pontos button[aria-current="true"]{background:var(--amarelo);width:26px;border-radius:5px}
+.legenda{font-family:var(--f-titulo);font-style:italic;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:1.05rem;color:#DDEBE1;min-height:1.4em;margin:0}
+
+@media (max-width:860px){
+  .abre{grid-template-columns:1fr;padding-top:40px;padding-bottom:100px;text-align:left}
+  .fone{transform:none}
+}
+
+/* seções */
+section{padding:72px var(--borda)}
+.titulo{font-family:var(--f-titulo);font-style:italic;font-weight:800;text-transform:uppercase;font-size:clamp(2.2rem,4.6vw,3.4rem);line-height:.95;margin:0 0 14px}
+.titulo em{font-style:italic;color:var(--campo)}
+.sub{color:var(--cinza);font-size:1.12rem;max-width:56ch;margin:0 0 36px}
+
+/* o que o app faz */
+.grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:980px){.grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.grade{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:22px 22px 20px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--campo)}
+.card .ic{width:46px;height:46px;border-radius:12px;background:var(--campo);color:#fff;display:grid;place-items:center;margin:0 0 14px}
+.card .ic svg{width:26px;height:26px}
+.card h3{font-family:var(--f-titulo);font-style:italic;font-weight:800;text-transform:uppercase;font-size:1.5rem;line-height:1;margin:0 0 8px}
+.card p{margin:0;color:var(--cinza);font-size:1.02rem}
+
+/* para quem */
+.quem{background:var(--papel2)}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:760px){.duas{grid-template-columns:1fr}}
+.lado{background:#fff;border-radius:16px;padding:26px;border:1px solid var(--linha)}
+.lado h3{font-family:var(--f-titulo);font-style:italic;font-weight:800;text-transform:uppercase;font-size:1.8rem;line-height:1;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.lado h3 .et{font-size:.95rem;background:var(--amarelo);color:var(--campo3);padding:3px 10px;border-radius:6px}
+.lado ul{margin:0;padding:0;list-style:none}
+.lado li{padding:10px 0 10px 30px;border-top:1px solid var(--linha);position:relative;font-size:1.04rem}
+.lado li:first-child{border-top:0}
+.lado li::before{content:"";position:absolute;left:2px;top:17px;width:14px;height:8px;border-left:3px solid var(--campo);border-bottom:3px solid var(--campo);transform:rotate(-45deg)}
+
+/* telas */
+.telas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media (max-width:900px){.telas{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;margin:0 calc(-1 * var(--borda));padding-left:var(--borda);padding-right:var(--borda)}
+  .telas figure{flex:0 0 62%;scroll-snap-align:center}}
+.telas figure{margin:0}
+.telas img{border-radius:18px;border:1px solid var(--linha);box-shadow:0 10px 24px rgba(19,32,24,.12);aspect-ratio:9/16;object-fit:cover;object-position:top;width:100%}
+.telas figcaption{font-weight:600;font-size:1rem;margin:10px 2px 0}
+
+/* como começa */
+.passos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;counter-reset:p}
+@media (max-width:760px){.passos{grid-template-columns:1fr}}
+.passo{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:24px;position:relative}
+.passo::before{counter-increment:p;content:counter(p);font-family:var(--f-titulo);font-style:italic;font-weight:800;font-size:3.4rem;line-height:1;color:var(--amarelo);
+  -webkit-text-stroke:1.5px var(--campo2);display:block;margin:0 0 6px}
+.passo h3{font-family:var(--f-titulo);font-style:italic;font-weight:800;text-transform:uppercase;font-size:1.45rem;line-height:1;margin:0 0 8px}
+.passo p{margin:0;color:var(--cinza);font-size:1.02rem}
+
+/* chamada final */
+.final{background:linear-gradient(160deg,var(--campo) 0%,var(--campo3) 100%);color:#fff;text-align:center;
+  clip-path:polygon(0 60px,100% 0,100% 100%,0 100%);padding-top:120px}
+.final .titulo{margin-left:auto;margin-right:auto;max-width:18ch}
+.final .titulo span{color:var(--amarelo)}
+.final p{color:#DDEBE1;font-size:1.15rem;margin:0 auto 28px;max-width:44ch}
+.lojas{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+.loja{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:8px 14px;font-size:.95rem;color:#DDEBE1}
+.loja svg{width:20px;height:20px}
+
+/* rodapé */
+footer{background:var(--campo3);color:#B9D2C1;padding:34px var(--borda) 40px;font-size:.95rem}
+footer .in{display:flex;flex-wrap:wrap;gap:18px 40px;justify-content:space-between;align-items:flex-start}
+footer .marca{color:#fff;font-size:1.4rem;margin:0 0 8px}
+footer nav{display:flex;flex-wrap:wrap;gap:10px 22px}
+footer nav a{text-decoration:none}
+footer nav a:hover{text-decoration:underline}
+footer p{margin:4px 0}
 </style>
 </head>
 <body>
-<main><h1>Em manutenção</h1><p>Em breve.</p></main>
+
+<header class="topo">
+  <div class="in">
+    <a class="marca" href="/"><img src="/icon-192.png" alt="" width="38" height="38">PELOTA <b>FC</b></a>
+    <nav aria-label="Seções">
+      <a href="#faz">O que faz</a>
+      <a href="#telas">Telas</a>
+      <a href="#comeca">Como começa</a>
+    </nav>
+    <a class="bt bt-amarelo" href="/app/">Entrar</a>
+  </div>
+</header>
+
+<main>
+<div class="abre listras">
+  <div>
+    <p class="selo">App para peladas e futebol amador</p>
+    <h1>A pelada organizada, <span>do convite ao craque.</span></h1>
+    <p class="lead">Lista de presença, times equilibrados, gols, notas da galera e caixa com Pix. Tudo num app só, sem planilha e sem caderninho.</p>
+    <div class="acoes">
+      <a class="bt bt-amarelo" href="/app/">Abrir o app</a>
+      <a class="bt bt-linha" href="#faz">Ver o que faz</a>
+    </div>
+    <p class="nota">Grátis para baixar. Funciona no celular e no computador.</p>
+  </div>
+  <div class="fone-w">
+    <div class="fone"><div class="tela"><div class="trilho" id="trilho" tabindex="0" aria-label="Telas do app">
+      <img src="img/telas/casa.webp" alt="Tela inicial com a carta do atleta e a nota geral" data-leg="Sua carta de atleta">
+      <img src="img/telas/jogo.webp" alt="Pelada marcada com local, vagas e diária" data-leg="A pelada da semana">
+      <img src="img/telas/presenca.webp" alt="Lista de presença com quem vai e quem não vai" data-leg="Quem vai? Um toque">
+      <img src="img/telas/times.webp" alt="Sorteio de times equilibrados" data-leg="Times equilibrados" loading="lazy">
+      <img src="img/telas/ranking.webp" alt="Ranking com notas, gols e assistências" data-leg="Ranking da galera" loading="lazy">
+      <img src="img/telas/caixa.webp" alt="Caixa do grupo com entradas, saídas e saldo" data-leg="Caixa com Pix" loading="lazy">
+    </div></div></div>
+    <p class="legenda" id="legenda" aria-live="polite">Sua carta de atleta</p>
+    <div class="pontos" id="pontos"></div>
+  </div>
+</div>
+
+<section id="faz">
+  <h2 class="titulo">Tudo o que a pelada <em>precisa</em></h2>
+  <p class="sub">Do convite no WhatsApp ao craque do jogo, o Pelota FC cuida da parte chata para a galera só se preocupar em jogar.</p>
+  <div class="grade">
+    <article class="card">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg></div>
+      <h3>Presença com um toque</h3>
+      <p>Cada um confirma pelo app, pelo link do WhatsApp ou direto na notificação. Vaga cheia vai para a espera, e quem desiste abre a vaga sozinho.</p>
+    </article>
+    <article class="card">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></div>
+      <h3>Times equilibrados</h3>
+      <p>O sorteio usa a nota e a posição de cada jogador. Dá para manter amigos juntos, separar quem não pode cair no mesmo time ou montar na mão.</p>
+    </article>
+    <article class="card">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg></div>
+      <h3>Jogo e pós-jogo</h3>
+      <p>Lance os gols e as assistências, a galera dá as notas e o app mostra o craque da pelada, com artes prontas para postar no Instagram.</p>
+    </article>
+    <article class="card">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 15h6M12 6.5v5M9.5 9h5"/></svg></div>
+      <h3>Carta do atleta</h3>
+      <p>Cada jogador tem a sua carta, com nota geral, valências e números da temporada. A nota cruza todas as suas peladas e só você vê.</p>
+    </article>
+    <article class="card">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg></div>
+      <h3>Caixa com Pix</h3>
+      <p>Mensalidade, diária e cobranças extras (como a camisa do time) pagas por Pix, com baixa automática. Entradas, saídas e prestação de contas em PDF.</p>
+    </article>
+    <article class="card">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+      <h3>Avisos no celular</h3>
+      <p>Convocação, lembrete de quem não respondeu, times sorteados, cobrança e aniversariante do dia. O app avisa sozinho, e as mensagens do WhatsApp já vêm prontas.</p>
+    </article>
+  </div>
+</section>
+
+<section class="quem">
+  <h2 class="titulo">Para quem organiza <em>e</em> para quem joga</h2>
+  <p class="sub">O organizador ganha tempo. O jogador sabe na hora se vai ter jogo, em que time caiu e quanto deve.</p>
+  <div class="duas">
+    <div class="lado">
+      <h3>Organizador <span class="et">Admin</span></h3>
+      <ul>
+        <li>Forma o grupo em poucos passos e convida a galera com um link ou QR Code.</li>
+        <li>Marca a pelada, vê quem vai e quem está na espera.</li>
+        <li>Sorteia os times e repassa no WhatsApp com um toque.</li>
+        <li>Acompanha quem pagou e cobra só quem deve.</li>
+        <li>Divide a administração com outras pessoas do grupo.</li>
+      </ul>
+    </div>
+    <div class="lado">
+      <h3>Jogador <span class="et">Galera</span></h3>
+      <ul>
+        <li>Confirma presença direto na notificação.</li>
+        <li>Vê o time em que caiu antes de sair de casa.</li>
+        <li>Dá as notas da pelada e descobre quem foi o craque.</li>
+        <li>Acompanha a sua carta, os seus gols e o ranking.</li>
+        <li>Paga a mensalidade ou a diária no Pix, sem pedir chave a ninguém.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="telas">
+  <h2 class="titulo">Por <em>dentro</em> do app</h2>
+  <p class="sub">Telas da demonstração, com dados de exemplo.</p>
+  <div class="telas">
+    <figure><img src="img/telas/presenca.webp" alt="Lista de presença"><figcaption>Lista de presença</figcaption></figure>
+    <figure><img src="img/telas/pos.webp" alt="Gols e notas da pelada"><figcaption>Gols e notas da pelada</figcaption></figure>
+    <figure><img src="img/telas/ranking.webp" alt="Ranking do grupo"><figcaption>Ranking do grupo</figcaption></figure>
+    <figure><img src="img/telas/avisos.webp" alt="Avisos automáticos e agenda"><figcaption>Avisos automáticos</figcaption></figure>
+  </div>
+</section>
+
+<section id="comeca" style="padding-top:20px">
+  <h2 class="titulo">Comece em <em>3 passos</em></h2>
+  <p class="sub">Em poucos minutos o grupo está no app.</p>
+  <div class="passos">
+    <div class="passo"><h3>Crie a sua conta</h3><p>Abra o app, crie a conta com e-mail e senha e monte o seu perfil de jogador.</p></div>
+    <div class="passo"><h3>Forme o grupo</h3><p>Nome, dia e horário da pelada, quantos times e os valores. O escudo pode ficar para depois.</p></div>
+    <div class="passo"><h3>Chame a galera</h3><p>Mande o convite no WhatsApp ou mostre o QR Code. Quem entra já cai no elenco.</p></div>
+  </div>
+</section>
+
+<section class="final listras">
+  <h2 class="titulo">Bora organizar <span>essa pelada?</span></h2>
+  <p>Grátis para baixar. Leva menos tempo do que montar a lista no grupo do WhatsApp.</p>
+  <a class="bt bt-amarelo" href="/app/">Abrir o app</a>
+  <div class="lojas">
+    <span class="loja"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.5v19l10.2-9.5z" opacity=".85"/><path d="M14.2 12L17.6 8.8 6 2.3z" opacity=".6"/><path d="M14.2 12l3.4 3.2L6 21.7z" opacity=".6"/><path d="M17.6 8.8L21 10.8c.9.5.9 1.9 0 2.4l-3.4 2z"/></svg>Em breve no Google Play</span>
+    <span class="loja"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.9zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>Em breve na App Store</span>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="in">
+    <div>
+      <a class="marca" href="/">PELOTA <b style="color:var(--amarelo)">FC</b></a>
+      <p>Pelota FC é mantido por KS SOLUCOES LTDA · CNPJ 62.395.549/0001-80 · Recife-PE</p>
+      <p>Contato: <a href="mailto:contato@grupokssolucoes.com.br">contato@grupokssolucoes.com.br</a></p>
+    </div>
+    <nav aria-label="Rodapé">
+      <a href="/app/">Entrar</a>
+      <a href="/privacidade.html">Política de privacidade</a>
+      <a href="/termos.html">Termos de uso</a>
+      <a href="/excluir-conta.html">Excluir a conta</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+/* telas do celular: passam sozinhas a cada 3,5 s; tocar nos pontinhos ou arrastar também troca */
+(function () {
+  var t = document.getElementById('trilho'), pts = document.getElementById('pontos'), leg = document.getElementById('legenda');
+  if (!t) return;
+  var imgs = [].slice.call(t.querySelectorAll('img')), atual = 0, parado = false, timer;
+  imgs.forEach(function (im, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Tela ' + (i + 1));
+    b.onclick = function () { ir(i); parar(); }; pts.appendChild(b);
+  });
+  function marcar(i) { atual = i; [].forEach.call(pts.children, function (b, k) { b.setAttribute('aria-current', k === i ? 'true' : 'false'); }); leg.textContent = imgs[i].dataset.leg || ''; }
+  function ir(i) { t.scrollTo({ left: t.clientWidth * i, behavior: 'smooth' }); marcar(i); }
+  function parar() { parado = true; clearInterval(timer); }
+  var esp; t.addEventListener('scroll', function () { clearTimeout(esp); esp = setTimeout(function () { var i = Math.round(t.scrollLeft / t.clientWidth); if (i !== atual) marcar(i); }, 80); });
+  t.addEventListener('pointerdown', parar); t.addEventListener('touchstart', parar, { passive: true });
+  marcar(0);
+  if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches))
+    timer = setInterval(function () { if (!parado && !document.hidden) ir((atual + 1) % imgs.length); }, 3500);
+})();
+</script>
 </body>
 </html>
