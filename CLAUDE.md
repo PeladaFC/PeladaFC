@@ -112,6 +112,7 @@ No ar em https://pelotafc.com.br/app.
 - 06/12/2026, 14h45 (Publique): versão 20261206b no ar (site completo, Política/Termos da empresa, excluir-conta, site sem botão de entrar, "App só pelas lojas" pronto e desligado). Precisa do Cloud Shell `instalar.sh` (regra do appConfig/loja).
 
 - **Login só com e-mail e senha** (decisão dele, 06/12/2026, igual ao Turma em Dia): saiu o "Continuar com o Google" das telas de abertura, entrar e criar conta (sem login de terceiros, a Apple não exige "Entrar com a Apple"). Quem criou a conta pelo Google entra pelo "Esqueci minha senha" (a mensagem de senha errada avisa). Na Segurança dos dados do Play Console: só "Nome de usuário e senha".
+- **Marcar pago com 2 toques no Caixa** (06/12/2026, pedido dele: um toque marcava, quem pagou saía da lista e o próximo subia para baixo do dedo; ele marcou os 9 sem querer): o 1º toque no DEVE vira "Pagou?" (amarelo, 4 s), o 2º marca (`confirmaPag`, vale em mensalidades, diárias e cobranças extras). Na mensalidade, quem acabou de pagar fica no mesmo lugar com PAGO até trocar de aba ou de mês (`UI.recemPag`).
 
 ## Pendente
 
