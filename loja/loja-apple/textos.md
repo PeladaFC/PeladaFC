@@ -7,7 +7,7 @@ Pelota FC
 Presença, times e caixa no Pix
 
 ## Texto promocional (até 170 letras; muda sem nova versão)
-Marque a pelada, sorteie times equilibrados e cobre a mensalidade no Pix. Ranking, notas da galera e artes para o Instagram.
+Chega de caderninho e de time desequilibrado! Sorteio pela nota de cada um, carta de atleta, ranking de craques e a mensalidade no Pix com baixa automática.
 
 ## Descrição (até 4.000 letras; mesma do Google Play)
 O Pelota FC organiza a sua pelada do convite ao craque: lista de presença, sorteio de times equilibrados, gols, notas da galera, ranking e o caixa do grupo com Pix, tudo num app só, sem planilha e sem caderninho.
