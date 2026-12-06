@@ -51,7 +51,7 @@ https://pelotafc.com.br
 ## Direitos autorais
 2026 KS SOLUCOES LTDA
 
-## Telas do iPhone 6,7" / 6,9" (1290×2796, demonstração do app `?mock=1`, viewport 430×932 a 3x)
+## Telas do iPhone 6,3" "com Dynamic Island (tela média)" (1206×2622, demonstração do app `?mock=1`, viewport 402×874 a 3x; a Apple não aceita mais 1290×2796 nesse campo)
 telas/1_casa.png … telas/8_avisos.png (mesma ordem das telas do Google)
 
 ## Notas para a avaliação da Apple
