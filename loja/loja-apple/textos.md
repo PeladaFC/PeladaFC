@@ -39,8 +39,8 @@ Feito para pelada de futebol society, campo, futsal e areia, com grupo fixo toda
 
 Privacidade: seus dados são usados só para organizar as peladas dos seus grupos. Não vendemos dados e não exibimos publicidade.
 
-## Palavras-chave (até 100 letras, separadas por vírgula, sem espaço; 95 letras)
-pelada,futebol,society,futsal,racha,sorteio,times,lista,presença,ranking,artilharia,mensalidade
+## Palavras-chave (até 100 letras, separadas por vírgula, sem espaço; 98 letras; nomes regionais: racha/rachão (CE, SP), baba (BA), várzea (SP); "times", "presença", "caixa" e "Pix" já estão no subtítulo; nunca nome de concorrente)
+pelada,futebol,racha,rachão,baba,várzea,society,futsal,fut,sorteio,peladeiro,boleiro,craque,quadra
 
 ## URL de suporte
 https://pelotafc.com.br
