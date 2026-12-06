@@ -11,6 +11,7 @@ const firebaseConfig = {
 };
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const MOCK = new URLSearchParams(location.search).has('mock');
+const BUSCA_INICIAL = location.search; // o endereço como chegou (o app limpa ?c=, ?mp=… logo depois); usado na tela "Baixe o app"
 
 /* ================= Backend ================= */
 let B;
@@ -247,6 +248,7 @@ function topo(voltar, dir) {
   return `<div class="ob-top">${voltar ? `<button class="btn sm" data-sh="ir" data-v="${voltar}">‹ Voltar</button>` : '<span></span>'}${dir || '<span></span>'}</div>`;
 }
 function render() {
+  if (window.SO_LOJA) return; // app só pelas lojas: a tela "Baixe o app" não é trocada
   const el = $('shell'); let h = '';
   if (TELA === 'boas' && !INTRO_VISTA) TELA = 'intro';
   const t = TELA;
@@ -1759,6 +1761,14 @@ function cobrancaDonoHTML() { const c = window.COBRANCA || {};
     <span class="sub">${c.ligada ? `Ligada em ${new Date(c.inicio).toLocaleDateString('pt-BR')}. Grupos formados antes disso são grátis para sempre; os novos assinam por R$ 19,90/mês, com 30 dias grátis da loja.` : 'Hoje tudo é grátis. Ao ligar, os grupos que já existem ficam grátis para sempre e os novos passam a assinar por R$ 19,90/mês, com 30 dias grátis da loja. Ligue só depois de criar a assinatura no Play Console e de o app do iPhone estar na loja.'}</span>
     <button class="btn${c.ligada ? '' : ' primary'}" data-sh="dono-cobranca">${c.ligada ? 'Desligar a cobrança' : 'Ligar a cobrança'}</button></div>`; }
 
+function lojaDonoHTML() { const L = window.LOJA_CFG || {};
+  return `<div class="panel" style="padding:14px;display:grid;gap:8px"><div class="row between"><b style="font-size:18px">App só pelas lojas</b><b class="${L.soApp ? '' : 'sub'}">${L.soApp ? 'Ligado' : 'Desligado'}</b></div>
+    <span class="sub">${L.soApp ? 'O app não abre no navegador (celular ou computador): aparece só o botão para abrir ou baixar na loja. O app das lojas funciona normal.' : 'Hoje o app também abre pelo navegador. Ao ligar, quem abrir pelo navegador (celular ou computador) vê só o botão para abrir ou baixar o app na loja. Ligue quando o Pelota estiver na Google Play e na App Store.'}</span>
+    <label class="field" style="margin:0"><span>Link do Pelota FC na App Store</span><input id="loja-apple" type="url" inputmode="url" placeholder="https://apps.apple.com/br/app/..." value="${escH(L.apple || '')}"></label>
+    ${L.apple ? '' : '<span class="sub">Sem esse link, quem usa iPhone vê "Em breve na App Store".</span>'}
+    <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn" style="flex:1" data-sh="dono-loja-link">Salvar o link</button>
+    <button class="btn${L.soApp ? '' : ' primary'}" style="flex:1" data-sh="dono-loja">${L.soApp ? 'Desligar' : 'Ligar'}</button></div></div>`; }
+
 function telaDono() { const P = UIp.painel || {}, D = P.dados;
   if (P.carregando && !D) return '<h2>Painel do dono</h2><p class="lead">Contando usuários, grupos e jogadores…</p>';
   if (P.erro && !D) return `<h2>Painel do dono</h2><div class="banner">${escH(P.erro)}</div><button class="btn block" data-sh="dono-atualizar">Tentar de novo</button>`;
@@ -1786,6 +1796,7 @@ function telaDono() { const P = UIp.painel || {}, D = P.dados;
   <p class="sub" style="margin:2px 0 0">${n(C.comCidade)} de ${n(C.total)} contas já têm cidade no cadastro. As outras entram pela cidade da pelada.</p>
   <p class="sub" style="margin:2px 0 0">"Pagantes" conta quem gerou comissão no Pix. Quando a assinatura Pro existir, ela entra aqui também.</p>
   ${cobrancaDonoHTML()}
+  ${lojaDonoHTML()}
   <div class="panel" style="padding:14px;display:grid;gap:12px"><b style="font-size:18px">Uso por região</b>
     <div class="pick">${Object.entries(MET).map(([k, v]) => `<button type="button" data-sh="dono-met" data-v="${k}" aria-pressed="${met === k}">${v}</button>`).join('')}</div>
     ${barras(D.regioes, REG_ORDEM)}
@@ -2223,6 +2234,16 @@ document.addEventListener('click', async e => {
     if (!doisToques(b, 'Toque de novo para confirmar')) return;
     try { await B.batch([{ op: 'merge', path: 'grupos/' + g.gid, data: { cortesia: !g.cortesia } }]); g.cortesia = !g.cortesia; if (GRUPOS[g.gid]) GRUPOS[g.gid].cortesia = g.cortesia; render(); aviso(g.cortesia ? `${g.nome}: grátis para sempre.` : `${g.nome}: volta a seguir a cobrança normal.`); } catch (e) { aviso(msgErro(e)); }
     return; }
+  if (a === 'dono-loja' || a === 'dono-loja-link') { const L = window.LOJA_CFG || {};
+    let novo;
+    if (a === 'dono-loja-link') { const v = ($('loja-apple') || {}).value || '', u = v.trim();
+      if (u && !/^https:\/\/apps\.apple\.com\//.test(u)) { aviso('O link precisa começar com https://apps.apple.com/'); return; }
+      novo = { ...L, apple: u }; }
+    else { if (!doisToques(b, L.soApp ? 'Toque de novo para desligar' : 'Toque de novo para ligar')) return;
+      novo = { ...L, soApp: !L.soApp, mudouEm: Date.now() }; }
+    try { if (!MOCK) await B.set('appConfig/loja', novo); window.LOJA_CFG = novo; render();
+      aviso(a === 'dono-loja-link' ? 'Link salvo.' : novo.soApp ? 'Ligado: o app só abre pelas lojas.' : 'Desligado: o app volta a abrir pelo navegador.'); } catch (e) { aviso(msgErro(e)); }
+    return; }
   if (a === 'dono-cobranca') { const c = window.COBRANCA || {};
     if (!doisToques(b, c.ligada ? 'Toque de novo para desligar' : 'Toque de novo para ligar')) return;
     const novo = c.ligada ? { ligada: false, inicio: c.inicio || null, desligadaEm: Date.now() } : { ligada: true, inicio: Date.now() };
@@ -2320,11 +2341,38 @@ document.addEventListener('submit', async e => {
   if (f.id === 'f-codigo') buscarCodigo(val('cod'));
 });
 
+/* ================= Só pelo app das lojas =================
+   appConfig/loja { soApp, apple, play }: com soApp ligado (Painel do dono, 2 toques), o app NÃO abre no navegador
+   (celular ou computador): aparece só "Baixe o Pelota FC" com o botão da loja. O app das lojas (NATIVO) abre normal.
+   Todos leem este documento, mesmo sem login (firestore.rules). Prévia: ?mock=1&soapp=1 */
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=br.com.pelotafc.app';
+window.LOJA_CFG = {};
+function telaSoLoja(L) {
+  const q = new URLSearchParams(BUSCA_INICIAL), ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+  const play = L.play || PLAY_URL, apple = L.apple || '';
+  const bt = (url, txt, cls) => url ? `<a class="btn block${cls ? ' ' + cls : ''}" href="${escH(url)}" rel="noopener">${txt}</a>` : `<span class="btn block" aria-disabled="true" style="opacity:.6">${txt.replace(/^(Abrir ou baixar|Baixar)/, 'Em breve')}</span>`;
+  const cod = (q.get('c') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+  const extra = q.get('mp') === 'ok' ? '<div class="banner"><span>✅ Mercado Pago conectado. Volte para o app Pelota FC no celular para conferir.</span></div>'
+    : cod ? `<div class="banner"><span>Você recebeu um convite. Depois de instalar, toque em <b>Entrar com código</b> e use o código <b style="font-size:20px;letter-spacing:.06em">${escH(cod.toUpperCase())}</b>.</span></div>` : '';
+  const botoes = android ? bt(play, 'Abrir ou baixar na Google Play', 'primary')
+    : ios ? bt(apple, 'Abrir ou baixar na App Store', 'primary')
+    : bt(play, 'Baixar na Google Play (Android)', 'primary') + bt(apple, 'Baixar na App Store (iPhone)');
+  window.SO_LOJA = true; mostrarCasca(true); $('shell').dataset.tela = 'soloja';
+  $('shell').innerHTML = `<div class="ob-in" style="display:grid;gap:14px;align-content:start;min-height:0;height:auto"><div class="ob-hero"><div class="ob-logo">Pelota<br><span>FC</span></div>
+    <p>${android || ios ? 'O Pelota FC agora é um app de celular. Toque no botão para abrir o app ou baixar na loja. É grátis.' : 'O Pelota FC é um app de celular e não abre pelo computador. Baixe no seu celular: é grátis.'}</p></div>
+    ${extra}<div style="display:grid;gap:10px;align-content:start">${botoes}</div>
+    <p class="sub" style="text-align:center;margin:0"><a style="color:inherit" href="/">Conhecer o Pelota FC</a> · <a style="color:inherit" href="/privacidade.html">Privacidade</a> · <a style="color:inherit" href="/termos.html">Termos</a></p></div>`;
+}
+
 /* ================= Início ================= */
 (async () => {
   mostrarCasca(true); render();
   try { B = MOCK ? backendMock() : await backendReal(); }
   catch (e) { console.error(e); $('shell').innerHTML = `<div class="ob-in"><div class="ob-hero"><div class="ob-logo">Pelota<br><span>FC</span></div><p>Não foi possível conectar. Verifique a internet e abra o app de novo.</p></div></div>`; return; }
+  if (MOCK) { if (new URLSearchParams(BUSCA_INICIAL).has('soapp')) { window.LOJA_CFG = { soApp: true }; telaSoLoja(window.LOJA_CFG); return; } }
+  else { try { window.LOJA_CFG = (await B.get('appConfig/loja')) || {}; } catch (e) { window.LOJA_CFG = {}; }
+    if (window.LOJA_CFG.soApp && !NATIVO()) { telaSoLoja(window.LOJA_CFG); return; } }
   B.onAuth(async u => {
     const antes = EU && EU.uid;
     EU = u;

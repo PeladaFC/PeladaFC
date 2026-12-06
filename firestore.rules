@@ -74,9 +74,10 @@ service cloud.firestore {
       allow read: if logado() && eu() == uid;
       allow write: if false;
     }
-    // Cobrança dos grupos (ligada/desligada e quando começou): todos leem, só o dono do app muda
+    // Cobrança dos grupos (ligada/desligada e quando começou) e "app só pelas lojas" (loja): todos leem, só o dono do app muda.
+    // O documento loja é lido antes do login (o app decide se abre no navegador).
     match /appConfig/{doc} {
-      allow read: if logado();
+      allow read: if logado() || doc == 'loja';
       allow write: if donoDoApp();
     }
 
