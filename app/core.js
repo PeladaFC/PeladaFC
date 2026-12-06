@@ -3270,14 +3270,14 @@ document.addEventListener('input',e=>{
   if(t.dataset.np)guardarNp(t);
   if(t.id==='msg-text'||t.id==='msg-titulo'){const a=document.getElementById('wa-link'),ti=((document.getElementById('msg-titulo')||{}).value||'').trim(),tx=(document.getElementById('msg-text')||{}).value||'';if(a)a.href=a.href.split('?')[0]+'?text='+encodeURIComponent(ti?'*'+ti+'*\n\n'+tx:tx)}
 });
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.getElementById('sheet').innerHTML)closeSheet();else if(!document.getElementById('ob').hidden)obFechar()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const sh=document.getElementById('sheet'),ob=document.getElementById('ob');if(sh&&sh.innerHTML)closeSheet();else if(ob&&!ob.hidden)obFechar()});
 setInterval(()=>{if(!document.getElementById('sheet').innerHTML&&document.activeElement?.tagName!=='INPUT')render()},60000);
 
 
 /* ---------- primeiro acesso (simulação, nada é salvo) ---------- */
 let OB={step:'boas',pos:'MEI',tipo:'organizar'};
 function obAbrir(){OB={step:'boas',pos:'MEI',tipo:'organizar'};document.getElementById('ob').hidden=false;obRender()}
-function obFechar(){document.getElementById('ob').hidden=true}
+function obFechar(){const ob=document.getElementById('ob');if(ob)ob.hidden=true}
 function obRender(){
   const el=document.getElementById('ob'),st=OB.step;
   const top=(back)=>`<div class="ob-top">${back?`<button class="btn sm" data-act="ob" data-v="${back}">‹ Voltar</button>`:'<span></span>'}<span class="ob-sim">Simulação</span><button class="btn sm" data-act="ob-sair">Sair</button></div>`;
