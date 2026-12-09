@@ -121,6 +121,7 @@ No ar em https://pelotafc.com.br/app.
 - 07/12/2026 (Publique): versão 20261207a no ar (app do iPhone da loja: tirado o espaço dobrado no topo da tela inicial, da abertura e do modo suporte; `.ob` já desconta a faixa da hora, então `#shell .ob-in` e `.intro` não somam de novo). Só visual: sem Cloud Shell.
 - **ONDE ESTAMOS (06/12/2026, 21h) e o que falta, em ordem:**
   1. **Esperar as duas lojas.** Google: Produção 1.0.7 em revisão desde 06/12 17h05. Apple: 1.0 (montagem 2) em revisão desde 06/12 20h39 (até 48 h; lançamento automático). Se alguma pedir ajuste, ele manda o e-mail.
+  **09/12, 15h45:** a página pública https://play.google.com/store/apps/details?id=br.com.pelotafc.app já abre (Pelota FC, KS Soluções, atualizado em 06/12): o Google aprovou e publicou (falta ele confirmar no Play Console e fazer o item 2). Apple: https://apps.apple.com/br/app/id6843783345 ainda não abria (em revisão).
   2. **Google aprovou:** pôr o SHA-256 em `/.well-known/assetlinks.json` (Play Console → Integridade do app → Assinatura do app).
   3. **As duas no ar:** salvar o link https://apps.apple.com/app/id6843783345 no "App só pelas lojas" (Painel do dono) e ligar (hoje DESLIGADO).
   4. **Cloud Shell `instalar.sh`** (functions/assinatura.js da regra dos 3 meses): sem pressa, só antes de ligar a cobrança.
