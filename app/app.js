@@ -1759,7 +1759,7 @@ function lojaDonoHTML() { const L = window.LOJA_CFG || {};
   return `<div class="panel" style="padding:14px;display:grid;gap:8px"><div class="row between"><b style="font-size:18px">App só pelas lojas</b><b class="${L.soApp ? '' : 'sub'}">${L.soApp ? 'Ligado' : 'Desligado'}</b></div>
     <span class="sub">${L.soApp ? 'O app não abre no navegador (celular ou computador): aparece só o botão para abrir ou baixar na loja. O app das lojas funciona normal.' : 'Hoje o app também abre pelo navegador. Ao ligar, quem abrir pelo navegador (celular ou computador) vê só o botão para abrir ou baixar o app na loja. Ligue quando o Pelota estiver na Google Play e na App Store.'}</span>
     <label class="field" style="margin:0"><span>Link do Pelota FC na App Store</span><input id="loja-apple" type="url" inputmode="url" placeholder="https://apps.apple.com/br/app/..." value="${escH(L.apple || '')}"></label>
-    ${L.apple ? '' : '<span class="sub">Sem esse link, quem usa iPhone vê "Em breve na App Store".</span>'}
+    ${L.apple ? '' : '<span class="sub">Vazio = usa o link oficial do Pelota FC na App Store.</span>'}
     <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn" style="flex:1" data-sh="dono-loja-link">Salvar o link</button>
     <button class="btn${L.soApp ? '' : ' primary'}" style="flex:1" data-sh="dono-loja">${L.soApp ? 'Desligar' : 'Ligar'}</button></div></div>`; }
 
@@ -2340,11 +2340,12 @@ document.addEventListener('submit', async e => {
    (celular ou computador): aparece só "Baixe o Pelota FC" com o botão da loja. O app das lojas (NATIVO) abre normal.
    Todos leem este documento, mesmo sem login (firestore.rules). Prévia: ?mock=1&soapp=1 */
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=br.com.pelotafc.app';
+const APPLE_URL = 'https://apps.apple.com/br/app/pelota-fc/id6843783345';
 window.LOJA_CFG = {};
 function telaSoLoja(L) {
   const q = new URLSearchParams(BUSCA_INICIAL), ua = navigator.userAgent || '';
   const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
-  const play = L.play || PLAY_URL, apple = L.apple || '';
+  const play = L.play || PLAY_URL, apple = L.apple || APPLE_URL;
   const bt = (url, txt, cls) => url ? `<a class="btn block${cls ? ' ' + cls : ''}" href="${escH(url)}" rel="noopener">${txt}</a>` : `<span class="btn block" aria-disabled="true" style="opacity:.6">${txt.replace(/^(Abrir ou baixar|Baixar)/, 'Em breve')}</span>`;
   const cod = (q.get('c') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
   const extra = q.get('mp') === 'ok' ? '<div class="banner"><span>✅ Mercado Pago conectado. Volte para o app Pelota FC no celular para conferir.</span></div>'
