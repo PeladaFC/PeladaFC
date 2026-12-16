@@ -16,7 +16,7 @@ h1{font-weight:900;font-style:italic;font-stretch:75%;line-height:.98;letter-spa
 .b{position:absolute;background:#fff;border-radius:38px;padding:36px 44px;font-size:52px;font-weight:600;line-height:1.2;box-shadow:0 10px 30px #5a44101f}.b small{display:block;font-size:31px;font-weight:700;color:#B4411D;margin-bottom:10px}
 .v{border-radius:38px 38px 38px 8px}.k{border-radius:30px;border:3px solid #0F4D27;overflow:hidden;background:#fff;box-shadow:0 18px 44px #0f3d2030}.k img{width:100%;display:block}'''
 M=f'<div class=m><img src="{logo}">PELOTA FC</div>'
-S=[('am',f'''<h1 class=p style="top:325px;font-size:179px;white-space:nowrap">3 desculpas</h1><h1 class=p style="top:525px;font-size:122px;color:#fff;background:#0F4D27;left:92px;right:auto;padding:22px 34px 18px;line-height:1">de quem não<br>pagou a pelada</h1><div class="p s" style="top:850px;font-weight:700">A número 2 tem em todo grupo.</div>{M}'''),
+S=[('am',f'''<h1 class=p style="top:335px;font-size:168px;white-space:nowrap">3 desculpas</h1><h1 class=p style="top:525px;font-size:122px;color:#fff;background:#0F4D27;left:92px;right:auto;padding:22px 34px 18px;line-height:1">de quem não<br>pagou a pelada</h1><div class="p s" style="top:850px;font-weight:700">A número 2 tem em todo grupo.</div>{M}'''),
 ('cl',f'''<h1 class=p style="top:104px;font-size:104px">Você já ouviu<br>alguma dessas?</h1>
 <div class="b v" style="left:92px;top:365px;width:740px"><small>1. O esquecido</small>Oxe, achei que já tinha pago!</div>
 <div class="b v" style="left:248px;top:640px;width:740px"><small>2. O eterno</small>Chegando em casa eu mando o Pix.</div>
