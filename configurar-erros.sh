@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pelota FC · liga o "corretor de erros" (pedido do Felipe, 02/12/2026). Roda UMA VEZ no Cloud Shell, com a conta dona do projeto.
+# Pelota FC · liga o "corretor de erros" (pedido do dono, 02/12/2026). Roda UMA VEZ no Cloud Shell, com a conta dona do projeto.
 #   curl -sL https://raw.githubusercontent.com/PeladaFC/PeladaFC/main/configurar-erros.sh | bash
 # O que faz (sem custo):
 #   1) cria a conta "github-erros", que NÃO tem acesso ao banco: só pode chamar a função errosExport,

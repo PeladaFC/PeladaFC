@@ -1280,7 +1280,7 @@ function vtExemplosMock() {
 }
 
 /* lista de grupos do painel, com várias formas de procurar (a mesma peça serve para a Vitrine → Escolher grupos) */
-// filtros (o Felipe tirou Pix, Dia da pelada e Tipo): "Todos/Todas" = sem filtro
+// filtros (o dono tirou Pix, Dia da pelada e Tipo): "Todos/Todas" = sem filtro
 const GF0 = { q: '', sit: 'todos', reg: '', uf: '', cidade: '', pag: '', ord: 'recente' };
 const gfNovo = () => ({ ...GF0 });
 const REGIOES_UF = { Norte: ['AC', 'AP', 'AM', 'PA', 'RO', 'RR', 'TO'], Nordeste: ['AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE'], 'Centro-Oeste': ['DF', 'GO', 'MT', 'MS'], Sudeste: ['ES', 'MG', 'RJ', 'SP'], Sul: ['PR', 'RS', 'SC'] };
@@ -1695,7 +1695,7 @@ async function carregarReps() { const R = UIp.reps = UIp.reps || {}; R.carregand
   R.carregando = false; if (TELA === 'donoreps') render(); }
 const REG_ORDEM = ['Nordeste', 'Sudeste', 'Sul', 'Centro-Oeste', 'Norte', 'Sem cidade informada'];
 /* ================= Assinatura do grupo (R$ 19,90/mês por grupo, cobrada pela loja) =================
-   Regra e textos combinados com o Felipe em 02/12/2026; o servidor está em functions/assinatura.js.
+   Regra e textos combinados com o dono em 02/12/2026; o servidor está em functions/assinatura.js.
    - appConfig/cobranca { ligada, inicio }: só o dono do app liga (Painel do dono). Desligada = tudo grátis.
    - Grupos formados antes de ligar: 3 meses grátis contados do dia de ligar (decisão de 06/12/2026), depois assinam sem os 30 dias grátis. Grupos novos: assinatura com 30 dias grátis da loja
      (a loja não repete o grátis para a mesma conta Google/Apple). Sem assinatura: modo limitado (core.js: tarjaPlano).
@@ -1813,7 +1813,7 @@ function painelMock() { const r = (nome, grupos, ativos, jogadores, contas, paga
       ['Society dos Amigos', 'João Pessoa', 'PB', 'SOC9KP', 2, 1, 20, 15, 1, 8.1], ['Pelada da Firma', 'São Paulo', 'SP', 'FIRM3X', 5, 0, 12, 4, 0, 0], ['Baba de Domingo', 'Natal', 'RN', 'BABA21', 0, 1, 21, 17, 0, 0],
       ['Torneio de Natal', 'Recife', 'PE', 'NATAL1', null, 0, 30, 12, 1, 0]].map(([nome, cidade, uf, codigo, dia, ativo, jogadores, contas, pix, comissaoMes], i) => ({ gid: 'g' + i, nome, cidade, uf, codigo, dia: dia == null ? null : dia, evento: dia == null,
       ativo: !!ativo, jogadores, contas, pix: !!pix, pixMes: comissaoMes ? Math.round(comissaoMes / .2) : 0, comissaoMes, ultima: ativo ? '2026-10-2' + (i % 7) : '2026-08-1' + i, criadoEm: Date.now() - i * 9 * 864e5, regiao: '' })),
-    pessoas: [['Jânio Santos', 'Recife', 'PE', 2, 1, ['Pelada do Sábado']], ['Felipe Costa', 'Recife', 'PE', 40, 0, ['Pelada do Sábado', 'Torneio de Natal']], ['Marcos Lima', '', '', 12, 3, ['Fut do Pina']], ['', '', '', 5, 20, []], ['Ana Paula', 'Olinda', 'PE', 60, 45, ['Racha da Quinta']]]
+    pessoas: [['Jânio Santos', 'Recife', 'PE', 2, 1, ['Pelada do Sábado']], ['Rafael Costa', 'Recife', 'PE', 40, 0, ['Pelada do Sábado', 'Torneio de Natal']], ['Marcos Lima', '', '', 12, 3, ['Fut do Pina']], ['', '', '', 5, 20, []], ['Ana Paula', 'Olinda', 'PE', 60, 45, ['Racha da Quinta']]]
       .map(([nome, cidade, uf, dc, du, grupos]) => ({ nome, email: nome ? '' : 'conta.sem.nome@exemplo.com', cidade, uf, criado: Date.now() - dc * 864e5, uso: Date.now() - du * 864e5, grupos })),
     elenco: [['Bruno', 'Pelada do Sábado', 1, 1], ['Carlão', 'Pelada do Sábado', 0, 1], ['Jânio', 'Pelada do Sábado', 1, 1], ['Léo', 'Fut do Pina', 0, 0], ['Zé Galinha', 'Racha da Quinta', 1, 1]].map(([nome, grupo, conta, ativo]) => ({ nome, grupo, conta: !!conta, ativo: !!ativo })),
     cidades: [r('Recife · PE', 9, 8, 203, 146, 4), r('Olinda · PE', 3, 2, 62, 41, 1), r('Jaboatão dos Guararapes · PE', 2, 2, 45, 34, 0), r('João Pessoa · PB', 2, 2, 41, 30, 1), r('São Paulo · SP', 2, 1, 40, 29, 1), r('Natal · RN', 1, 1, 21, 17, 0), r('Rio de Janeiro · RJ', 1, 1, 21, 15, 0), r('Porto Alegre · RS', 1, 1, 18, 12, 0)] }; }

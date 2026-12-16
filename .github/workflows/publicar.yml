@@ -1,0 +1,126 @@
+# Pelota FC · publica no Firebase sozinho quando a branch main muda (quando o dono diz "Publique").
+# - Site e app (Firebase Hosting): sempre.
+# - Servidor: só quando functions/ muda (todas as partes, em grupos de 6); regras: só quando mudaram.
+# - Dá para rodar à mão em GitHub → Actions → "Publicar no Firebase" → Run workflow (publica tudo).
+# Entra no Google sem senha guardada: a federação de identidade só aceita este repositório (configurar-publicacao.sh).
+name: Publicar no Firebase
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tudo:
+        description: "Publicar também o servidor (todas as partes, ou só as do campo abaixo) e as regras, mesmo sem mudança"
+        type: boolean
+        default: true
+      so:
+        description: "Publicar só estas partes do servidor (nomes separados por espaço; vazio = todas)"
+        type: string
+        default: ""
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJ: pelada-fc-990d6
+  FB: npx --yes firebase-tools@latest
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: O que mudou
+        id: mudou
+        run: |
+          ANTES="${{ github.event.before }}"
+          SO="${{ inputs.so }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.tudo }}" = "true" ]; then REGRAS=sim; FUNCS="${SO:-TODAS}"; else REGRAS=nao; FUNCS="$SO"; fi
+          elif [ -z "$ANTES" ] || [ "$ANTES" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$ANTES" 2>/dev/null; then
+            REGRAS=sim; FUNCS=TODAS
+          else
+            ARQS=$(git diff --name-only "$ANTES" "${{ github.sha }}")
+            if echo "$ARQS" | grep -qE '^firestore\.rules$'; then REGRAS=sim; else REGRAS=nao; fi
+            if echo "$ARQS" | grep -qE '^functions/' && echo "$ARQS" | grep -E '^functions/' | grep -qvE '^functions/teste'; then FUNCS=TODAS; else FUNCS=; fi
+          fi
+          if [ -n "$FUNCS" ] || [ "$REGRAS" = "sim" ]; then SERV=sim; else SERV=nao; fi
+          echo "servidor=$SERV" >> "$GITHUB_OUTPUT"
+          echo "regras=$REGRAS" >> "$GITHUB_OUTPUT"
+          echo "funcs=$FUNCS" >> "$GITHUB_OUTPUT"
+          echo "Regras: $REGRAS · partes do servidor: ${FUNCS:-nenhuma}"
+          echo "Partes do servidor a publicar: ${FUNCS:-nenhuma} · regras: $REGRAS" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Testes do servidor
+        run: node functions/teste.js
+
+      - name: Entrar no Google (sem senha guardada)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/249043067298/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-publicar@pelada-fc-990d6.iam.gserviceaccount.com
+
+      - name: Publicar o site e o app
+        run: $FB deploy --only hosting --project "$PROJ" --non-interactive
+
+      - name: Instalar o que o servidor usa
+        if: steps.mudou.outputs.servidor == 'sim'
+        run: cd functions && npm install --omit=dev --no-audit --no-fund --loglevel=error
+
+      - name: Publicar o servidor e as regras
+        if: steps.mudou.outputs.servidor == 'sim'
+        run: |
+          # só as partes que mudaram, em grupos pequenos (o Google recusa muitas de uma vez: "Quota exceeded ... CPU")
+          FALHAS=""
+          if [ "${{ steps.mudou.outputs.regras }}" = "sim" ]; then
+            $FB deploy --only firestore:rules --project "$PROJ" --force --non-interactive || { sleep 30; $FB deploy --only firestore:rules --project "$PROJ" --force --non-interactive || FALHAS="regras"; }
+          fi
+          PARTES="${{ steps.mudou.outputs.funcs }}"
+          [ "$PARTES" = "TODAS" ] && PARTES=$(node -e "console.log(Object.keys(require('./functions/index.js')).join(' '))")
+          set -- $PARTES
+          GRUPO=6
+          while [ $# -gt 0 ]; do
+            LOTE=""; N=0
+            while [ $# -gt 0 ] && [ $N -lt $GRUPO ]; do LOTE="$LOTE $1"; shift; N=$((N+1)); done
+            ONLY=$(for f in $LOTE; do printf 'functions:%s,' "$f"; done | sed 's/,$//')
+            echo "· grupo:$LOTE"
+            if ! $FB deploy --only "$ONLY" --project "$PROJ" --force --non-interactive; then
+              echo "O Google recusou parte do grupo. Uma por vez, com pausa..."
+              sleep 60
+              for f in $LOTE; do
+                $FB deploy --only "functions:$f" --project "$PROJ" --force --non-interactive || { sleep 60; $FB deploy --only "functions:$f" --project "$PROJ" --force --non-interactive || FALHAS="$FALHAS $f"; }
+              done
+            fi
+            [ $# -gt 0 ] && sleep 20
+          done
+          if [ -n "$FALHAS" ]; then echo "::error::Não foi possível publicar:$FALHAS"; exit 1; fi
+
+      - name: Conferir se o servidor está mesmo no ar
+        if: steps.mudou.outputs.servidor == 'sim'
+        run: |
+          $FB functions:list --project "$PROJ" --json > /tmp/fl.json || { echo "::error::Não consegui conferir o servidor"; exit 1; }
+          NOAR=$(node -e "const j=require('/tmp/fl.json');console.log((j.result||[]).map(f=>f.id||f.name||'').join(' '))")
+          FALTA=""
+          for f in $(node -e "console.log(Object.keys(require('./functions/index.js')).join(' '))"); do
+            echo " $NOAR " | grep -q " $f " || FALTA="$FALTA $f"
+          done
+          if [ -n "$FALTA" ]; then echo "::error::Estas partes do servidor NÃO estão no ar:$FALTA"; exit 1; fi
+          echo "Servidor conferido: todas as partes estão no ar." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Limpar cópias antigas do servidor (evita custo de armazenamento)
+        if: steps.mudou.outputs.servidor == 'sim'
+        run: $FB functions:artifacts:setpolicy --project "$PROJ" --location southamerica-east1 --days 1 --force || true

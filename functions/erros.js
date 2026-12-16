@@ -1,6 +1,6 @@
-/* Pelota FC · entrega dos erros do app para o "corretor de erros" (pedido do Felipe, 02/12/2026).
+/* Pelota FC · entrega dos erros do app para o "corretor de erros" (pedido do dono, 02/12/2026).
    Um repositório PRIVADO do GitHub (PeladaFC/pelota-erros) busca, uma vez por dia, os erros novos aqui; depois
-   uma tarefa programada do Claude lê esses erros, corrige na versão de teste e manda um resumo para o Felipe aprovar.
+   uma tarefa programada do Claude lê esses erros, corrige na versão de teste e manda um resumo para o dono aprovar.
    Quem pode chamar: só a conta "github-erros" do Google, entrando pelo GitHub daquele repositório
    (configurar-erros.sh). Essa conta não tem acesso nenhum ao banco: só a esta função, que entrega
    os erros SEM quem foi (sem uid, nome, e-mail ou telefone). */

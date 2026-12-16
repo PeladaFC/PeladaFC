@@ -391,7 +391,7 @@ function swDicaTexto(){return SW_DICA_ON&&document.querySelector?'<p class="sw-d
 function swTirar(el){const d=el.dataset;
   if(d.sw==='aviso'){const a=S.avisos[d.a];if(!a)return;const feitos=Object.fromEntries(Object.entries({...(a.feitos||{}),[d.key]:true}).sort().slice(-12));put('avisos/'+d.a,{...a,feitos})}
   else if(d.sw==='rep'){const p=S.pel[d.p];if(!p)return;patch('peladas/'+d.p,{rep:{...(p.rep||{}),[d.k]:true}})}}
-// depois de arrastar até o fim: a linha se fecha e o alerta é excluído na hora (sem Desfazer, a pedido do Felipe)
+// depois de arrastar até o fim: a linha se fecha e o alerta é excluído na hora (sem Desfazer, a pedido do dono)
 function swSaiu(c){const wr=c.closest('.sw-wrap');if(!wr){swTirar(c);return}
   wr.removeAttribute('data-lado');wr.style.transition='height .2s ease,margin .2s ease';wr.style.height=wr.offsetHeight+'px';void wr.offsetHeight;wr.style.height='0';wr.style.marginBottom='0';setTimeout(()=>swTirar(c),200)}
 (function(){let el=null,x0=0,y0=0,dx=0,modo=0;
@@ -828,7 +828,7 @@ function sheetNotif(){
   for(const i of items)h+=`<div class="item"><div class="grow"><div class="name">${i.t>visto?'<span class="dot-new"></span>':''}${esc(i.texto)}</div><div class="sub">${esc(NOTIF[i.tipo]?.n||'')} · ${quandoTxt(i.t)}</div></div>${i.act==='agenda'?`<button class="btn sm primary" data-act="agenda" data-l="${i.arg}">Responder</button>`:''}</div>`;
   if(!due.length&&!items.length)h+='<div class="empty">Nada novo por aqui.</div>';
   h+='</div></div>';
-  // o sino mostra só o que chegou; as escolhas dos avisos ficam na aba Avisos (pedido do Felipe)
+  // o sino mostra só o que chegou; as escolhas dos avisos ficam na aba Avisos (pedido do dono)
   openSheet('Notificações',h+'</div>');
   if(A&&feedItems().some(i=>i.t>visto))put('eventos/feed',{...f,items:f.items||[],visto:Date.now()});
 }
@@ -1362,7 +1362,7 @@ function faseGrupo(g,cob,agora){agora=agora||Date.now();g=g||{};const c=cob||{};
   const p=g.plano||{};
   if((p.ate||0)>agora&&p.st!=='revogada')return{fase:p.teste?'teste':'ativo',ate:p.ate,renova:p.renova!==false,antigo};
   return{fase:'limitado',ate:p.ate||null,st:p.st||null,antigo}}
-const GRATIS_ANTIGO=90*864e5; // grupos formados antes de ligar a cobrança: 3 meses grátis contados do dia de ligar (decisão do Felipe, 06/12/2026)
+const GRATIS_ANTIGO=90*864e5; // grupos formados antes de ligar a cobrança: 3 meses grátis contados do dia de ligar (decisão do dono, 06/12/2026)
 const grupoAntigo=(g,cob)=>{g=g||{};const c=cob||{};return!g.criadoEm||!c.inicio||g.criadoEm<c.inicio};
 function planoAgora(){return demo?{fase:'livre'}:faseGrupo(GRUPO,window.COBRANCA)}
 const PAUSA_ACTS=new Set(['np-abrir','nova-pel','sortear']);
@@ -3327,7 +3327,7 @@ function obRender(){
     <p class="sub" style="margin:0">Sua nota inicial é dada por quem te convidou. Se você já joga em outra pelada do app, pode compartilhar sua nota depois.</p>
     <button class="btn primary block" data-act="ob" data-v="${OB.tipo==='organizar'?'nova':'convite'}">Continuar</button>`}
   if(st==='convite')h=top(OB.tipo==='jogar'?'perfil':'boas')+`<h2>Você foi convidado!</h2>
-    <div class="ob-inv"><div class="h"><span class="sub" style="color:inherit;opacity:.85">Felipe te convidou para</span><b>Pelada do Sábado</b></div>
+    <div class="ob-inv"><div class="h"><span class="sub" style="color:inherit;opacity:.85">Marcelo te convidou para</span><b>Pelada do Sábado</b></div>
     <div class="b"><div>📅 Todo sábado, 08:00</div><div>📍 Arena Boa Viagem · Recife</div><div>👥 20 jogadores · mensal R$ 80 ou diária R$ 20</div><div class="nivel">${starsHTML(3)} Nível 3 de 5</div></div></div>
     <label class="field"><span>Entrar como</span><div class="pick"><button data-act="ob-toast" data-v="Mensalista: entra direto na lista quando tem vaga." aria-pressed="true">Mensalista</button><button data-act="ob-toast" data-v="Diarista: o administrador libera sua vaga a cada pelada.">Diarista</button></div></label>
     <label class="row"><input type="checkbox" id="ob-share"> Compartilhar minha nota com o administrador</label>
@@ -3776,7 +3776,7 @@ let CIDADES_P=null;
 function cidadesUF(uf){if(!CIDADES_P)CIDADES_P=fetch('cidades.json?v=1').then(r=>r.ok?r.json():Promise.reject()).catch(()=>{CIDADES_P=null;return null});return CIDADES_P.then(d=>d?(d[uf]||[]):null)}
 const cidN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 /* Estado e Cidade: os dois no seletor "bolha" do celular (a lista nativa, igual em todo o app e no Turma em Dia; pedido do
-   Felipe, 02/12/2026). A Cidade só lista as cidades do estado escolhido (cidades.json). Sem internet para baixar a lista,
+   dono, 02/12/2026). A Cidade só lista as cidades do estado escolhido (cidades.json). Sem internet para baixar a lista,
    a Cidade vira um campo para digitar. Ler sempre por document.getElementById(pre+'-uf'/'-cidade').value. */
 function campoUFCidade(pre,cidade,uf){cidade=cidade||'';uf=uf||'';
   return`<div class="ufcid"><label class="field"><span>Estado</span><select id="${pre}-uf" data-ufcid="${pre}"><option value="">Escolha</option>${UFS.map(u=>`<option ${uf===u?'selected':''}>${u}</option>`).join('')}</select></label>
@@ -3875,7 +3875,7 @@ document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.datase
   document.addEventListener('touchcancel',()=>{if(G&&G.tipo==='aba'&&G.ini)terminaPagina(G,false);if(G&&G.tipo==='folha'){G.sh.style.transform='';G.sh.style.transition=''}G=null},{passive:true});
 })();
 
-/* ================= Olhinho nas senhas (pedido do Felipe, 02/12/2026) =================
+/* ================= Olhinho nas senhas (pedido do dono, 02/12/2026) =================
    Todo campo de senha do app ganha um olho à direita, em todas as telas (entrar, criar conta, senha do
    certificado e qualquer campo novo, inclusive os que aparecem depois: um vigia pega sozinho).
    O desenho mostra como a senha está: olho FECHADO = escondida · olho ABERTO = aparecendo. Tocar troca. */
