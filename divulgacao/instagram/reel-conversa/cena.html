@@ -1,0 +1,41 @@
+<!doctype html><meta charset=utf-8><style>
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#FBF6E9;font-family:Roboto;color:#0F4D27}
+h1,h2{font-weight:900;font-style:italic;font-stretch:75%;text-transform:uppercase;letter-spacing:-1px;line-height:.96}
+#gancho{position:absolute;left:70px;top:205px;font-size:112px}#gancho b{color:#F0662A}
+#cel{isolation:isolate;position:absolute;left:50px;right:50px;top:440px;height:1090px;background:#E3EADF;border-radius:56px;overflow:hidden;box-shadow:0 24px 70px #0f3d2038}
+#top{position:absolute;z-index:3;left:0;right:0;top:0;height:152px;background:#0F4D27;color:#FBF6E9;display:flex;align-items:center;gap:28px;padding:0 40px}
+#av{width:96px;height:96px;border-radius:50%;background:#F2C12E;color:#0F4D27;font-size:54px;font-weight:900;display:flex;align-items:center;justify-content:center}
+#nm{font-size:50px;font-weight:700;line-height:1.1}#st{font-size:34px;color:#D5EADB;height:42px}
+#jan{position:absolute;left:0;right:0;top:152px;bottom:0;overflow:hidden}#lista{position:absolute;left:36px;right:36px;top:0}
+.it{position:absolute;left:0;right:0}.b{position:absolute;max-width:800px;padding:26px 36px;border-radius:38px;font-size:53px;line-height:1.2;font-weight:500;width:max-content;white-space:pre-line;box-shadow:0 3px 8px #0f3d2018}
+.e .b{right:0;background:#1B6A36;color:#FBF6E9;border-bottom-right-radius:8px;transform-origin:100% 100%}.d .b{left:0;background:#fff;color:#132018;border-bottom-left-radius:8px;transform-origin:0 100%}
+.p .b{left:50%;background:#F2C12E;color:#2A2000;font-size:38px;font-weight:800;border-radius:40px;padding:14px 38px}
+.pt{display:flex;gap:16px;padding:34px 38px!important}.pt i{width:24px;height:24px;border-radius:50%;background:#1B6A36}
+#fim{z-index:9;position:absolute;inset:0;background:#0F4D27;color:#FBF6E9}#fim h2{position:absolute;left:70px;right:70px}
+#not{position:absolute;left:50px;right:50px;top:640px;background:#FBF6E9;color:#132018;border-radius:48px;padding:38px;display:flex;gap:32px;box-shadow:0 30px 80px #0006}#not img{width:130px;height:130px;border-radius:30px}
+#resp{position:absolute;left:70px;top:1010px;background:#fff;color:#132018;border-radius:42px 42px 42px 8px;padding:32px 46px;font-size:58px;font-weight:600;transform-origin:0 100%}
+</style><h1 id=gancho>Cobrando o<br><b>Pix da pelada</b></h1>
+<div id=cel><div id=top><div id=av>D</div><div><div id=nm>Dudu</div><div id=st></div></div></div><div id=jan><div id=lista></div></div></div>
+<div id=fim><h2 id=f1 style="top:330px;font-size:150px">Cansou de<br><span style="color:#F2C12E">cobrar?</span></h2>
+<div id=not><img src=icone.png><div><div style="font-size:33px;color:#5A6A5F;font-weight:600">PELOTA FC · agora</div><div style="font-size:45px;font-weight:800;margin:6px 0 8px">🔴 Pagamento atrasado</div><div style="font-size:42px;line-height:1.28">Mensalidade de dezembro: R$ 60,00 venceu há 3 dias. Toque para pagar com Pix.</div></div></div>
+<div id=resp>Oxe, paguei agora!</div>
+<h2 id=f2 style="top:1190px;font-size:120px">O app cobra<br><span style="color:#F2C12E">por você</span></h2><div id=f3 style="position:absolute;left:74px;top:1445px;font-size:50px;font-weight:600">Baixe grátis. Link na bio.</div></div>
+<script>
+// [quem, texto, entra, comeca a digitar]
+const R=[['e','Dudu, faltou teu Pix da pelada.',-.3],['d','Que pelada?',2.3,1.4],['e','A que tu fez 2 gols\ne postou foto.',3.9],['d','Ah, ESSA pelada kkkkk',6.5,5.4],['e','São 60 reais do mês.',8.2],['d','Vixe, tô sem internet.',10.3,9.2],['e','E tá falando comigo como?',12.2],['d','Sinal de fumaça.',15.2,13.2],['p','3 DIAS DEPOIS',17.2],['d','Eita, sábado tem pelada?',18.4],['e','Tem. E o Pix?',20.5],['d',null,99,21.5,23.2],['p','Dudu ficou offline',23.7]];
+const FIM=25.9,DUR=33,li=document.getElementById('lista'),$=i=>document.getElementById(i);
+const c=x=>Math.max(0,Math.min(1,x)),s=x=>{x=c(x);return 1-Math.pow(1-x,3)},mola=x=>{x=c(x);return x>=1?1:1+Math.pow(2,-9*x)*Math.sin((x*8-.75)*2.1)*-1*(x<.0001?0:1)*.9*(1-x)-(1-s(x*3))};
+const IT=R.map(r=>{const a=document.createElement('div');a.className='it '+r[0];if(r[1]){a.b=document.createElement('div');a.b.className='b';a.b.textContent=r[1];a.append(a.b)}if(r[3]){a.t=document.createElement('div');a.t.className='b pt';a.t.innerHTML='<i></i><i></i><i></i>';a.append(a.t)}li.append(a);return a});
+function ir(t){let y=34,H=938;
+ R.forEach((r,i)=>{const a=IT[i],dig=r[3]&&t>=r[3]&&t<(r[4]||r[2]),on=t>=r[2],hb=a.b?a.b.offsetHeight:0,ht=a.t?a.t.offsetHeight:0;let h=0;
+  if(r[1]==null)h=ht*(s((t-r[3])/.22)-s((t-r[4])/.22));else{const pre=r[3]?ht*s((t-r[3])/.22):0;h=pre+(hb-pre)*s((t-r[2])/.22)}
+  a.style.top=y+'px';if(a.b){a.b.style.visibility=on?'visible':'hidden';const k=mola((t-r[2])/.45);a.b.style.transform=(r[0]=='p'?'translateX(-50%) ':'')+`scale(${on?Math.max(.01,k):0})`}
+  if(a.t){a.t.style.visibility=dig?'visible':'hidden';a.t.style.transform=`scale(${s((t-r[3])/.2)})`;[...a.t.children].forEach((p,j)=>{const q=Math.max(0,Math.sin((t-r[3])*7-j*.9));p.style.transform=`translateY(${-12*q}px)`;p.style.opacity=.4+.6*q})}
+  y+=h+(h>0?Math.min(1,h/60)*24:0)});
+ li.style.transform=`translateY(${Math.min(0,H-y-16)}px)`;
+ const dg=R.some(r=>r[3]&&t>=r[3]&&t<(r[4]||r[2])),off=t>=23.3;$('st').textContent=off?'offline':dg?'digitando…':'online';$('st').style.color=off?'#F2C12E':'#D5EADB';
+ const u=t-FIM,f=$('fim');f.style.visibility=u>=0?'visible':'hidden';f.style.transform=`translateY(${1920*(1-s(u/.5))}px)`;
+ const ap=(e,x,dy=60)=>{const k=s(x/.4);e.style.opacity=k;e.style.transform=`translateY(${dy*(1-k)}px)`};
+ ap($('f1'),u-.25);const n=u-1.35,k=s(n/.4);$('not').style.opacity=k;$('not').style.transform=`translate(${n>.3&&n<.9?Math.sin(n*75)*9:0}px,${-160*(1-k)}px)`;
+ const rr=u-3.6;$('resp').style.visibility=rr>=0?'visible':'hidden';$('resp').style.transform=`scale(${Math.max(.01,mola(rr/.45))})`;ap($('f2'),u-4.6);ap($('f3'),u-5.1)}
+window.R=R;ir(0)</script>
