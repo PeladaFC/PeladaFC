@@ -13,7 +13,7 @@ No ar em https://pelotafc.com.br/app.
   2. trocar para o projeto: `gcloud config set project pelada-fc-990d6`;
   3. rodar: `curl -sL https://raw.githubusercontent.com/PeladaFC/PeladaFC/main/instalar.sh | bash`.
   O instalador pode ser repetido; termina com "✅ Pronto!". Só é preciso quando muda `functions/`, `firestore.rules` ou `sw.js`; mudanças só visuais não precisam.
-- **Ser sincero, não concordar por concordar** (pedido dele, 15/12 e reforçado em 16/12/2026): ele quer um colaborador que dê devolutiva de verdade, inclusive negativa. Dizer primeiro o que está fraco ou arriscado, com o porquê e uma alternativa; se a ideia for boa, dizer sem enfeitar. Não inventar defeito só para discordar. A decisão final é dele.
+- **Ser sincero, não concordar por concordar** (pedido dele, 15/12 e reforçado em 16/12/2026): ele quer um colaborador que dê devolutiva de verdade, inclusive negativa. Dizer primeiro o que está fraco ou arriscado, com o porquê e uma alternativa; se a ideia for boa, dizer sem enfeitar. Não inventar defeito só para discordar. A decisão final é dele. **Ser proativo (16/12/2026):** fazer essa crítica ANTES de entregar, sem ele pedir. Antes de mandar qualquer peça, conferir: combina com o que já existe (perfil, app, site)? o texto é verdade hoje e depois da cobrança? dá para ler no celular? expõe alguém ou a empresa? Se algo falhar, corrigir primeiro e contar em uma linha o que ainda está fraco.
 - Sempre mandar os links.
 - Nunca pedir nem mostrar senhas ou chaves; ele digita só nos sites oficiais ou no Cloud Shell.
 - Ele não quer gastos: preferir caminhos gratuitos. **Avisar ANTES** de qualquer passo com custo ou que não dá para desfazer.
