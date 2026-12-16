@@ -1,8 +1,8 @@
 /* Pelota FC · assinatura do grupo (R$ 19,90 por mês, por grupo), cobrada pela loja (Google Play; depois App Store).
-   Regras combinadas com o dono (02/12/2026):
+   Regras combinadas com o Felipe (02/12/2026):
    - Quem cobra é a loja: o app não vê cartão nem dado de pagamento. Os 30 dias grátis são uma oferta da loja
      ("só para cliente novo"): a loja não repete o grátis para a mesma conta Google/Apple.
-   - Grupos formados ANTES de a cobrança ser ligada: 3 meses grátis contados do dia de ligar (mudado pelo dono em 06/12/2026;
+   - Grupos formados ANTES de a cobrança ser ligada: 3 meses grátis contados do dia de ligar (mudado pelo Felipe em 06/12/2026;
      antes era grátis para sempre). O dono vê o aviso "Grátis até dd/mm" no último mês. Depois assina SEM os 30 dias grátis.
    - Os 30 dias grátis são do GRUPO, uma vez só: se o grupo passar para outro dono, o novo dono assina sem
      o grátis (grupos/{gid}.gratisUsado, gravado aqui quando entra uma assinatura no período grátis).
@@ -23,7 +23,7 @@ const crypto = require('crypto');
 const PACOTE = 'br.com.pelotafc.app';
 const PRODUTO = 'grupo_mensal';
 const DIA = 864e5;
-const GRATIS_ANTIGO = 90 * DIA; // grupos formados antes de ligar a cobrança: 3 meses grátis contados do dia de ligar (decisão do dono, 06/12/2026)
+const GRATIS_ANTIGO = 90 * DIA; // grupos formados antes de ligar a cobrança: 3 meses grátis contados do dia de ligar (decisão do Felipe, 06/12/2026)
 const grupoAntigo = (g, c) => !g.criadoEm || !c.inicio || g.criadoEm < c.inicio;
 
 // ---- regra pura (o app tem a mesma, em app/core.js: faseGrupo) ----
