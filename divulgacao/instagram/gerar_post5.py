@@ -1,4 +1,4 @@
-# Post 5 · "3 desculpas de quem nao pagou a pelada" (fundo amarelo/claro, para quebrar o verde do perfil)
+# Post 5 · "3 desculpas de quem nao pagou a pelada" (fundo claro, verde da marca e so um toque de amarelo)
 import base64, io, os
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -16,7 +16,8 @@ h1{font-weight:900;font-style:italic;font-stretch:75%;line-height:.98;letter-spa
 .b{position:absolute;background:#fff;border-radius:38px;padding:36px 44px;font-size:52px;font-weight:600;line-height:1.2;box-shadow:0 10px 30px #5a44101f}.b small{display:block;font-size:31px;font-weight:700;color:#B4411D;margin-bottom:10px}
 .v{border-radius:38px 38px 38px 8px}.k{border-radius:30px;border:3px solid #0F4D27;overflow:hidden;background:#fff;box-shadow:0 18px 44px #0f3d2030}.k img{width:100%;display:block}'''
 M=f'<div class=m><img src="{logo}">PELOTA FC</div>'
-S=[('am',f'''<h1 class=p style="top:335px;font-size:168px;white-space:nowrap">3 desculpas</h1><h1 class=p style="top:525px;font-size:122px;color:#fff;background:#0F4D27;left:92px;right:auto;padding:22px 34px 18px;line-height:1">de quem não<br>pagou a pelada</h1><div class="p s" style="top:850px;font-weight:700">A número 2 tem em todo grupo.</div>{M}'''),
+S=[('cl',f'''<div style="position:absolute;left:92px;top:118px;width:96px;height:12px;background:#FBBA1C"></div><h1 class=p style="top:170px;font-size:168px;white-space:nowrap">3 desculpas</h1><h1 class=p style="top:345px;font-size:104px;font-weight:700;color:#2f6b45">de quem não<br>pagou a pelada</h1>
+<div class=b style="left:92px;right:150px;top:690px;background:#0F4D27;color:#fff;border-radius:46px 46px 46px 10px;font-size:66px;padding:52px 58px">Chegando em casa<br>eu mando o Pix.</div><div class="p s" style="top:985px;text-align:right;right:150px;font-size:36px;color:#8a8672">visto às 22:47</div>{M}'''),
 ('cl',f'''<h1 class=p style="top:104px;font-size:104px">Você já ouviu<br>alguma dessas?</h1>
 <div class="b v" style="left:92px;top:365px;width:740px"><small>1. O esquecido</small>Oxe, achei que já tinha pago!</div>
 <div class="b v" style="left:248px;top:640px;width:740px"><small>2. O eterno</small>Chegando em casa eu mando o Pix.</div>
@@ -24,7 +25,7 @@ S=[('am',f'''<h1 class=p style="top:335px;font-size:168px;white-space:nowrap">3 
 ('cl',f'''<h1 class=p style="top:104px;font-size:112px">Você vê na hora<br>quem falta pagar</h1><div class="p s" style="top:350px">Sem caderninho e sem procurar comprovante no grupo.</div><div class="p k" style="top:530px"><img src="{caixa}"></div>{M}'''),
 ('cl',f'''<h1 class=p style="top:104px;font-size:112px">E o app cobra<br>por você</h1><div class="p s" style="top:350px">Aviso no celular de quem tem o app:</div>
 <div class="b" style="left:92px;right:92px;top:505px"><small>No dia do vencimento</small>Primeiro aviso, às 10h</div><div class="b" style="left:92px;right:92px;top:715px"><small>3 dias depois</small>Só se ainda não pagou</div><div class="b" style="left:92px;right:92px;top:925px"><small>5 dias depois</small>O último lembrete</div>{M}'''),
-('am',f'''<img src="{logo}" style="position:absolute;left:430px;top:210px;width:220px;border-radius:50px"><h1 class=p style="top:500px;font-size:162px;white-space:nowrap;letter-spacing:-3px;text-align:center">Baixe grátis</h1><div class="p s" style="top:710px;text-align:center;font-weight:600">Google Play e App Store<br>Link na bio ou pelotafc.com.br/baixar</div><div class=p style="top:930px;text-align:center;background:#0F4D27;color:#fff;border-radius:34px;padding:38px 30px;font-size:48px;font-weight:700">Marca aquele amigo da número 2</div>''')]
+('cl',f'''<img src="{logo}" style="position:absolute;left:430px;top:210px;width:220px;border-radius:50px"><h1 class=p style="top:500px;font-size:162px;white-space:nowrap;letter-spacing:-3px;text-align:center">Baixe grátis</h1><div class="p s" style="top:710px;text-align:center;font-weight:600">Google Play e App Store<br>Link na bio ou pelotafc.com.br/baixar</div><div class=p style="top:930px;text-align:center;background:#0F4D27;color:#fff;border-radius:34px;padding:38px 30px;font-size:48px;font-weight:700">Marca aquele amigo da número 2</div>''')]
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); g=b.new_page(viewport={'width':1080,'height':1350})
     for i,(c,h) in enumerate(S,1):
