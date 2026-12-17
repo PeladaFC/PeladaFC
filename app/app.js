@@ -2252,6 +2252,7 @@ document.addEventListener('click', async e => {
   if (a === 'fg-esc-orig' && FG && FG.escCmp) fgSalvarEscudo(FG.escCmp.orig);
   if (a === 'fg-entrar') { const g = FG && FG.gid; FG = null; if (g) abrirGrupo(g); else ir('minhas'); }
   if (a === 'qr-grupo') { UIp.qrg = v; ir('qr-grupo'); }
+  if (a === 'soloja-copiar') { try { await navigator.clipboard.writeText(v); b.textContent = '✓ Código copiado. Agora abra o app'; } catch (err) { aviso('O código é ' + v); } }
   if (a === 'copiar-qrg') { try { await navigator.clipboard.writeText(UIp.qrLink); aviso('Link da pelada copiado.'); } catch (err) { aviso(UIp.qrLink); } }
   if (a === 'share-qrg') { try { await navigator.share({ title: 'Pelota FC', text: UIp.qrTxt }); } catch (err) { } }
   if (a === 'copiar-app') { try { await navigator.clipboard.writeText(LINK_BAIXAR); aviso('Link do app copiado.'); } catch (err) { aviso(LINK_BAIXAR); } }
@@ -2351,14 +2352,22 @@ function telaSoLoja(L) {
   const bt = (url, txt, cls) => url ? `<a class="btn block${cls ? ' ' + cls : ''}" href="${escH(url)}" rel="noopener">${txt}</a>` : `<span class="btn block" aria-disabled="true" style="opacity:.6">${txt.replace(/^(Abrir ou baixar|Baixar)/, 'Em breve')}</span>`;
   const cod = (q.get('c') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
   const extra = q.get('mp') === 'ok' ? '<div class="banner"><span>✅ Mercado Pago conectado. Volte para o app Pelota FC no celular para conferir.</span></div>'
-    : cod ? `<div class="banner"><span>Você recebeu um convite. Depois de instalar, toque em <b>Entrar com código</b> e use o código <b style="font-size:20px;letter-spacing:.06em">${escH(cod.toUpperCase())}</b>.</span></div>` : '';
-  const botoes = android ? bt(play, 'Abrir ou baixar na Google Play', 'primary')
-    : ios ? bt(apple, 'Abrir ou baixar na App Store', 'primary')
+    : '';
+  // Convite (?c=) ou resposta de presença (?c=&p=&r=): o navegador ainda não consegue abrir o app já instalado
+  // (só com os links do site na versão 1.1). Por isso a página separa quem já tem o app de quem ainda não tem.
+  const COD = escH(cod.toUpperCase()), resp = !!q.get('p');
+  const cx = h => `<div class="banner" style="display:grid;gap:10px;margin:0;padding:14px;font-size:15px;line-height:1.45;justify-content:stretch">${h}</div>`;
+  const passos = resp ? '1. Abra o <b>Pelota FC</b> no seu celular.<br>2. Toque na sua pelada.<br>3. Na aba Jogo, toque em <b>Vou</b> ou <b>Não vou</b>.'
+    : `1. Copie o código <b style="letter-spacing:.06em">${COD}</b>.<br>2. Abra o <b>Pelota FC</b> no seu celular.<br>3. Toque em <b>Entrar com código</b> e cole.`;
+  const convite = cod && q.get('mp') !== 'ok';
+  const jaTem = convite ? cx(`<b style="font-size:17px">Já tem o app?</b><span>${passos}</span>${resp ? '' : `<button type="button" class="btn primary block" data-sh="soloja-copiar" data-v="${COD}">Copiar código ${COD}</button>`}`) : '';
+  const botoes = android ? bt(play, convite ? 'Baixar na Google Play' : 'Abrir ou baixar na Google Play', convite ? '' : 'primary')
+    : ios ? bt(apple, convite ? 'Baixar na App Store' : 'Abrir ou baixar na App Store', convite ? '' : 'primary')
     : bt(play, 'Baixar na Google Play (Android)', 'primary') + bt(apple, 'Baixar na App Store (iPhone)');
   window.SO_LOJA = true; mostrarCasca(true); $('shell').dataset.tela = 'soloja';
   $('shell').innerHTML = `<div class="ob-in" style="display:grid;gap:14px;align-content:start;min-height:0;height:auto"><div class="ob-hero"><div class="ob-logo">Pelota<br><span>FC</span></div>
-    <p>${android || ios ? 'O Pelota FC agora é um app de celular. Toque no botão para abrir o app ou baixar na loja. É grátis.' : 'O Pelota FC é um app de celular e não abre pelo computador. Baixe no seu celular: é grátis.'}</p></div>
-    ${extra}<div style="display:grid;gap:10px;align-content:start">${botoes}</div>
+    <p>${convite ? (resp ? 'Sua pelada está esperando a sua resposta no app.' : 'Você recebeu um convite para uma pelada!') : android || ios ? 'O Pelota FC agora é um app de celular. Toque no botão para abrir o app ou baixar na loja. É grátis.' : 'O Pelota FC é um app de celular e não abre pelo computador. Baixe no seu celular: é grátis.'}</p></div>
+    ${extra}${convite ? jaTem + cx(`<b style="font-size:17px">Ainda não tem?</b><span>Baixe grátis, crie sua conta e use o código <b style="letter-spacing:.06em">${COD}</b> em <b>Entrar com código</b>.</span>${botoes}`) : `<div style="display:grid;gap:10px;align-content:start">${botoes}</div>`}
     <p class="sub" style="text-align:center;margin:0"><a style="color:inherit" href="/">Conhecer o Pelota FC</a> · <a style="color:inherit" href="/privacidade.html">Privacidade</a> · <a style="color:inherit" href="/termos.html">Termos</a></p></div>`;
 }
 
