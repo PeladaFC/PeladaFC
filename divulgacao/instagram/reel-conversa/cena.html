@@ -1,41 +1,45 @@
 <!doctype html><meta charset=utf-8><style>
-*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#FBF6E9;font-family:Roboto;color:#0F4D27}
-h1,h2{font-weight:900;font-style:italic;font-stretch:75%;text-transform:uppercase;letter-spacing:-1px;line-height:.96}
-#gancho{position:absolute;left:70px;top:205px;font-size:112px}#gancho b{color:#F0662A}
-#cel{isolation:isolate;position:absolute;left:50px;right:50px;top:440px;height:1090px;background:#E3EADF;border-radius:56px;overflow:hidden;box-shadow:0 24px 70px #0f3d2038}
-#top{position:absolute;z-index:3;left:0;right:0;top:0;height:152px;background:#0F4D27;color:#FBF6E9;display:flex;align-items:center;gap:28px;padding:0 40px}
-#av{width:96px;height:96px;border-radius:50%;background:#F2C12E;color:#0F4D27;font-size:54px;font-weight:900;display:flex;align-items:center;justify-content:center}
-#nm{font-size:50px;font-weight:700;line-height:1.1}#st{font-size:34px;color:#D5EADB;height:42px}
-#jan{position:absolute;left:0;right:0;top:152px;bottom:0;overflow:hidden}#lista{position:absolute;left:36px;right:36px;top:0}
-.it{position:absolute;left:0;right:0}.b{position:absolute;max-width:800px;padding:26px 36px;border-radius:38px;font-size:53px;line-height:1.2;font-weight:500;width:max-content;white-space:pre-line;box-shadow:0 3px 8px #0f3d2018}
-.e .b{right:0;background:#1B6A36;color:#FBF6E9;border-bottom-right-radius:8px;transform-origin:100% 100%}.d .b{left:0;background:#fff;color:#132018;border-bottom-left-radius:8px;transform-origin:0 100%}
-.p .b{left:50%;background:#F2C12E;color:#2A2000;font-size:38px;font-weight:800;border-radius:40px;padding:14px 38px}
-.pt{display:flex;gap:16px;padding:34px 38px!important}.pt i{width:24px;height:24px;border-radius:50%;background:#1B6A36}
-#fim{z-index:9;position:absolute;inset:0;background:#0F4D27;color:#FBF6E9}#fim h2{position:absolute;left:70px;right:70px}
-#not{position:absolute;left:50px;right:50px;top:640px;background:#FBF6E9;color:#132018;border-radius:48px;padding:38px;display:flex;gap:32px;box-shadow:0 30px 80px #0006}#not img{width:130px;height:130px;border-radius:30px}
-#resp{position:absolute;left:70px;top:1010px;background:#fff;color:#132018;border-radius:42px 42px 42px 8px;padding:32px 46px;font-size:58px;font-weight:600;transform-origin:0 100%}
-</style><h1 id=gancho>Cobrando o<br><b>Pix da pelada</b></h1>
-<div id=cel><div id=top><div id=av>D</div><div><div id=nm>Dudu</div><div id=st></div></div></div><div id=jan><div id=lista></div></div></div>
-<div id=fim><h2 id=f1 style="top:330px;font-size:150px">Cansou de<br><span style="color:#F2C12E">cobrar?</span></h2>
-<div id=not><img src=icone.png><div><div style="font-size:33px;color:#5A6A5F;font-weight:600">PELOTA FC · agora</div><div style="font-size:45px;font-weight:800;margin:6px 0 8px">🔴 Pagamento atrasado</div><div style="font-size:42px;line-height:1.28">Mensalidade de dezembro: R$ 60,00 venceu há 3 dias. Toque para pagar com Pix.</div></div></div>
-<div id=resp>Oxe, paguei agora!</div>
-<h2 id=f2 style="top:1190px;font-size:120px">O app cobra<br><span style="color:#F2C12E">por você</span></h2><div id=f3 style="position:absolute;left:74px;top:1445px;font-size:50px;font-weight:600">Baixe grátis. Link na bio.</div></div>
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#F1ECE1;font-family:Roboto;color:#111B14}
+#cam{position:absolute;inset:0;transform-origin:0 0}#fundo{position:absolute;inset:-200px}
+#top{position:absolute;z-index:3;left:0;right:0;top:0;height:330px;background:#FBFAF7;border-bottom:2px solid #E2DDD2}
+#top .l{position:absolute;left:34px;right:120px;bottom:26px;display:flex;align-items:center;gap:26px}#av{width:116px;height:116px;border-radius:50%}
+#nm{font-size:54px;font-weight:700;line-height:1.12}#st{font-size:36px;color:#68756C;height:44px}
+#jan{position:absolute;left:0;right:0;top:332px;height:1168px;overflow:hidden}#lista{position:absolute;left:34px;right:104px;top:0}
+#bar{position:absolute;z-index:2;left:0;right:0;top:1500px;height:420px;background:#F6F3EC;border-top:2px solid #E2DDD2}
+.it{position:absolute;left:0;right:0}.b{position:absolute;max-width:860px;width:max-content;padding:22px 30px 20px;border-radius:30px;font-size:58px;line-height:1.18;box-shadow:0 3px 5px #0002;white-space:pre-line}
+.b s{text-decoration:none;float:right;font-size:31px;color:#7B877F;margin:27px 0 -4px 26px;display:flex;gap:8px;align-items:center}.b s svg{width:44px}
+.e .b{right:0;background:#DAF5CC;border-bottom-right-radius:6px;transform-origin:100% 100%}.d .b{left:0;background:#fff;border-bottom-left-radius:6px;transform-origin:0 100%}
+.p .b{left:50%;background:#fff;color:#5A6A5F;font-size:38px;font-weight:600;padding:14px 34px}
+.au{display:flex;align-items:center;gap:7px;width:800px!important;padding:26px 30px 44px!important}.au i{flex:none;width:7px;border-radius:4px;background:#A9B4AC}.au s{position:absolute;right:28px;bottom:10px;margin:0!important}
+#corte{position:absolute;inset:0;z-index:8;background:#0F4D27;color:#FBF6E9;display:flex;align-items:center;justify-content:center;text-align:center}
+h1,h2{font-weight:900;font-style:italic;font-stretch:75%;text-transform:uppercase;letter-spacing:-2px;line-height:.95}
+#not{position:absolute;z-index:7;left:34px;right:34px;top:215px;background:#fff;border-radius:52px;padding:38px;display:flex;gap:30px;box-shadow:0 30px 90px #0007}#not img{width:136px;height:136px;border-radius:32px}
+#fim{position:absolute;inset:0;z-index:9;background:#0F4D27;color:#FBF6E9;text-align:center}#fim>*{position:absolute;left:60px;right:60px}
+</style><div id=cam><div id=fundo></div><div id=top><div class=l><svg width=44 height=64 viewBox="0 0 22 32" fill=none stroke=#111B14 stroke-width=3.4 stroke-linecap=round stroke-linejoin=round><path d="M17 4L5 16l12 12"/></svg><img id=av src=dudu.svg><div style="flex:1"><div id=nm>Dudu Pelada</div><div id=st></div></div>
+<svg width=74 viewBox="0 0 40 28" fill=none stroke=#111B14 stroke-width=2.6 stroke-linejoin=round><rect x=2 y=3 width=24 height=22 rx=6 /><path d="M26 12l11-6v16l-11-6"/></svg></div></div>
+<div id=jan><div id=lista></div></div><div id=bar><div style="position:absolute;left:34px;top:24px;display:flex;align-items:center;gap:26px"><svg width=58 viewBox="0 0 24 24" stroke=#111B14 stroke-width=2 stroke-linecap=round><path d="M12 3v18M3 12h18"/></svg><div style="width:690px;height:88px;border-radius:44px;background:#fff;border:2px solid #E2DDD2;font-size:42px;color:#9AA59D;padding:17px 36px">Mensagem</div><div style="width:96px;height:96px;border-radius:50%;background:#1B6A36;display:flex;align-items:center;justify-content:center"><svg width=50 viewBox="0 0 24 24" fill=#fff stroke=#fff stroke-width=2 stroke-linecap=round><rect x=9 y=3 width=6 height=11 rx=3 /><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 18v3" fill=none /></svg></div></div></div></div>
+<div id=pov style="position:absolute;z-index:6;left:90px;right:150px;top:1120px;background:#0F4D27;color:#FBF6E9;border-radius:34px;padding:30px 40px;font-size:74px;font-weight:900;line-height:1.08;text-align:center">POV: cobrando o<br><span style="color:#F2C12E">Pix da pelada</span></div><div id=not><img src=icone.png><div><div style="font-size:35px;color:#5A6A5F;font-weight:600">PELOTA FC · agora</div><div style="font-size:50px;font-weight:800;margin:4px 0 6px">🔴 Pagamento atrasado</div><div style="font-size:45px;line-height:1.25">Mensalidade de dezembro: R$ 60,00 venceu há 3 dias. Toque para pagar com Pix.</div></div></div>
+<div id=corte><h1 style="font-size:230px"><span style="color:#F2C12E">3 dias</span><br>depois…</h1></div>
+<div id=fim><h2 id=f1 style="top:500px;font-size:172px;white-space:nowrap">O app cobra<br><span style="color:#F2C12E">por você</span></h2><img id=f2 src=icone.png style="left:430px;right:auto;top:900px;width:220px;border-radius:50px"><div id=f3 style="top:1165px;font-size:70px;font-weight:800">Pelota FC<div style="font-size:52px;font-weight:500;margin-top:10px">Baixe grátis. Link na bio.</div></div></div>
 <script>
-// [quem, texto, entra, comeca a digitar]
-const R=[['e','Dudu, faltou teu Pix da pelada.',-.3],['d','Que pelada?',2.3,1.4],['e','A que tu fez 2 gols\ne postou foto.',3.9],['d','Ah, ESSA pelada kkkkk',6.5,5.4],['e','São 60 reais do mês.',8.2],['d','Vixe, tô sem internet.',10.3,9.2],['e','E tá falando comigo como?',12.2],['d','Sinal de fumaça.',15.2,13.2],['p','3 DIAS DEPOIS',17.2],['d','Eita, sábado tem pelada?',18.4],['e','Tem. E o Pix?',20.5],['d',null,99,21.5,23.2],['p','Dudu ficou offline',23.7]];
-const FIM=25.9,DUR=33,li=document.getElementById('lista'),$=i=>document.getElementById(i);
-const c=x=>Math.max(0,Math.min(1,x)),s=x=>{x=c(x);return 1-Math.pow(1-x,3)},mola=x=>{x=c(x);return x>=1?1:1+Math.pow(2,-9*x)*Math.sin((x*8-.75)*2.1)*-1*(x<.0001?0:1)*.9*(1-x)-(1-s(x*3))};
-const IT=R.map(r=>{const a=document.createElement('div');a.className='it '+r[0];if(r[1]){a.b=document.createElement('div');a.b.className='b';a.b.textContent=r[1];a.append(a.b)}if(r[3]){a.t=document.createElement('div');a.t.className='b pt';a.t.innerHTML='<i></i><i></i><i></i>';a.append(a.t)}li.append(a);return a});
-function ir(t){let y=34,H=938;
- R.forEach((r,i)=>{const a=IT[i],dig=r[3]&&t>=r[3]&&t<(r[4]||r[2]),on=t>=r[2],hb=a.b?a.b.offsetHeight:0,ht=a.t?a.t.offsetHeight:0;let h=0;
-  if(r[1]==null)h=ht*(s((t-r[3])/.22)-s((t-r[4])/.22));else{const pre=r[3]?ht*s((t-r[3])/.22):0;h=pre+(hb-pre)*s((t-r[2])/.22)}
-  a.style.top=y+'px';if(a.b){a.b.style.visibility=on?'visible':'hidden';const k=mola((t-r[2])/.45);a.b.style.transform=(r[0]=='p'?'translateX(-50%) ':'')+`scale(${on?Math.max(.01,k):0})`}
-  if(a.t){a.t.style.visibility=dig?'visible':'hidden';a.t.style.transform=`scale(${s((t-r[3])/.2)})`;[...a.t.children].forEach((p,j)=>{const q=Math.max(0,Math.sin((t-r[3])*7-j*.9));p.style.transform=`translateY(${-12*q}px)`;p.style.opacity=.4+.6*q})}
-  y+=h+(h>0?Math.min(1,h/60)*24:0)});
- li.style.transform=`translateY(${Math.min(0,H-y-16)}px)`;
- const dg=R.some(r=>r[3]&&t>=r[3]&&t<(r[4]||r[2])),off=t>=23.3;$('st').textContent=off?'offline':dg?'digitando…':'online';$('st').style.color=off?'#F2C12E':'#D5EADB';
- const u=t-FIM,f=$('fim');f.style.visibility=u>=0?'visible':'hidden';f.style.transform=`translateY(${1920*(1-s(u/.5))}px)`;
- const ap=(e,x,dy=60)=>{const k=s(x/.4);e.style.opacity=k;e.style.transform=`translateY(${dy*(1-k)}px)`};
- ap($('f1'),u-.25);const n=u-1.35,k=s(n/.4);$('not').style.opacity=k;$('not').style.transform=`translate(${n>.3&&n<.9?Math.sin(n*75)*9:0}px,${-160*(1-k)}px)`;
- const rr=u-3.6;$('resp').style.visibility=rr>=0?'visible':'hidden';$('resp').style.transform=`scale(${Math.max(.01,mola(rr/.45))})`;ap($('f2'),u-4.6);ap($('f3'),u-5.1)}
-window.R=R;ir(0)</script>
+const tk=c=>`<svg viewBox="0 0 22 12" fill=none stroke=${c} stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M1.500 6.500l4 4L14 1.500M9.500 9.500l1.200 1L19.500 1.500"/></svg>`;
+// [quem, texto, entra, hora]
+const R=[['e','Cadê o Pix da pelada?',-1,'20:14'],['d','Que pelada?',.95,'20:14'],['e','A que tu fez 2 gols\ne postou foto',2.0,'20:14'],['d','Ah, ESSA pelada kkkkk',3.7,'20:15'],['e','60 reais',4.95,'20:15'],['d','Vixe, tô sem internet',5.9,'20:15'],['e','E tá falando\ncomigo COMO?',7.2,'20:15'],['d','*',9.2,'20:16'],['e','4 minutos de áudio não',10.7,'20:16'],['d','Resumo: pago amanhã',12.2,'20:17'],['p','Sábado',14.6,''],['d','Hoje tem pelada?',15.0,'08:02'],['e','Tem. E o PIX?',16.3,'08:02'],['d','Oxe, paguei agora!',23.1,'08:04']];
+const DUR=27.2,$=i=>document.getElementById(i),li=$('lista'),c=x=>Math.max(0,Math.min(1,x)),s=x=>1-Math.pow(1-c(x),3),io=x=>{x=c(x);return x*x*(3-2*x)},mola=x=>{x=c(x);return x>=1?1:1-Math.pow(2,-9*x)*Math.cos(x*13)};
+const IT=R.map(r=>{const a=document.createElement('div');a.className='it '+r[0];const b=a.b=document.createElement('div');b.className='b';
+ if(r[1]=='*'){b.className+=' au';let h='<svg width=58 style="flex:none;margin-right:16px" viewBox="0 0 24 24" fill=#5A6A5F><path d="M6 3l15 9-15 9z"/></svg>';for(let i=0;i<40;i++)h+=`<i style="height:${14+Math.abs(Math.sin(i*1.7)*Math.cos(i*.6))*62}px"></i>`;b.innerHTML=h+`<s style="left:112px;right:auto">4:07</s><s>${r[3]}</s>`}
+ else{b.textContent=r[1];if(r[3]){const t=document.createElement('s');t.innerHTML=r[3]+(r[0]=='e'?tk('#3B93D8'):'');b.append(t)}}a.append(b);li.append(a);return a});
+// papel de parede proprio, com coisas de pelada
+{const D=['<circle cx=40 cy=40 r=24 /><path d="M40 30l10 7-4 12H34l-4-12zM40 30V16M50 37l13-4M46 49l8 11M34 49l-8 11M30 37l-13-4"/>','<circle cx=34 cy=48 r=16 /><path d="M46 37l22-5v14H50M34 22v-8"/>','<rect x=26 y=16 width=28 height=42 rx=5 />','<path d="M24 18h32v14a16 16 0 0 1-32 0zM24 22H14c0 12 5 16 11 16M56 22h10c0 12-5 16-11 16M40 48v10M28 60h24"/>','<path d="M18 26l14-9c4 5 12 5 16 0l14 9-6 12-8-4v28H32V34l-8 4z"/>','<path d="M14 60V22h52v38M14 34h52M14 47h52M27 22v38M40 22v38M53 22v38"/>','<path d="M16 34l14 4 8-12 8 4c2 12 10 16 22 18v8H20c-4-6-5-14-4-22zM24 56v6M38 56v6M52 56v6"/>'];
+ let h='';for(let y=0,k=0;y<24;y++)for(let x=0;x<16;x++,k++)h+=`<g transform="translate(${x*104+(y%2)*52} ${y*100}) rotate(${(k*47)%50-25} 40 40)">${D[(k*3+y)%7]}</g>`;$('fundo').innerHTML=`<svg width=1700 height=2400 fill=none stroke=#E3DCCD stroke-width=3 stroke-linejoin=round stroke-linecap=round>${h}</svg>`}
+// camera: [t, zoom, centro x, centro y, duracao]
+const C=[[-9,1,540,960,.1],[7.3,1.3,620,1330,.35],[9.0,1,540,960,.3],[12.5,1.16,420,1300,.5],[16.5,1.3,620,1330,.3],[17.7,1.55,420,235,.5],[20.3,1,540,960,.35],[23.3,1.22,400,1330,.35]];
+function ir(t){let y=34,H=1168;R.forEach((r,i)=>{const a=IT[i],u=t-r[2],h=a.b.offsetHeight*s(u/.16);a.style.top=y+'px';a.b.style.visibility=u>=0?'visible':'hidden';a.b.style.transform=(r[0]=='p'?'translateX(-50%) ':'')+`scale(${u>=0?Math.max(.01,mola(u/.4)):0})`;y+=h+(u>0?s(u/.16)*(R[i+1]&&R[i+1][0]==r[0]?14:26):0)});
+ li.style.transform=`translateY(${Math.min(0,H-y-10)}px)`;
+ const st=t<.95||t>17.6&&t<18.5||t>=14&&t<17.6?'online':t>=18.5&&t<19.1?'digitando…':t>=19.1&&t<22.6?'saiu correndo':'online';$('st').textContent=st;$('st').style.color=st=='saiu correndo'?'#F0662A':'#68756C';$('st').style.fontWeight=st=='saiu correndo'?800:400;
+ let z=[1,540,960];for(const k of C){const p=io((t-k[0])/k[4]);z=z.map((v,j)=>v+(k[j+1]-v)*p)}let [f,X,Y]=z,tx=Math.max(1080*(1-f),Math.min(0,540-X*f)),ty=Math.max(1920*(1-f),Math.min(0,800-Y*f));
+ const tr=a=>{const u=t-a;return u>0&&u<.45?Math.sin(u*70)*16*(1-u/.45):0};tx+=tr(7.45)+tr(16.65)+tr(19.1);$('cam').style.transform=`translate(${tx}px,${ty}px) scale(${f})`;
+ $("pov").style.transform=`scale(${Math.max(.01,t<4.2?1:1-s((t-4.2)/.2))})`;$("pov").style.visibility=t<4.4?"visible":"hidden";const q=t-13.4;$('corte').style.visibility=q>=0&&q<1.15?'visible':'hidden';$('corte').firstChild.style.transform=`scale(${.7+.3*mola(q/.4)+Math.max(0,q)*.05})`;
+ const n=t-20.5,k=mola(n/.5)*(1-s((n-5)/.3));$('not').style.visibility=n>=0?'visible':'hidden';$('not').style.transform=`translate(${n>.35&&n<.95?Math.sin(n*75)*9:0}px,${-620*(1-k)}px)`;
+ const e=t-24.7;$('fim').style.visibility=e>=0?'visible':'hidden';$('fim').style.clipPath=`circle(${s(e/.45)*2300}px at 400px 1300px)`;$('f1').style.transform=`scale(${Math.max(.01,mola((e-.15)/.5))})`;$('f2').style.transform=`scale(${Math.max(.01,mola((e-.5)/.5))})`;$('f3').style.opacity=s((e-.8)/.3)}
+ir(0)</script>
