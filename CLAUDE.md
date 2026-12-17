@@ -38,7 +38,7 @@ No ar: versão 20261217b (Publique de 17/12, 19h41). Próximos passos, em ordem:
 3. **StoneX** (com a titular): faltam 2 anexos do e-CAC; ver o item 5 de "ONDE ESTAMOS". Só consultar e baixar.
 4. **Small Business Program:** esperar o e-mail da Apple e anotar a data da aprovação.
 5. **Conta de faturamento do Google antes de 06/01/2027:** pode ter custo, só com o sim dele.
-6. **Versão 1.1** (assinatura pela Apple, conferência no servidor, plugin no Android, links do site): oferecida, ele ainda não respondeu. Montar antes de fechar o repositório economiza os minutos de Mac.
+6. **Versão 1.1** (assinatura pela Apple, conferência no servidor, plugin no Android, links do site): **NÃO COMEÇAR ainda (ele, 17/12, 19h42): esperar ele mandar.** A prioridade dele na 1.1 é consertar o link do convite (item 10). Plano dele: tentar terminar a StoneX até domingo, 20/12; se não der, mandar a 1.1 para avaliação só com os links, sem a assinatura. Montar antes de fechar o repositório economiza os minutos de Mac.
 7. **Instagram:** em 17/12 saíram "A nota dele" (8h) e o Reel do Dudu (19h). Metricool (17/12, 14h30): 4 a 9 pessoas alcançadas por post e 7 seguidores em 16/12: o problema é alcance. Sugerido: segurar posts novos por uns 3 dias, ver os números do Reel, falar com organizadores de pelada e quadras (post em conjunto). Não comprar seguidores nem turbinar por enquanto. Próximo post sem balão de conversa. Localização: revezar bairros do Recife.
 8. **Esperando ele:** nomes de 2 ou 3 organizadores de pelada ou quadras, para escrever as mensagens; trocar ou não o emoji 📅 da Convocação.
 9. Refazer o cartaz das quadras nas cores aprovadas, antes de ele imprimir.
