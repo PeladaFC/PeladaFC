@@ -249,9 +249,15 @@ function abrirAppHTML() {
   return abrirAppBotao(cod, !!rv);
 }
 function abrirAppBotao(cod, resp) {
-  return `<button type="button" class="btn block${resp ? '' : ' primary'}" data-sh="abrir-app" data-v="${cod}">${resp ? 'Responder pelo app' : 'Copiar código e abrir o app'}</button>
-    <p class="sub" style="text-align:center;margin:0">${resp ? 'Na loja, toque em <b>Abrir</b>. No app, entre na sua pelada e toque em <b>Vou</b> ou <b>Não vou</b>.' : `Na loja, toque em <b>Abrir</b>. No app, toque em <b>Entrar com código</b> e cole <b style="letter-spacing:.06em">${cod}</b>.`}</p>`;
+  const obter = CEL_IOS() ? 'Obter' : 'Instalar';
+  if (resp) return '<button type="button" class="ob-link" data-sh="abrir-app" data-v="">Prefiro responder pelo app</button>';
+  return `<button type="button" class="btn primary block" data-sh="abrir-app" data-v="${cod}" style="padding-block:16px;font-size:17px">Abrir o app</button>
+    <ol class="passos-app"><li>Na loja, toque em <b>Abrir</b>. Se ainda não tem o app, toque em <b>${obter}</b>: é grátis.</li><li>No app, toque em <b>Entrar com código</b> e cole: <b class="cod">${cod}</b> (já vai copiado).</li></ol>`;
 }
+const heroLink = t => `<div class="ob-hero"><div class="ob-logo">Pelota<br><span>FC</span></div><p>${t}</p></div>`;
+// quem chegou pelo Vou/Não vou vê a resposta escolhida e já o formulário de entrar
+function respBanner() { const rv = respGuardada(); if (!rv) return '';
+  return `<div class="banner due" style="margin:0 0 4px"><span><b>${rv.r === 'sim' ? 'Você escolheu: ✓ Vou' : rv.r === 'nao' ? 'Você escolheu: ✕ Não vou' : 'Responda à pelada'}</b><br>${rv.r === 'ver' ? 'Entre na sua conta para responder.' : 'Entre na sua conta e a resposta é registrada na hora.'}</span></div>`; }
 
 function mostrarCasca(on) {
   if (on && $('shell').hidden) $('shell').dataset.tela = ''; // voltou de dentro de uma pelada: a carta não anima
@@ -276,18 +282,21 @@ function render() {
     let logado = false; try { logado = localStorage.getItem('pf_logado') === '1'; } catch (e) {}
     h = (logado ? '<div class="ob-top"><span class="ob-sim" style="background:var(--pitch);color:var(--pitch-ink)">PELOTA FC</span><span class="eu-av" style="visibility:hidden"></span></div>' : '') + HERO_BOAS;
   }
-  if (t === 'boas') h = `${HERO_BOAS}
-    ${respGuardada() ? `<div class="banner due"><span><b>Entre na sua conta para responder.</b><br>Assim que você entrar, sua resposta da pelada é registrada.</span></div>` : ls.get('pelada.convite') ? `<div class="banner due"><span><b>Você recebeu um convite!</b><br>Crie sua conta ou entre para participar.</span></div>` : ''}
-    ${respGuardada() ? '<button class="btn primary block" data-sh="ir" data-v="login">Entrar e responder aqui</button>' + abrirAppHTML() + '<button class="btn block" data-sh="ir" data-v="criar">Criar conta</button>'
-      : ls.get('pelada.convite') && abrirAppHTML() ? abrirAppHTML() + '<button class="btn block" data-sh="ir" data-v="login">Entrar por aqui, sem o app</button><button class="btn block" data-sh="ir" data-v="criar">Criar conta</button>'
-      : '<button class="btn primary block" data-sh="ir" data-v="criar">Criar conta</button><button class="btn block" data-sh="ir" data-v="login">Já tenho conta</button>'}
+  const abrirApp = t === 'boas' && !respGuardada() && ls.get('pelada.convite') ? abrirAppHTML() : '';
+  if (t === 'boas' && abrirApp) h = `${heroLink('Você recebeu um convite para uma pelada!')}${abrirApp}
+    <button class="btn block" data-sh="ir" data-v="login">Continuar pelo navegador</button>`;
+  else if (t === 'boas') h = `${HERO_BOAS}
+    ${respGuardada() ? respBanner() : ls.get('pelada.convite') ? `<div class="banner due"><span><b>Você recebeu um convite!</b><br>Crie sua conta ou entre para participar.</span></div>` : ''}
+    <button class="btn primary block" data-sh="ir" data-v="criar">Criar conta</button>
+    <button class="btn block" data-sh="ir" data-v="login">Já tenho conta</button>
     ${linkRecebido() ? '' : '<button class="btn block" data-sh="ler-qr">📷 Recebi um QR Code de convite</button>'}`;
-  if (t === 'login') h = HERO_BOAS + `<div class="ob-troca"><h2>Entrar</h2><p class="lead">Bem-vindo de volta.</p>
+  if (t === 'login') h = HERO_BOAS + `<div class="ob-troca">${respGuardada() ? respBanner() : ''}<h2>Entrar</h2><p class="lead">${respGuardada() && !NATIVO() ? 'Use o mesmo e-mail e senha do app.' : 'Bem-vindo de volta.'}</p>
     <form id="f-login" class="stack" novalidate>
       <label class="field"><span>E-mail</span><input type="email" id="l-email" autocomplete="email" inputmode="email" placeholder="seu@email.com" required></label>
       <label class="field"><span>Senha</span><input type="password" id="l-senha" autocomplete="current-password" placeholder="Sua senha" required></label>
       <button class="btn primary block" type="submit">Entrar</button></form>
     <button class="ob-link" data-sh="reset">Esqueci minha senha</button>
+    ${respGuardada() ? abrirAppHTML() : ''}
     <p class="sub" style="text-align:center">Não tem conta? <button class="ob-link" data-sh="ir" data-v="criar">Criar conta</button></p>
     <button class="ob-link ob-voltar" data-sh="ir" data-v="boas">‹ Voltar</button></div>`;
   if (t === 'criar') h = HERO_BOAS + `<div class="ob-troca"><h2>Criar conta</h2><p class="lead">Leva menos de um minuto.</p>
@@ -448,7 +457,8 @@ function render() {
   if (t === 'nova' || t === 'formar') h = telaFormar();
   if (t === 'codigo') h = topo('minhas') + `<h2>Entrar numa pelada</h2><p class="lead">Leia o QR Code de quem já está na pelada, ou digite o código de 6 letras.</p>
     <button class="btn primary block" data-sh="ler-qr" style="padding-block:16px;font-size:16px">📷 Ler QR Code do convite</button>
-    <div class="ob-div">ou digite o código</div>
+    <div class="ob-div">ou use o código</div>
+    ${CEL_IOS() && navigator.clipboard && navigator.clipboard.readText ? '<button class="btn block" type="button" data-sh="colar-codigo">Colar o código copiado</button>' : ''}
     <form id="f-codigo" class="stack" novalidate><label class="field"><span>Código</span><input type="text" id="cod" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="Ex.: SAB8H2" style="text-transform:uppercase;font-size:22px;letter-spacing:.15em;text-align:center" value="${escH(ls.get('pelada.convite') || '')}"></label>
     <button class="btn block" type="submit">Buscar pelada</button></form>`;
   if (t === 'convite' && CONVITE) { const G = CONVITE.grupo; const pre = UIp.prefere || 'mensalista';
@@ -2270,6 +2280,8 @@ document.addEventListener('click', async e => {
   if (a === 'fg-esc-orig' && FG && FG.escCmp) fgSalvarEscudo(FG.escCmp.orig);
   if (a === 'fg-entrar') { const g = FG && FG.gid; FG = null; if (g) abrirGrupo(g); else ir('minhas'); }
   if (a === 'qr-grupo') { UIp.qrg = v; ir('qr-grupo'); }
+  if (a === 'colar-codigo') { let x = ''; try { x = extrairCodigo(await navigator.clipboard.readText()) || ''; } catch (err) { }
+    if (x) { if ($('cod')) $('cod').value = x; buscarCodigo(x); } else { if ($('cod')) $('cod').focus(); aviso('Não achei um código copiado. Digite as 6 letras.'); } }
   if (a === 'abrir-app') { if (v) { try { await navigator.clipboard.writeText(v); aviso('Código copiado.'); } catch (err) { aviso('O código é ' + v); } } const u = urlLojaCel(); if (u) location.href = u; }
   if (a === 'copiar-qrg') { try { await navigator.clipboard.writeText(UIp.qrLink); aviso('Link da pelada copiado.'); } catch (err) { aviso(UIp.qrLink); } }
   if (a === 'share-qrg') { try { await navigator.share({ title: 'Pelota FC', text: UIp.qrTxt }); } catch (err) { } }
@@ -2307,6 +2319,10 @@ function vtRedesenha() { const y = window.scrollY; render(); window.scrollTo(0, 
   UIp.gf = UIp.gf && !Array.isArray(UIp.gf.reg) ? UIp.gf : gfNovo(); UIp.gf[el.dataset.gf] = el.value; if (el.dataset.gf === 'reg') { UIp.gf.uf = ''; UIp.gf.cidade = ''; } if (el.dataset.gf === 'uf') UIp.gf.cidade = '';
   if (el.dataset.gf === 'q') { const box = $('gf-lista'); if (box) box.innerHTML = listaGruposHTML(); } else if (tipo === 'change') render();
 }));
+// colou o código do convite: busca a pelada na hora, sem precisar tocar em "Buscar pelada" (aceita também o link inteiro do convite)
+document.addEventListener('paste', e => { if (!e.target || e.target.id !== 'cod') return;
+  const x = extrairCodigo((e.clipboardData && e.clipboardData.getData('text')) || ''); if (!x) return;
+  e.preventDefault(); e.target.value = x; buscarCodigo(x); });
 document.addEventListener('input', e => {
   if (TELA !== 'donolista' || !e.target.hasAttribute || !e.target.hasAttribute('data-dlq')) return; UIp.dlq = e.target.value; const box = $('dl-lista'); if (box) box.innerHTML = listaDonoHTML(); });
 document.addEventListener('input', e => {
@@ -2385,7 +2401,7 @@ function telaSoLoja(L) {
   window.SO_LOJA = true; mostrarCasca(true); $('shell').dataset.tela = 'soloja';
   $('shell').innerHTML = `<div class="ob-in" style="display:grid;gap:14px;align-content:start;min-height:0;height:auto"><div class="ob-hero"><div class="ob-logo">Pelota<br><span>FC</span></div>
     <p>${convite ? (resp ? 'Sua pelada está esperando a sua resposta no app.' : 'Você recebeu um convite para uma pelada!') : android || ios ? 'O Pelota FC agora é um app de celular. Toque no botão para abrir o app ou baixar na loja. É grátis.' : 'O Pelota FC é um app de celular e não abre pelo computador. Baixe no seu celular: é grátis.'}</p></div>
-    ${extra}${convite ? jaTem + cx(`<b style="font-size:17px">Ainda não tem?</b><span>Baixe grátis, crie sua conta e use o código <b style="letter-spacing:.06em">${COD}</b> em <b>Entrar com código</b>.</span>${botoes}`) : `<div style="display:grid;gap:10px;align-content:start">${botoes}</div>`}
+    ${extra}${convite && (android || ios) ? cx(abrirAppBotao(COD, false)) : convite ? jaTem + cx(`<b style="font-size:17px">Ainda não tem?</b><span>Baixe grátis, crie sua conta e use o código <b style="letter-spacing:.06em">${COD}</b> em <b>Entrar com código</b>.</span>${botoes}`) : `<div style="display:grid;gap:10px;align-content:start">${botoes}</div>`}
     <p class="sub" style="text-align:center;margin:0"><a style="color:inherit" href="/">Conhecer o Pelota FC</a> · <a style="color:inherit" href="/privacidade.html">Privacidade</a> · <a style="color:inherit" href="/termos.html">Termos</a></p></div>`;
 }
 
@@ -2400,7 +2416,7 @@ function telaSoLoja(L) {
   B.onAuth(async u => {
     const antes = EU && EU.uid;
     EU = u;
-    if (!u) { if (ABERTO || antes) { window.pararPelada(); if (unsubGrupo) unsubGrupo(); if (unsubPerfil) unsubPerfil(); ABERTO = null; PERFIL = null; GRUPOS = {}; } if (UNSUB_ATL) { UNSUB_ATL(); UNSUB_ATL = null; ATLETA = null; } if (UNSUB_NG) { UNSUB_NG(); UNSUB_NG = null; NGERAL = null; } if (UNSUB_DUV) { UNSUB_DUV(); UNSUB_DUV = null; } if (UNSUB_DUV_DONO) { UNSUB_DUV_DONO(); UNSUB_DUV_DONO = null; DUV_DONO = null; } INTRO_VISTA = false; ir('boas'); return; }
+    if (!u) { if (ABERTO || antes) { window.pararPelada(); if (unsubGrupo) unsubGrupo(); if (unsubPerfil) unsubPerfil(); ABERTO = null; PERFIL = null; GRUPOS = {}; } if (UNSUB_ATL) { UNSUB_ATL(); UNSUB_ATL = null; ATLETA = null; } if (UNSUB_NG) { UNSUB_NG(); UNSUB_NG = null; NGERAL = null; } if (UNSUB_DUV) { UNSUB_DUV(); UNSUB_DUV = null; } if (UNSUB_DUV_DONO) { UNSUB_DUV_DONO(); UNSUB_DUV_DONO = null; DUV_DONO = null; } INTRO_VISTA = false; ir(respGuardada() ? 'login' : 'boas'); return; }
     if (antes === u.uid) return;
     enviarFilaErros();
     ir('carregando'); await depoisDoLogin();
