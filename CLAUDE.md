@@ -32,7 +32,7 @@ No ar em https://pelotafc.com.br/app.
 
 ## COMECE POR AQUI (situação em 17/12/2026, 19h30)
 
-No ar: versão 20261217a; `main` e `previa-grupos` com o mesmo app (só este guia pode estar mais novo na previa). Próximos passos, em ordem:
+No ar: versão 20261217a; a `previa-grupos` tem a mais a 20261217b (item 10), esperando "Publique". Próximos passos, em ordem:
 1. **18/12, domínio:** Firebase → Hosting: conferir se pelotafc.com.br está "Conectado" (em 17/12, 19h25 estava "Criando certificado"). **17/12, por volta de 19h30, conferido de fora:** https://pelotafc.com.br abre com o cadeado e o DNS do Google mostra só 199.36.158.100 (Firebase); falta a foto dele com o "Conectado". O www ainda está no GitHub (CNAME peladafc.github.io) e abre. Passo do www começado com ele no mesmo dia. Depois passar o **www**: adicionar www.pelotafc.com.br no Firebase redirecionando para pelotafc.com.br e trocar o CNAME www no Registro.br, com foto antes de salvar.
 2. **19 ou 20/12, se tudo estiver firme:** Fase 4 (desligar o GitHub Pages e deixar o repositório privado). Até lá o GitHub é a reserva para voltar atrás.
 3. **StoneX** (com a titular): faltam 2 anexos do e-CAC; ver o item 5 de "ONDE ESTAMOS". Só consultar e baixar.
@@ -40,8 +40,9 @@ No ar: versão 20261217a; `main` e `previa-grupos` com o mesmo app (só este gui
 5. **Conta de faturamento do Google antes de 06/01/2027:** pode ter custo, só com o sim dele.
 6. **Versão 1.1** (assinatura pela Apple, conferência no servidor, plugin no Android, links do site): oferecida, ele ainda não respondeu. Montar antes de fechar o repositório economiza os minutos de Mac.
 7. **Instagram:** em 17/12 saíram "A nota dele" (8h) e o Reel do Dudu (19h). Metricool (17/12, 14h30): 4 a 9 pessoas alcançadas por post e 7 seguidores em 16/12: o problema é alcance. Sugerido: segurar posts novos por uns 3 dias, ver os números do Reel, falar com organizadores de pelada e quadras (post em conjunto). Não comprar seguidores nem turbinar por enquanto. Próximo post sem balão de conversa. Localização: revezar bairros do Recife.
-8. **Esperando ele:** nomes de 2 ou 3 organizadores de pelada ou quadras, para escrever as mensagens; teste do convite com o cartão grande no WhatsApp; trocar ou não o emoji 📅 da Convocação.
+8. **Esperando ele:** nomes de 2 ou 3 organizadores de pelada ou quadras, para escrever as mensagens; trocar ou não o emoji 📅 da Convocação.
 9. Refazer o cartaz das quadras nas cores aprovadas, antes de ele imprimir.
+10. **Convite não abre o app instalado** (ele testou em 17/12, 19h35, iPhone: o cartão grande no WhatsApp ✅ funciona, mas tocar no link abre a página "Baixe o Pelota FC" e o botão vai para a App Store, mesmo com o app instalado). Causa: os apps 1.0 das lojas não têm os links do site ligados (ver item 2 de "ONDE ESTAMOS"); só a versão 1.1 resolve, e vale também para os links Vou/Não vou das mensagens do WhatsApp. **Paliativo na previa-grupos (20261217b, só visual, sem Cloud Shell; ESPERANDO "Publique"):** `telaSoLoja` separa "Já tem o app?" (passos + "Copiar código", `soloja-copiar`) de "Ainda não tem?" (botão da loja); link com `p=` (Vou/Não vou) mostra como responder dentro do app. Prévia: `?mock=1&soapp=1&c=VKP5SU` (e `&p=x`).
 
 ## Estado do produto (resumo)
 
