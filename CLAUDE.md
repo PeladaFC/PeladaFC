@@ -33,7 +33,7 @@ No ar em https://pelotafc.com.br/app.
 ## COMECE POR AQUI (situação em 17/12/2026, 19h30)
 
 No ar: versão 20261217a; `main` e `previa-grupos` com o mesmo app (só este guia pode estar mais novo na previa). Próximos passos, em ordem:
-1. **18/12, domínio:** Firebase → Hosting: conferir se pelotafc.com.br está "Conectado" (em 17/12, 19h25 estava "Criando certificado"). Depois passar o **www**: adicionar www.pelotafc.com.br no Firebase redirecionando para pelotafc.com.br e trocar o CNAME www no Registro.br, com foto antes de salvar.
+1. **18/12, domínio:** Firebase → Hosting: conferir se pelotafc.com.br está "Conectado" (em 17/12, 19h25 estava "Criando certificado"). **17/12, por volta de 19h30, conferido de fora:** https://pelotafc.com.br abre com o cadeado e o DNS do Google mostra só 199.36.158.100 (Firebase); falta a foto dele com o "Conectado". O www ainda está no GitHub (CNAME peladafc.github.io) e abre. Passo do www começado com ele no mesmo dia. Depois passar o **www**: adicionar www.pelotafc.com.br no Firebase redirecionando para pelotafc.com.br e trocar o CNAME www no Registro.br, com foto antes de salvar.
 2. **19 ou 20/12, se tudo estiver firme:** Fase 4 (desligar o GitHub Pages e deixar o repositório privado). Até lá o GitHub é a reserva para voltar atrás.
 3. **StoneX** (com a titular): faltam 2 anexos do e-CAC; ver o item 5 de "ONDE ESTAMOS". Só consultar e baixar.
 4. **Small Business Program:** esperar o e-mail da Apple e anotar a data da aprovação.
