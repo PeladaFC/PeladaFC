@@ -236,6 +236,23 @@ if (respUrl) { ls.set('pelota.resp', JSON.stringify(respUrl)); history.replaceSt
 function respGuardada() { try { const r = JSON.parse(ls.get('pelota.resp') || 'null'); return r && r.p && Date.now() - r.t < 30 * 60e3 ? r : null; } catch (e) { return null; } }
 if (pend && !respUrl) { ls.set('pelada.convite', pend.toUpperCase()); history.replaceState(null, '', location.pathname + (MOCK ? '?mock=1' : '')); }
 
+// Link recebido (convite ou Vou/Não vou) e ainda sem entrar na conta.
+const linkRecebido = () => !!(respGuardada() || ls.get('pelada.convite'));
+// Botão único "copiar o código e abrir o app", só no navegador do celular. O app 1.0 ainda não abre por link (só na 1.1):
+// o caminho possível é a página do Pelota na loja, que para quem já tem o app mostra "Abrir".
+const CEL_IOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const CEL_AND = () => /Android/i.test(navigator.userAgent);
+function urlLojaCel() { const L = window.LOJA_CFG || {}; return CEL_IOS() ? (L.apple || APPLE_URL) : CEL_AND() ? (L.play || PLAY_URL) : ''; }
+function abrirAppHTML() {
+  if (NATIVO() || !urlLojaCel()) return '';
+  const rv = respGuardada(), cod = rv ? '' : escH(String(ls.get('pelada.convite') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase());
+  return abrirAppBotao(cod, !!rv);
+}
+function abrirAppBotao(cod, resp) {
+  return `<button type="button" class="btn block${resp ? '' : ' primary'}" data-sh="abrir-app" data-v="${cod}">${resp ? 'Responder pelo app' : 'Copiar código e abrir o app'}</button>
+    <p class="sub" style="text-align:center;margin:0">${resp ? 'Na loja, toque em <b>Abrir</b>. No app, entre na sua pelada e toque em <b>Vou</b> ou <b>Não vou</b>.' : `Na loja, toque em <b>Abrir</b>. No app, toque em <b>Entrar com código</b> e cole <b style="letter-spacing:.06em">${cod}</b>.`}</p>`;
+}
+
 function mostrarCasca(on) {
   if (on && $('shell').hidden) $('shell').dataset.tela = ''; // voltou de dentro de uma pelada: a carta não anima
   $('shell').hidden = !on; $('app').hidden = on; $('nav').hidden = on;
@@ -251,7 +268,7 @@ function topo(voltar, dir) {
 function render() {
   if (window.SO_LOJA) return; // app só pelas lojas: a tela "Baixe o app" não é trocada
   const el = $('shell'); let h = '';
-  if (TELA === 'boas' && !INTRO_VISTA) TELA = 'intro';
+  if (TELA === 'boas' && !INTRO_VISTA && !linkRecebido()) TELA = 'intro'; // quem chegou por um link de convite ou de presença vai direto ao ponto
   const t = TELA;
   if (t === 'intro') { el.innerHTML = telaIntro(); el.dataset.tela = t; try { localStorage.setItem('pf_logado', '0'); } catch (e) {} iniciarIntro(); return; }
   if (t === 'carregando') { // o mesmo cartão da tela inicial: nada pisca ao abrir
@@ -261,9 +278,10 @@ function render() {
   }
   if (t === 'boas') h = `${HERO_BOAS}
     ${respGuardada() ? `<div class="banner due"><span><b>Entre na sua conta para responder.</b><br>Assim que você entrar, sua resposta da pelada é registrada.</span></div>` : ls.get('pelada.convite') ? `<div class="banner due"><span><b>Você recebeu um convite!</b><br>Crie sua conta ou entre para participar.</span></div>` : ''}
-    <button class="btn primary block" data-sh="ir" data-v="criar">Criar conta</button>
-    <button class="btn block" data-sh="ir" data-v="login">Já tenho conta</button>
-    ${ls.get('pelada.convite') ? '' : '<button class="btn block" data-sh="ler-qr">📷 Recebi um QR Code de convite</button>'}`;
+    ${respGuardada() ? '<button class="btn primary block" data-sh="ir" data-v="login">Entrar e responder aqui</button>' + abrirAppHTML() + '<button class="btn block" data-sh="ir" data-v="criar">Criar conta</button>'
+      : ls.get('pelada.convite') && abrirAppHTML() ? abrirAppHTML() + '<button class="btn block" data-sh="ir" data-v="login">Entrar por aqui, sem o app</button><button class="btn block" data-sh="ir" data-v="criar">Criar conta</button>'
+      : '<button class="btn primary block" data-sh="ir" data-v="criar">Criar conta</button><button class="btn block" data-sh="ir" data-v="login">Já tenho conta</button>'}
+    ${linkRecebido() ? '' : '<button class="btn block" data-sh="ler-qr">📷 Recebi um QR Code de convite</button>'}`;
   if (t === 'login') h = HERO_BOAS + `<div class="ob-troca"><h2>Entrar</h2><p class="lead">Bem-vindo de volta.</p>
     <form id="f-login" class="stack" novalidate>
       <label class="field"><span>E-mail</span><input type="email" id="l-email" autocomplete="email" inputmode="email" placeholder="seu@email.com" required></label>
@@ -2252,7 +2270,7 @@ document.addEventListener('click', async e => {
   if (a === 'fg-esc-orig' && FG && FG.escCmp) fgSalvarEscudo(FG.escCmp.orig);
   if (a === 'fg-entrar') { const g = FG && FG.gid; FG = null; if (g) abrirGrupo(g); else ir('minhas'); }
   if (a === 'qr-grupo') { UIp.qrg = v; ir('qr-grupo'); }
-  if (a === 'soloja-copiar') { try { await navigator.clipboard.writeText(v); b.textContent = '✓ Código copiado. Agora abra o app'; } catch (err) { aviso('O código é ' + v); } }
+  if (a === 'abrir-app') { if (v) { try { await navigator.clipboard.writeText(v); aviso('Código copiado.'); } catch (err) { aviso('O código é ' + v); } } const u = urlLojaCel(); if (u) location.href = u; }
   if (a === 'copiar-qrg') { try { await navigator.clipboard.writeText(UIp.qrLink); aviso('Link da pelada copiado.'); } catch (err) { aviso(UIp.qrLink); } }
   if (a === 'share-qrg') { try { await navigator.share({ title: 'Pelota FC', text: UIp.qrTxt }); } catch (err) { } }
   if (a === 'copiar-app') { try { await navigator.clipboard.writeText(LINK_BAIXAR); aviso('Link do app copiado.'); } catch (err) { aviso(LINK_BAIXAR); } }
@@ -2357,10 +2375,10 @@ function telaSoLoja(L) {
   // (só com os links do site na versão 1.1). Por isso a página separa quem já tem o app de quem ainda não tem.
   const COD = escH(cod.toUpperCase()), resp = !!q.get('p');
   const cx = h => `<div class="banner" style="display:grid;gap:10px;margin:0;padding:14px;font-size:15px;line-height:1.45;justify-content:stretch">${h}</div>`;
-  const passos = resp ? '1. Abra o <b>Pelota FC</b> no seu celular.<br>2. Toque na sua pelada.<br>3. Na aba Jogo, toque em <b>Vou</b> ou <b>Não vou</b>.'
-    : `1. Copie o código <b style="letter-spacing:.06em">${COD}</b>.<br>2. Abra o <b>Pelota FC</b> no seu celular.<br>3. Toque em <b>Entrar com código</b> e cole.`;
+  const passos = android || ios ? '' : resp ? '<span>Abra o <b>Pelota FC</b> no seu celular, entre na sua pelada e toque em <b>Vou</b> ou <b>Não vou</b>.</span>'
+    : `<span>Abra o <b>Pelota FC</b> no seu celular, toque em <b>Entrar com código</b> e use <b style="letter-spacing:.06em">${COD}</b>.</span>`;
   const convite = cod && q.get('mp') !== 'ok';
-  const jaTem = convite ? cx(`<b style="font-size:17px">Já tem o app?</b><span>${passos}</span>${resp ? '' : `<button type="button" class="btn primary block" data-sh="soloja-copiar" data-v="${COD}">Copiar código ${COD}</button>`}`) : '';
+  const jaTem = convite ? cx(`<b style="font-size:17px">Já tem o app?</b>${passos}${android || ios ? abrirAppBotao(COD, resp) : ''}`) : '';
   const botoes = android ? bt(play, convite ? 'Baixar na Google Play' : 'Abrir ou baixar na Google Play', convite ? '' : 'primary')
     : ios ? bt(apple, convite ? 'Baixar na App Store' : 'Abrir ou baixar na App Store', convite ? '' : 'primary')
     : bt(play, 'Baixar na Google Play (Android)', 'primary') + bt(apple, 'Baixar na App Store (iPhone)');
