@@ -251,8 +251,9 @@ function abrirAppHTML() {
 function abrirAppBotao(cod, resp) {
   const obter = CEL_IOS() ? 'Obter' : 'Instalar';
   if (resp) return '<button type="button" class="ob-link" data-sh="abrir-app" data-v="">Prefiro responder pelo app</button>';
-  return `<button type="button" class="btn primary block" data-sh="abrir-app" data-v="${cod}" style="padding-block:16px;font-size:17px">Abrir o app</button>
-    <ol class="passos-app"><li>Na loja, toque em <b>Abrir</b>. Se ainda não tem o app, toque em <b>${obter}</b>: é grátis.</li><li>No app, toque em <b>Entrar com código</b> e cole: <b class="cod">${cod}</b> (já vai copiado).</li></ol>`;
+  return `<div class="cod-conv"><span>Código do convite</span><b>${cod}</b></div>
+    <button type="button" class="btn primary block" data-sh="abrir-app" data-v="${cod}" style="padding-block:16px;font-size:17px">Copiar código e abrir o app</button>
+    <ol class="passos-app"><li>O código é copiado e a loja abre. Lá, toque em <b>Abrir</b> (ou <b>${obter}</b>, se ainda não tem o app).</li><li>No app, toque em <b>Entrar com código</b>.</li><li>${CEL_IOS() ? 'Toque em <b>Colar o código copiado</b>' : 'Cole o código no campo'}. Pronto, a pelada aparece.</li></ol>`;
 }
 const heroLink = t => `<div class="ob-hero"><div class="ob-logo">Pelota<br><span>FC</span></div><p>${t}</p></div>`;
 // quem chegou pelo Vou/Não vou vê a resposta escolhida e já o formulário de entrar
@@ -2282,7 +2283,7 @@ document.addEventListener('click', async e => {
   if (a === 'qr-grupo') { UIp.qrg = v; ir('qr-grupo'); }
   if (a === 'colar-codigo') { let x = ''; try { x = extrairCodigo(await navigator.clipboard.readText()) || ''; } catch (err) { }
     if (x) { if ($('cod')) $('cod').value = x; buscarCodigo(x); } else { if ($('cod')) $('cod').focus(); aviso('Não achei um código copiado. Digite as 6 letras.'); } }
-  if (a === 'abrir-app') { if (v) { try { await navigator.clipboard.writeText(v); aviso('Código copiado.'); } catch (err) { aviso('O código é ' + v); } } const u = urlLojaCel(); if (u) location.href = u; }
+  if (a === 'abrir-app') { if (v) { try { await navigator.clipboard.writeText(v); b.textContent = '✓ Código copiado. Abrindo a loja…'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copiar código e abrir o app'; }, 6000); } catch (err) { aviso('O código é ' + v); } } const u = urlLojaCel(); if (u) location.href = u; }
   if (a === 'copiar-qrg') { try { await navigator.clipboard.writeText(UIp.qrLink); aviso('Link da pelada copiado.'); } catch (err) { aviso(UIp.qrLink); } }
   if (a === 'share-qrg') { try { await navigator.share({ title: 'Pelota FC', text: UIp.qrTxt }); } catch (err) { } }
   if (a === 'copiar-app') { try { await navigator.clipboard.writeText(LINK_BAIXAR); aviso('Link do app copiado.'); } catch (err) { aviso(LINK_BAIXAR); } }
