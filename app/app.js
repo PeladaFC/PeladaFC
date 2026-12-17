@@ -136,9 +136,9 @@ const POSN = { GOL: 'Goleiro', ZAG: 'Zagueiro', LAT: 'Lateral', VOL: 'Volante', 
 const DIASN = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 // texto de quando é a pelada: fixa (toda semana) ou evento livre (datas a definir)
 function dataBR(iso) { const [y, m, d] = String(iso).split('-').map(Number); const dt = new Date(y, m - 1, d); return `${DIASN[dt.getDay()].toLowerCase()}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; }
-function quandoG(G, curto) { if (G.evento && !G.data) return (curto ? '' : '📅 ') + 'Datas livres';
-  if (G.evento && G.data) return (curto ? '' : '📅 ') + dataBR(G.data) + (G.hora ? (curto ? ' ' : ' às ') + G.hora : '');
-  if (G.dia == null) return G.hora || ''; return curto ? DIASN[G.dia] + ' ' + (G.hora || '') : `📅 ${[0, 6].includes(Number(G.dia)) ? 'Todo' : 'Toda'} ${DIASN[G.dia].toLowerCase()}${G.hora ? ' às ' + G.hora : ''}`; }
+function quandoG(G, curto) { if (G.evento && !G.data) return 'Datas livres';
+  if (G.evento && G.data) return (curto ? '' : '⏰ ') + dataBR(G.data) + (G.hora ? (curto ? ' ' : ' às ') + G.hora : '');
+  if (G.dia == null) return G.hora || ''; return curto ? DIASN[G.dia] + ' ' + (G.hora || '') : `⏰ ${[0, 6].includes(Number(G.dia)) ? 'Todo' : 'Toda'} ${DIASN[G.dia].toLowerCase()}${G.hora ? ' às ' + G.hora : ''}`; }
 // próximo jogo de um grupo (pelo dia fixo ou pela data do evento)
 // só o que o administrador marcou (grupos/{id}.marcadas, mantido pelo app do administrador e pelo servidor); sem pelada marcada, sem 📅
 function proxJogo(G) { if (!G) return null; const agora = Date.now();
