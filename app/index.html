@@ -904,6 +904,7 @@ div.home-hero{cursor:default}
 .home-conv .tile b{font-size:15px;line-height:1.2}
 .home-conv .tile:only-child{grid-column:1/-1}
 #shell .ob-in{padding-top:18px}
+#shell::before{content:'';position:fixed;z-index:5;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg)} /* o que rola não aparece atrás da hora do celular */
 #toast{z-index:95}
 .leitor{position:fixed;inset:0;z-index:92;background:#0B1410;color:#fff;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .leitor[hidden]{display:none!important}
@@ -982,10 +983,10 @@ body.em-suporte #app{padding-top:36px}
 
 <div id="shell" class="ob" hidden></div>
 <div id="leitor" class="leitor" hidden role="dialog" aria-modal="true" aria-label="Ler QR Code"></div>
-<script src="qrcode.js?v=20261216a"></script>
-<script src="br.js?v=20261216a"></script>
-<script src="modelos.js?v=20261216a"></script>
-<script src="core.js?v=20261216a"></script>
-<script type="module" src="app.js?v=20261216a"></script>
+<script src="qrcode.js?v=20261216b"></script>
+<script src="br.js?v=20261216b"></script>
+<script src="modelos.js?v=20261216b"></script>
+<script src="core.js?v=20261216b"></script>
+<script type="module" src="app.js?v=20261216b"></script>
 </body>
 </html>

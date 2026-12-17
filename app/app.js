@@ -166,6 +166,7 @@ function aviso(m) { const t = $('toast'); t.textContent = m; t.hidden = true; vo
 /* ================= Link do app e QR Code ================= */
 const LINK_APP = location.origin + location.pathname;
 window.linkApp = LINK_APP;
+const LINK_BAIXAR = 'https://pelotafc.com.br/baixar'; // link único: iPhone → App Store, Android → Google Play, computador → os dois botões
 window.qrSVG = texto => {
   if (!window.qrcode) return '';
   const q = window.qrcode(0, 'M'); q.addData(texto); q.make();
@@ -173,7 +174,7 @@ window.qrSVG = texto => {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + m} ${y + m}h1v1h-1z`;
   return `<svg viewBox="0 0 ${t} ${t}" width="100%" role="img" aria-label="QR Code" shape-rendering="crispEdges" style="display:block"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
 };
-const MSG_APP = `⚽ *Pelota FC*\nOrganize sua pelada: lista de presença, sorteio de times equilibrados, notas, artilharia e ranking.\n\n👉 ${LINK_APP}\n\n📲 *Para ter o app no celular:*\niPhone: abra o link no Safari → Compartilhar → Adicionar à Tela de Início\nAndroid: abra no Chrome → menu ⋮ → Instalar app`;
+const MSG_APP = `⚽ *Pelota FC*\nOrganize sua pelada: lista de presença, sorteio de times equilibrados, notas, artilharia e ranking.\n\n📲 Baixe grátis no iPhone ou no Android:\n${LINK_BAIXAR}`;
 
 /* ================= Leitor de QR Code ================= */
 let LEITOR = null;
@@ -445,7 +446,7 @@ function render() {
     ${ids.map(g => { const G = GRUPOS[g]; return `<button class="ob-pel" data-sh="qr-grupo" data-v="${g}"><div class="av bg-MEI">${escH((G.nome || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</div><span class="grow"><b>${escH(G.nome || 'Pelada')}</b><span class="sub">${escH(quandoG(G, true))} · código ${escH(G.codigo || '')}</span></span><span class="badge2">QR CODE</span></button>`; }).join('')}`; }
   if (t === 'qr-grupo' && UIp.qrg && GRUPOS[UIp.qrg]) { const G = GRUPOS[UIp.qrg], link = LINK_APP + '?c=' + G.codigo;
     const quando = (G.dia != null || G.data || G.evento) ? quandoG(G) + '\n' : '';
-    const txt = `⚽ Você está convidado pra *${G.nome || 'pelada'}*!\n${quando}\nEntre na pelada pelo app: ${link}\n\n📲 *Para ter o app no celular:*\niPhone: abra o link no Safari → Compartilhar → Adicionar à Tela de Início\nAndroid: abra no Chrome → menu ⋮ → Instalar app`;
+    const txt = `⚽ Você está convidado pra *${G.nome || 'pelada'}*!\n${quando}\nEntre na pelada pelo app: ${link}\n${window.comoInstalar(G.codigo)}`;
     UIp.qrLink = link; UIp.qrTxt = txt;
     h = topo('convidar-pelada') + `<h2>${escH(G.nome || 'Pelada')}</h2><p class="lead">Com este QR Code, a pessoa instala o app e <b>já entra nesta pelada</b>.</p>
     <div style="background:#fff;padding:16px;border-radius:14px;border:1px solid var(--line);width:min(100%,320px);margin:0 auto">${window.qrSVG(link)}</div>
@@ -456,10 +457,10 @@ function render() {
     <button class="btn block" data-sh="copiar-qrg">Copiar link</button>
     ${navigator.share ? '<button class="btn block" data-sh="share-qrg">Compartilhar…</button>' : ''}`; }
   if (t === 'compartilhar') h = topo('minhas') + `<h2>Convidar para o app</h2>
-    <p class="lead">Este é o link do app, sem entrar em nenhuma pelada. A pessoa cria a conta e depois cria a pelada dela ou entra com um código.</p>
-    <div style="background:#fff;padding:16px;border-radius:14px;border:1px solid var(--line);width:min(100%,320px);margin:0 auto">${window.qrSVG(LINK_APP)}</div>
+    <p class="lead">Este é o link para baixar o app: no iPhone abre a App Store e no Android a Google Play. Depois a pessoa cria a conta e forma a pelada dela ou entra com um código.</p>
+    <div style="background:#fff;padding:16px;border-radius:14px;border:1px solid var(--line);width:min(100%,320px);margin:0 auto">${window.qrSVG(LINK_BAIXAR)}</div>
     <p class="sub" style="text-align:center;margin:0">Peça para a pessoa apontar a câmera do celular para o código.</p>
-    <div class="num" style="font-weight:700;text-align:center;word-break:break-all">${escH(LINK_APP)}</div>
+    <div class="num" style="font-weight:700;text-align:center;word-break:break-all">${escH(LINK_BAIXAR)}</div>
     <a class="btn primary block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(MSG_APP)}">Enviar no WhatsApp</a>
     <button class="btn block" data-sh="copiar-app">Copiar link</button>
     ${navigator.share ? '<button class="btn block" data-sh="share-app">Compartilhar…</button>' : ''}
@@ -470,6 +471,7 @@ function render() {
   if (t === 'formar' && FG && el.dataset.tela === 'formar' && FG.rp === FG.p) { const y = window.scrollY; fgLer(); h = telaFormar(); requestAnimationFrame(() => window.scrollTo(0, y)); } // redesenho no meio do preenchimento: não perde o que já foi digitado
   el.innerHTML = `<div class="ob-in${['boas', 'login', 'criar'].includes(t) ? ' ob-centro-baixo' : ''}">${h}</div>`;
   if (t === 'formar' && FG) { FG.rp = FG.p; FG.dir = 0; }
+  if (el.dataset.tela !== t) el.scrollTop = 0; // tela nova começa do topo (a rolagem da tela anterior ficava e o ‹ Voltar ia para baixo da hora)
   el.dataset.tela = t;
   if (['minhas', 'boas', 'login', 'criar'].includes(t)) try { localStorage.setItem('pf_logado', t === 'minhas' ? '1' : '0'); } catch (e) {}
   if (t === 'minhas' && de && de.r.height) animarCarta(el, de);
@@ -608,7 +610,7 @@ function fgEscudoHTML(g) { const nome = (FG && FG.nome) || 'Pelada', ws = nome.s
   return FG && FG.escudo ? `<span class="fg-esc img"><img src="${FG.escudo}" alt="Escudo"></span>` : `<span class="fg-esc"><span>${ini}</span></span>`; }
 function fgLink() { const G = FG && FG.gid && GRUPOS[FG.gid]; return G ? LINK_APP + '?c=' + G.codigo : ''; }
 function fgConviteTxt() { const G = GRUPOS[FG.gid] || {}, quando = (G.dia != null || G.evento) ? quandoG(G) + '\n' : '';
-  return `⚽ Você está convidado pra *${G.nome || 'pelada'}*!\n${quando}\nEntre no grupo pelo app: ${fgLink()}\n\n📲 *Para ter o app no celular:*\niPhone: abra o link no Safari → Compartilhar → Adicionar à Tela de Início\nAndroid: abra no Chrome → menu ⋮ → Instalar app`; }
+  return `⚽ Você está convidado pra *${G.nome || 'pelada'}*!\n${quando}\nEntre no grupo pelo app: ${fgLink()}\n${window.comoInstalar(G.codigo)}`; }
 /* Dicas da primeira vez na tela inicial (mesmo jeito das de dentro da pelada, em core.js: guiaGrupo) */
 let GUIA_CASA_T = 0;
 function guiaCasa() { clearTimeout(GUIA_CASA_T); GUIA_CASA_T = setTimeout(() => {
@@ -2252,7 +2254,7 @@ document.addEventListener('click', async e => {
   if (a === 'qr-grupo') { UIp.qrg = v; ir('qr-grupo'); }
   if (a === 'copiar-qrg') { try { await navigator.clipboard.writeText(UIp.qrLink); aviso('Link da pelada copiado.'); } catch (err) { aviso(UIp.qrLink); } }
   if (a === 'share-qrg') { try { await navigator.share({ title: 'Pelota FC', text: UIp.qrTxt }); } catch (err) { } }
-  if (a === 'copiar-app') { try { await navigator.clipboard.writeText(LINK_APP); aviso('Link do app copiado.'); } catch (err) { aviso(LINK_APP); } }
+  if (a === 'copiar-app') { try { await navigator.clipboard.writeText(LINK_BAIXAR); aviso('Link do app copiado.'); } catch (err) { aviso(LINK_BAIXAR); } }
   if (a === 'share-app') { try { await navigator.share({ title: 'Pelota FC', text: MSG_APP }); } catch (err) { } }
   if (a === 'aceitar') aceitarConvite();
   if (a === 'demo') entrarDemo(TELA === 'dono' ? 'dono' : 'minhas');
