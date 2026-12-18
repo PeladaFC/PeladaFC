@@ -10,6 +10,8 @@ assert.strictEqual(E.resumos({ ...pel, p3: { ...pel.p3, aconteceu: true } }, jog
 assert.strictEqual(E.mudou(pel.p4, { ...pel.p4, stats: {} }), false); // pelada ainda aberta: não gasta leitura
 assert.strictEqual(E.mudou(pel.p4, { ...pel.p4, status: 'encerrada' }), true); assert.strictEqual(E.mudou(base, { ...base, rep: { x: 1 } }), false);
 
+// o caso do Octavio: 4 assistências na pelada e um desconto antigo de 2 → valem as 4
+assert.strictEqual(E.resumos({ p: { data: '2026-10-09', status: 'encerrada', jogaram: ['o'], stats: { o: { g: 1, a: 4 } } } }, { o: { nome: 'O', ajustes: { '2026-10': { g: 0, a: -2 } } } }, ['o']).o.a, 4);
 // banco de mentira: grava só os números (nota e foto ficam); grupo sendo apagado não mexe em nada
 (async () => {
   const faz = P => { const W = {}, col = o => ({ get: async () => ({ empty: !Object.keys(o).length, docs: Object.entries(o).map(([id, d]) => ({ id, data: () => d, get: k => d[k] })) }) });

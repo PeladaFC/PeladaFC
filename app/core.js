@@ -375,7 +375,9 @@ function estatPeriodo(ini,fim){
     const pr=premiosDe(p,pid);for(const k of['mvp','art','gar','def','gol','per'])if(st[pr[k]])st[pr[k]][k]++;
   }
   for(const[id,j] of Object.entries(S.jog))for(const[mes,aj] of Object.entries(j.ajustes||{})){if(!st[id]||!dentro(mes+'-15'))continue;
-    st[id].g+=aj.g||0;st[id].a+=aj.a||0;st[id].ajG+=aj.g||0;st[id].ajA+=aj.a||0}
+    st[id].ajG+=aj.g||0;st[id].ajA+=aj.a||0}
+  // gols de fora das peladas só somam: desconto antigo (negativo) não tira gol nem assistência lançados numa pelada (igual em functions/estat.js)
+  for(const id in st){const s=st[id];s.ajG=Math.max(0,s.ajG);s.ajA=Math.max(0,s.ajA);s.g+=s.ajG;s.a+=s.ajA}
   for(const id in st){const s=st[id];s.g=Math.max(0,s.g);s.a=Math.max(0,s.a);s.media=s.notas.length?sum(s.notas)/s.notas.length:null}
   return{st,total:enc.length};
 }
