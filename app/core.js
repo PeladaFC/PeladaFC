@@ -136,7 +136,7 @@ function pagaEm(p,id){return pagaBase(p,id)&&precoDP(p)>0}
 /* descontos por atleta: {pct:.25|.5} desconto, {v:10} valor combinado, {isento:true} */
 function descDe(p,id){return((p&&p.descontos)||{})[id]||null}
 function aberto(p){return!!(p&&p.dividir&&p.precoDiaria==null)}
-function baseDivisao(p){let tot=Number(p.dividir)||0,w=0;for(const id of jogaram(p).filter(id=>pagaBase(p,id))){const d=descDe(p,id);if(d&&d.isento)continue;if(d&&Number(d.v)>0){tot-=Number(d.v);continue}w+=1-(Number(d&&d.pct)||0)}return w>0?Math.max(0,Math.ceil(tot/w*100)/100):0}
+function baseDivisao(p){let tot=Number(p.dividir)||0,w=0;for(const id of jogaramV(p).filter(id=>pagaBase(p,id))){const d=descDe(p,id);if(d&&d.isento)continue;if(d&&Number(d.v)>0){tot-=Number(d.v);continue}w+=1-(Number(d&&d.pct)||0)}return w>0?Math.max(0,Math.ceil(tot/w*100)/100):0}
 function valorDe(p,id){const d=descDe(p,id);if(d&&d.isento)return 0;if(d&&Number(d.v)>0)return Number(d.v);return Math.round(precoDP(p)*(1-(Number(d&&d.pct)||0))*100)/100}
 function descTxt(d){return!d?'':d.isento?'Isento':Number(d.v)>0?'Valor combinado '+BRL(d.v):d.pct?Math.round(d.pct*100)+'% de desconto':''}
 function valorTxt(p){const v=precoDP(p);if(aberto(p))return BRL(p.dividir)+' dividido'+(v>0?' · hoje dá ~'+BRL(v)+' por atleta':'');return v>0?(PA(p)?BRL(v)+' por atleta':'Diária '+BRL(v)+' para diaristas'):''}
@@ -259,7 +259,16 @@ function sortear(p,T){
 }
 const timesPub=p=>!!(p&&p.times)&&p.publicado!==false;
 function teamMedia(t){const ids=(t.gk?[t.gk]:[]).concat(t.ids);return ids.length?sum(ids.map(notaAtual))/ids.length:0}
-function jogaram(p){if(p.jogaram)return p.jogaram;if(p.times)return p.times.flatMap(t=>(t.gk?[t.gk]:[]).concat(t.ids)).concat((p.goleiros||[]).filter(id=>S.jog[id]));return p.resp||1?lista(p).escalados.concat(lista(p).gks):[]}
+/* Encerrada sozinha e sem sinal de que aconteceu (times, gol/assistência ou voto): não conta jogo, resultado nem diária até o
+   administrador responder "Essa pelada aconteceu?" (p.aconteceu). Igual a semSinal em functions/regras.js.
+   jogaram = o que vale · jogaramV = também enquanto falta a resposta (votação) · jogaramCru = a lista como foi (dinheiro já pago) */
+function semSinal(p){if(!p||!p.encAuto||p.aconteceu===true)return false;if(p.aconteceu===false)return true;
+  return!((p.times||[]).length||Object.values(p.stats||{}).some(x=>x&&(x.g>0||x.a>0))||Object.keys(p.aval||{}).length)}
+function jogaram(p){return semSinal(p)?[]:jogaramCru(p)}
+function jogaramV(p){return p.aconteceu===false?[]:jogaramCru(p)}
+const temVotos=pid=>Object.values(votosDe(pid)).some(v=>Object.keys(v||{}).length);
+function duvidas(){return encerradas().filter(([pid,p])=>semSinal(p)&&p.aconteceu!==false&&!temVotos(pid))}
+function jogaramCru(p){if(p.jogaram)return p.jogaram;if(p.times)return p.times.flatMap(t=>(t.gk?[t.gk]:[]).concat(t.ids)).concat((p.goleiros||[]).filter(id=>S.jog[id]));return p.resp||1?lista(p).escalados.concat(lista(p).gks):[]}
 /* horário de início e término */
 function maisHora(h,min){const[a,b]=String(h||'08:00').split(':').map(Number);const t=((a*60+b+min)%1440+1440)%1440;return pad(Math.floor(t/60))+':'+pad(t%60)}
 function horaIniDe(p){return(p&&p.hora)||cfg().hora}
@@ -271,7 +280,7 @@ function lerJanela(){const h=Math.max(0,Math.min(168,Math.floor(Number(document.
 function janelaTxt(h=janelaH()){const H=Math.floor(h),M=Math.round((h-H)*60);return M?`${H}h${String(M).padStart(2,'0')}`:`${H}h`}
 function fimAval(p){const t=fimDe(p).getTime()+janelaH()*36e5;return p&&p.avalAte?Math.min(t,p.avalAte):t}
 /* quem já votou no pós-jogo (só o admin vê; nunca mostra em quem votou nem as notas) */
-function votantesPos(pid,p){const ids=jogaram(p).filter(id=>S.jog[id]),out=[],comApp=new Set();
+function votantesPos(pid,p){const ids=jogaramV(p).filter(id=>S.jog[id]),out=[],comApp=new Set();
   for(const[u,pr] of Object.entries(S.pres||{})){const jog=pr&&pr.jogador;if(!jog||!ids.includes(jog))continue;comApp.add(jog);
     const alvo=ids.filter(x=>x!==jog),v=((((S.votos||{})[u]||{}).v)||{})[pid]||{},feitos=alvo.filter(x=>Number(v[x])>0).length;
     out.push({jog,feitos,total:alvo.length,st:feitos>=alvo.length?2:feitos?1:0})}
@@ -331,7 +340,7 @@ function analisarVotos(pid){const p=S.pel[pid]||{},base=analiseBase(pid);
 function apurar(pid){return analisarVotos(pid).aval}
 const FECHANDO=new Set();
 function consolidarAvaliacoes(){if(demo||!ADM()||!S.votosOk)return;const now=Date.now();
-  for(const[pid,p] of Object.entries(S.pel)){if(p.aval||FECHANDO.has(pid)||!jogaram(p).length||(!p.times&&p.status!=='encerrada'))continue;
+  for(const[pid,p] of Object.entries(S.pel)){if(p.aval||FECHANDO.has(pid)||!jogaramV(p).length||(semSinal(p)&&!temVotos(pid))||(!p.times&&p.status!=='encerrada'))continue;
     if(now<fimAval(p))continue;FECHANDO.add(pid);patch('peladas/'+pid,{aval:apurar(pid),avalEm:now})}}
 function avalPublicada(p){return!!p.aval}
 // nota do jogo (0 a 10): média das estrelas recebidas × 2, com pelo menos 2 votos
@@ -358,7 +367,7 @@ function trim10(o){return Object.fromEntries(Object.entries(o||{}).sort((x,y)=>S
 function estatPeriodo(ini,fim){
   const dentro=d=>(!ini||d>=ini)&&(!fim||d<fim);
   // conta a pelada encerrada ou com a avaliação já fechada
-  const enc=Object.entries(S.pel).filter(([,p])=>(p.status==='encerrada'||p.aval)&&dentro(p.data));
+  const enc=Object.entries(S.pel).filter(([,p])=>(p.status==='encerrada'||p.aval)&&!semSinal(p)&&dentro(p.data));
   const st={};for(const id in S.jog)st[id]={j:0,g:0,a:0,mvp:0,art:0,gar:0,def:0,gol:0,per:0,notas:[],ajG:0,ajA:0};
   for(const[pid,p] of enc){
     for(const id of jogaram(p)){if(!st[id])continue;st[id].j++;const n=notaJogo(p,pid,id);if(n!=null)st[id].notas.push(n)}
@@ -451,7 +460,7 @@ function proximosAvisos(todos){
 // depois de publicar os times e de fechar a votação, o administrador recebe um alerta com a mensagem pronta para o WhatsApp
 function repasses(){const out=[],cur=atual();
   if(cur&&timesPub(cur[1])&&!(cur[1].rep||{}).times)out.push({k:'times',n:'Times sorteados',pid:cur[0]});
-  const rec=Object.entries(S.pel).filter(([,p])=>p&&p.aval&&!(p.rep||{}).resultado&&Date.now()-new Date(String(p.data).slice(0,10)+'T12:00')<4*864e5).sort((a,b)=>String(b[1].data).localeCompare(String(a[1].data)))[0];
+  const rec=Object.entries(S.pel).filter(([,p])=>p&&p.aval&&Object.keys(p.aval).length&&!semSinal(p)&&!(p.rep||{}).resultado&&Date.now()-new Date(String(p.data).slice(0,10)+'T12:00')<4*864e5).sort((a,b)=>String(b[1].data).localeCompare(String(a[1].data)))[0];
   if(rec)out.push({k:'resultado',n:'Resultado e prêmios',pid:rec[0]});
   return out}
 // em que fase a pelada está: antes do sorteio é Presença; com times é Times; a partir de 1 h antes do início é Jogo e pós-jogo
@@ -755,7 +764,7 @@ function itensJogador(){
   if(!j)return out.sort((a,b)=>b.t-a.t);
   const c=cfg();
   for(const[pid,p] of Object.entries(S.pel)){const q=dShort(p.data)+' das '+horarioTxt(p),LL=localDe(p),onde=LL?' · '+LL.nome:'';
-    if(p.avalEm&&jogaram(p).includes(j)){const rn=rankingNotas(p,pid).filter(x=>x.n!=null),i=rn.findIndex(x=>x.id===j);
+    if(p.avalEm&&Object.keys(p.aval||{}).length&&jogaram(p).includes(j)){const rn=rankingNotas(p,pid).filter(x=>x.n!=null),i=rn.findIndex(x=>x.id===j);
       out.push({id:'notas'+pid,tipo:'resultado',titulo:'Saíram as notas',texto:`Pelada de ${dShort(p.data)}: ${i>=0?`sua nota foi ${fmtN(rn[i].n)} (${i+1}º de ${rn.length}).`:'veja a relação das notas.'}`,t:p.avalEm,act:'notas',arg:pid})}
     if(p.status==='encerrada'){
       const st=(p.stats||{})[j],nj=notaJogo(p,pid,j);if(p.encerradaEm&&jogaram(p).includes(j))out.push({id:'enc'+pid,tipo:'resultado',titulo:'Resultado da pelada',texto:`Pelada de ${dShort(p.data)} encerrada.${typeof nj==='number'?' Sua nota: '+fmtN(nj)+'.':''}${st?.g?' Gols: '+st.g+'.':''}`,t:p.encerradaEm});
@@ -1318,7 +1327,7 @@ function fimRecife(p){const i=horaIniDe(p),f=horaFimDe(p);let t=new Date(`${p.da
 function sincPeladas(){if(demo||!ADM()||!GRUPO||!window.sincronizarGrupo)return;const now=Date.now();
   for(const[pid,p] of Object.entries(S.pel)){if(FECHANDO_ENC.has(pid))continue;
     if(p.status!=='encerrada'&&now>=fimRecife(p)+H_AUTO_ENC*36e5){FECHANDO_ENC.add(pid);patch('peladas/'+pid,{status:'encerrada',jogaram:jogaram(p),encerradaEm:now,encAuto:true,...(aberto(p)?{precoDiaria:baseDivisao(p)}:{})})}
-    else if(p.status==='encerrada'&&p.encAuto&&!p.jogaram){FECHANDO_ENC.add(pid);patch('peladas/'+pid,{jogaram:jogaram(p),...(aberto(p)?{precoDiaria:baseDivisao(p)}:{})})}}
+    else if(p.status==='encerrada'&&p.encAuto&&!p.jogaram){FECHANDO_ENC.add(pid);patch('peladas/'+pid,{jogaram:jogaramCru(p),...(aberto(p)?{precoDiaria:baseDivisao(p)}:{})})}}
   const quer=Object.entries(S.pel).filter(([pid,p])=>p&&p.data&&p.status!=='encerrada'&&!FECHANDO_ENC.has(pid)).sort((a,b)=>a[1].data.localeCompare(b[1].data)||horaIniDe(a[1]).localeCompare(horaIniDe(b[1]))).slice(0,4).map(([pid,p])=>({p:pid,d:p.data,h:horaIniDe(p),f:fimRecife(p)}));
   if(JSON.stringify(quer)!==JSON.stringify(GRUPO.marcadas||null)){GRUPO.marcadas=quer;window.sincronizarGrupo({marcadas:quer})}}
 /* avaliação aberta: avisa no grupo (lista "Minhas peladas") e mostra um alerta grande ao entrar */
@@ -1432,6 +1441,7 @@ function tJogo(A){
   h+=cartaoAvCompleta();
   h+=painelPosJogo();
   if(A)h+=painelAprovar();
+  if(A&&!demo)h+=cartaoAconteceu();
   if(A&&!demo)for(const v of avisosVencidos()){const app=jaNoApp(v);h+=cartaoSw(app?' wa':'',`data-sw="aviso" data-a="${v.id}" data-key="${v.key}"`,app?cartaoTexto(esc(avN(v.a)),subVerde(),''):cartaoTexto(esc(avN(v.a)),'Hora de mandar',`${DIAS3[v.when.getDay()]} ${pad(v.when.getHours())}:${pad(v.when.getMinutes())}`),`<button class="btn sm" data-act="msg" data-v="${v.a.tipo}" data-aviso="${v.id}" data-key="${v.key}">Gerar mensagem</button>`);}
   if(A&&!demo)for(const r of repasses())h+=cartaoSw(' wa',`data-sw="rep" data-p="${r.pid}" data-k="${r.k}"`,cartaoTexto(r.n,subVerde(),''),`<button class="btn sm" data-act="msg" data-v="${r.k}" data-p="${r.pid}" data-rk="${r.k}">Ver mensagem</button>`);
   if(A&&!demo&&(avisosVencidos().length||repasses().length))h+=swDicaTexto();
@@ -1807,9 +1817,9 @@ function sheetGol(pid){const p=S.pel[pid];if(!p)return;const ids=jogaram(p).slic
     ${gl.length?`<div><h3 style="margin:6px 0 2px">Já lançados</h3><div class="sub" style="margin-bottom:4px">Lançou errado? Corrija aqui com − e +.</div><div class="list">${gl.map(id=>`<div class="item" style="flex-wrap:wrap">${avHTML(id)}<div class="grow name" style="min-width:90px">${esc(nm(id))}</div><div class="row" style="gap:6px">${stp(id,'g','Gols')}${stp(id,'a','Assist.')}</div></div>`).join('')}</div></div>`:''}</div>`)}
 /* cartão do jogador depois do término: avaliar a galera e lançar seus gols e assistências */
 function posJogoMeu(){const j=meuJogador();if(!j)return null;
-  return Object.entries(S.pel).filter(([,p])=>jogaram(p).includes(j)&&posAberto(p)).sort((a,b)=>fimDe(b[1])-fimDe(a[1]))[0]||null}
+  return Object.entries(S.pel).filter(([,p])=>jogaramV(p).includes(j)&&posAberto(p)).sort((a,b)=>fimDe(b[1])-fimDe(a[1]))[0]||null}
 function painelPosJogo(){const pp=posJogoMeu();if(!pp)return'';const[pid,p]=pp,j=meuJogador(),doc=S.pres[myId]||{};
-  const outros=jogaram(p).filter(id=>id!==j&&S.jog[id]).sort((a,b)=>nm(a).localeCompare(nm(b)));
+  const outros=jogaramV(p).filter(id=>id!==j&&S.jog[id]).sort((a,b)=>nm(a).localeCompare(nm(b)));
   const meus=meusVotos(pid),feitos=outros.filter(id=>meus[id]).length;
   const L=(doc.lanc||{})[pid],stt=lancStatus(p,myId,L),ap=(p.stats||{})[j]||{};
   const rasc=(UI.lanc&&UI.lanc[pid])||{g:L?L.g:(ap.g||0),a:L?L.a:(ap.a||0)};
@@ -1823,6 +1833,13 @@ function painelPosJogo(){const pp=posJogoMeu();if(!pp)return'';const[pid,p]=pp,j
   const stTxt=stt==='ok'?'✅ Aprovado pelo administrador.':stt==='rec'?'❌ O administrador não aprovou. Confira e envie de novo.':stt==='pend'?'⏳ Enviado. Aguardando a aprovação de um administrador.':'Seus números só contam depois que um administrador aprovar.';
   h+=`<div style="border-top:1px solid var(--line);padding-top:10px"><b>Seus números</b><div class="row" style="gap:12px;margin:8px 0">${stp('g','Gols')}${stp('a','Assist.')}<button class="btn primary" data-act="lanc-enviar" data-p="${pid}">${L?'Enviar de novo':'Enviar'}</button></div><div class="sub">${stTxt}</div></div>`;
   return h+'</div>'}
+/* pelada que o app encerrou sozinho, sem sinal de que aconteceu: o administrador responde (uma por vez, a mais nova primeiro) */
+function botoesAconteceu(pid){return`<div class="lado"><button class="btn" data-act="acont" data-p="${pid}" data-v="nao">Não</button><button class="btn primary" data-act="acont" data-p="${pid}" data-v="sim">Sim</button></div>`}
+function cartaoAconteceu(){const L=duvidas();if(!L.length)return'';const[pid,p]=L[0];
+  return`<div class="panel stack" style="margin-bottom:12px;border-color:var(--card)"><div class="panel-h"><h3>Essa pelada aconteceu?</h3>${L.length>1?`<span class="sub">1 de ${L.length}</span>`:''}</div>
+    <div class="sub" style="margin-top:-4px"><b>${dLong(p.data)}</b>, ${esc(horarioTxt(p))}. Ninguém encerrou. Até você responder, ela não conta como jogo nem cobra diária.</div>${botoesAconteceu(pid)}</div>`}
+function sheetAconteceu(pid){const p=S.pel[pid];if(!p)return;const pagos=Object.values(p.diarias||{}).some(x=>stPag(x));
+  openSheet('Essa pelada aconteceu?',`<div class="stack"><p style="margin:0"><b>${dLong(p.data)}</b>, ${esc(horarioTxt(p))}. O app encerrou sozinho.</p><p class="sub" style="margin:0">${semSinal(p)?'Hoje ela <b>não conta</b> como jogo nem cobra diária.':'Hoje ela <b>conta</b> como jogo.'}${pagos?' Quem já pagou continua no caixa.':''}</p>${botoesAconteceu(pid)}</div>`)}
 function painelAprovar(){const ps=lancPendentes();if(!ps.length)return'';
   return`<div class="panel" style="margin-bottom:12px;border-color:var(--card)"><div class="panel-h"><h3>Gols e assistências para aprovar</h3><span class="cnt" style="font-size:12px;font-weight:700;background:var(--card);color:var(--card-ink);border-radius:10px;padding:2px 8px">${ps.length}</span></div><div class="list">
     ${ps.map(x=>{const ap=(x.p.stats||{})[x.j]||{};return`<div class="item">${avHTML(x.j)}<div class="grow"><div class="name">${esc(nm(x.j))}</div><div class="sub">${dShort(x.p.data)} · ⚽ ${x.L.g||0} gol${x.L.g===1?'':'s'} · 🅰️ ${x.L.a||0} assist.${(ap.g||ap.a)?` <span class="muted">(hoje: ${ap.g||0} e ${ap.a||0})</span>`:''}</div></div>
@@ -1833,7 +1850,7 @@ function renderHist(A){
   let h=destaquesMini(enc[0][0],enc[0][1])+`<div class="panel" style="margin-top:16px"><div class="panel-h"><h3>Últimas peladas</h3></div>`;
   for(const[pid,p] of show){const pr=premiosDe(p,pid);
     const vAb=A&&!p.aval&&Date.now()<fimAval(p);
-    h+=`<div class="hist"><div class="grow"><div class="row" style="gap:8px;align-items:center"><b class="num">${dShort(p.data)}</b>${vAb?`<button class="btn sm warn vt-chip" data-act="votacao-pel" data-p="${pid}">Votação aberta</button>`:''}${A?`<button class="btn sm ed-chip" data-act="editar-pel" data-p="${pid}">✏️ Editar</button>`:''}</div><div class="sub">${jogaram(p).length} jogadores</div></div>${(()=>{const dq=A||PREMIOS_ARTE.some(k=>premiosVis(p,pid)[k]);return`<div class="row hist-bt" style="gap:6px;grid-template-columns:repeat(${dq?3:2},1fr)"><button class="btn sm" data-act="notas-pel" data-p="${pid}">Notas</button><button class="btn sm" data-act="equipes-pel" data-p="${pid}">Times</button>${dq?`<button class="btn sm dq-bt" data-act="destaques-pel" data-p="${pid}">⭐ Destaques</button>`:''}</div>`})()}</div>`}
+    h+=`<div class="hist"><div class="grow"><div class="row" style="gap:8px;align-items:center"><b class="num">${dShort(p.data)}</b>${vAb?`<button class="btn sm warn vt-chip" data-act="votacao-pel" data-p="${pid}">Votação aberta</button>`:''}${A?`<button class="btn sm ed-chip" data-act="editar-pel" data-p="${pid}">✏️ Editar</button>`:''}${A&&p.encAuto&&p.aconteceu!==true?`<button class="btn sm ed-chip" style="margin-left:0" data-act="acont-ver" data-p="${pid}">Aconteceu?</button>`:''}</div><div class="sub">${semSinal(p)?(p.aconteceu===false?'Não aconteceu':'Falta confirmar se aconteceu'):jogaram(p).length+' jogadores'}</div></div>${(()=>{const dq=A||PREMIOS_ARTE.some(k=>premiosVis(p,pid)[k]);return`<div class="row hist-bt" style="gap:6px;grid-template-columns:repeat(${dq?3:2},1fr)"><button class="btn sm" data-act="notas-pel" data-p="${pid}">Notas</button><button class="btn sm" data-act="equipes-pel" data-p="${pid}">Times</button>${dq?`<button class="btn sm dq-bt" data-act="destaques-pel" data-p="${pid}">⭐ Destaques</button>`:''}</div>`})()}</div>`}
   if(enc.length>3)h+=`<button class="btn sm block" style="margin-top:8px" data-act="hist">${UI.showHist?'Mostrar menos':'Ver todas ('+enc.length+')'}</button>`;
   return h+'</div>';
 }
@@ -2091,7 +2108,7 @@ const AVISOS_AUTO=[
   {g:'lista',k:'prazopix',e:'⌛',n:'Prazo do Pix do diarista',q:'30 min sem pagar: a vaga passa para o próximo da fila',p:'o diarista e o próximo',pa:1},
   {g:'lista',k:'presenca',e:'📋',n:'Movimento da lista',q:'quando alguém confirma, desiste ou pede vaga',p:'administradores'},
   {g:'jogo',k:'times',e:'🎲',n:'Times sorteados',q:'quando você publica os times',p:'cada jogador, com o seu time'},
-  {g:'jogo',k:'encerrar',e:'⏰',n:'Lembrete para encerrar a pelada',q:'1 hora depois do fim, se ninguém encerrou. 12 horas depois do fim o app encerra sozinho',p:'administradores'},
+  {g:'jogo',k:'encerrar',e:'⏰',n:'Lembrete para encerrar a pelada',q:'1 hora depois do fim, se ninguém encerrou. 12 horas depois do fim o app encerra sozinho e, se não houver times, gols nem votos, pergunta se a pelada aconteceu',p:'administradores'},
   {g:'jogo',k:'gols',e:'⚽',n:'Gols para aprovar / aprovados',q:'quando um jogador lança gols e quando você aprova',p:'administradores e o jogador'},
   {g:'notas',k:'avaliar',e:'⭐',n:'Dar notas da pelada de hoje',q:'quando a pelada termina',p:'quem jogou'},
   {g:'notas',k:'resultado',e:'🏆',n:'Resultado e prêmios da pelada',q:'quando a votação da pelada fecha',p:'quem jogou'},
@@ -2209,7 +2226,7 @@ function caixaMes(m){const c=cfg(),cx=S.caixa[m]||{},mov=[];
   const mensal=EV()?[]:ativos().filter(id=>J(id).tipo==='mensalista');
   for(const id of mensal){const x=stPag((cx.mens||{})[id]);if(x)mov.push({tipo:x.s==='isento'?'isento':'ent',cat:'Mensalidade',grupo:'mens',quem:id,d:x.d||'',v:x.s==='isento'?0:Number(x.v??precoM(m)),obs:x.obs||''})}
   const pels=Object.entries(S.pel).filter(([,p])=>p.data.startsWith(m)&&(p.status==='encerrada'||PA(p))).sort((a,b)=>a[1].data.localeCompare(b[1].data));
-  for(const[pid,p] of pels)for(const id of jogaram(p))if(pagaEm(p,id)){const x=stPag((p.diarias||{})[id]);if(x)mov.push({tipo:x.s==='isento'?'isento':'ent',cat:PA(p)?(p.extra?'Evento extra ':'Evento ')+dBR(p.data):'Diária '+dBR(p.data),grupo:PA(p)?'p:'+pid:'dia',pd:p.data,quem:id,d:x.d||p.data,v:x.s==='isento'?0:Number(x.v??valorDe(p,id)),obs:x.obs||''})}
+  for(const[pid,p] of pels)for(const id of jogaramCru(p))if(pagaEm(p,id)){const x=stPag((p.diarias||{})[id]);if(x)mov.push({tipo:x.s==='isento'?'isento':'ent',cat:PA(p)?(p.extra?'Evento extra ':'Evento ')+dBR(p.data):'Diária '+dBR(p.data),grupo:PA(p)?'p:'+pid:'dia',pd:p.data,quem:id,d:x.d||p.data,v:x.s==='isento'?0:Number(x.v??valorDe(p,id)),obs:x.obs||''})}
   for(const[xid,x] of extrasDe(m))for(const id of x.quem||[]){const st=stPag((x.pag||{})[id]);if(st&&S.jog[id])mov.push({tipo:st.s==='isento'?'isento':'ent',cat:x.nome,grupo:'x:'+xid,quem:id,d:st.d||x.d||'',v:st.s==='isento'?0:Number(st.v??x.v),obs:st.obs||''})}
   for(const e of cx.ent||[])mov.push({tipo:'ent',cat:e.d,d:e.dt||'',v:Number(e.v)||0,id:e.id,av:1,grupo:e.ref||''});
   for(const e of cx.desp||[])mov.push({tipo:'sai',cat:e.d,d:e.dt||'',v:Number(e.v)||0,id:e.id,av:1,grupo:e.ref||''});
@@ -2832,11 +2849,11 @@ document.addEventListener('click',async e=>{
     case'membro-vinc-ok':{const jid=document.getElementById('vinc-sel').value;if(!jid){toast('Escolha o jogador.');return}
       put('presencas/'+d.u,{...(S.pres[d.u]||{pel:{}}),jogador:jid});closeSheet();toast('Vinculado.');break}
     case'adm-add':{const u=document.getElementById('adm-novo').value;if(!u)return;window.mudarAdmins&&window.mudarAdmins([...(GRUPO.admins||[]),u]);break}
-    case'apagar-grupo':openSheet('Apagar grupo?',`<div class="stack"><p style="margin:0">Você vai apagar <b>${esc((GRUPO||{}).nome||cfg().nome)}</b> para todo mundo. Elenco, peladas, caixa, avisos, notas e o link de convite deixam de existir.</p><p class="sub" style="margin:0">Não dá para desfazer.</p>
+    case'apagar-grupo':openSheet('Apagar grupo?',`<div class="stack"><p style="margin:0">Você vai apagar <b>${esc((GRUPO||{}).nome||cfg().nome)}</b> para todo mundo. Elenco, peladas, caixa, avisos, notas e o link de convite deixam de existir.</p><p class="sub" style="margin:0">Os jogos e gols que já estão na carta de cada jogador continuam lá.</p><p class="sub" style="margin:0">Não dá para desfazer.</p>
       <button class="btn danger block" data-act="apagar-grupo-ok">Sim, apagar para sempre</button><button class="btn block" data-act="cfg">Cancelar</button></div>`);break;
     case'apagar-grupo-ok':closeSheet();toast('Apagando o grupo…');window.apagarGrupo&&window.apagarGrupo();break;
     case'menu-jog':openSheet(esc((GRUPO||{}).nome||cfg().nome),`<div class="stack"><div class="panel"><h3 style="margin-bottom:4px">Sair do grupo</h3><div class="sub" style="margin-bottom:8px">O grupo some da sua lista. Para voltar, você vai precisar do convite e da autorização de um administrador.</div><button class="btn danger block" data-act="sair-grupo">Sair do grupo</button></div></div>`);break;
-    case'sair-grupo':openSheet('Sair do grupo?',`<div class="stack"><p style="margin:0">Você vai sair de <b>${esc((GRUPO||{}).nome||cfg().nome)}</b>. Para voltar, vai precisar do convite e da autorização de um administrador.</p>
+    case'sair-grupo':openSheet('Sair do grupo?',`<div class="stack"><p style="margin:0">Você vai sair de <b>${esc((GRUPO||{}).nome||cfg().nome)}</b>. Para voltar, vai precisar do convite e da autorização de um administrador.</p><p class="sub" style="margin:0">Seus jogos e gols continuam na sua carta.</p>
       <button class="btn danger block" data-act="sair-grupo-ok">Sim, sair</button><button class="btn block" data-act="${ADM()?'cfg':'close'}">Cancelar</button></div>`);break;
     case'sair-grupo-ok':closeSheet();window.sairGrupo&&window.sairGrupo();break;
     case'passar-dono':{const u=(document.getElementById('novo-dono')||{}).value;if(!u){toast('Escolha o novo dono.');break}if(!doisToques(b,'Toque de novo para passar'))break;
@@ -3175,8 +3192,11 @@ document.addEventListener('click',async e=>{
       for(const[id,x] of Object.entries(R.st)){const a=o[id]||{};if((x.g||0)!==(a.g||0)||(x.a||0)!==(a.a||0))up[id]={g:x.g||0,a:x.a||0}}
       if(Object.keys(up).length)patch('peladas/'+d.p,{stats:up});UI.rasc=null;sheetNotasPelada(d.p);toast(Object.keys(up).length?'Gols e assistências salvos.':'Nada foi alterado.');break}
     case'premios-pel':sheetPremios(d.p);break;
+    case'acont-ver':sheetAconteceu(d.p);break;
+    case'acont':{const p=S.pel[d.p],sim=d.v==='sim';if(!p||!doisToques(b,'Confirmar?'))break;
+      patch('peladas/'+d.p,{aconteceu:sim,...(sim&&!p.jogaram?{jogaram:jogaramCru(p)}:{})});closeSheet();render();toast(sim?'Pronto! A pelada conta como jogo.':'Pronto! Essa pelada não conta.');break}
     case'votacao-pel':openSheet('Votação · '+dShort(S.pel[d.p].data),painelVotacaoPos(d.p,S.pel[d.p])||'<div class="empty">A votação já fechou.</div>');break;
-    case'voto-salvar':{const pp=posJogoMeu();if(!pp)return;const[pid,p]=pp,j=meuJogador(),outros=jogaram(p).filter(id=>id!==j&&S.jog[id]),meus=meusVotos(pid),falta=outros.filter(id=>!meus[id]);
+    case'voto-salvar':{const pp=posJogoMeu();if(!pp)return;const[pid,p]=pp,j=meuJogador(),outros=jogaramV(p).filter(id=>id!==j&&S.jog[id]),meus=meusVotos(pid),falta=outros.filter(id=>!meus[id]);
       if(falta.length){toast(`Falta avaliar ${falta.length===1?nm(falta[0]):falta.length+' jogadores'}.`);return}
       UI.votoAberto=null;render();toast('✓ Votos salvos! Dá para mudar até '+quandoCurto(fimAval(p))+'.');window.scrollTo({top:0,behavior:'smooth'});break}
     case'voto-abrir':UI.votoAberto=UI.votoAberto===d.p?null:d.p;render();break;
