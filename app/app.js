@@ -34,7 +34,14 @@ async function backendReal() {
       try { return await A.signInWithPopup(auth, prov); }
       catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) return A.signInWithRedirect(auth, prov); erro(e); }
     },
-    reset: e => A.sendPasswordResetEmail(auth, e).catch(erro),
+    // e-mail com a cara do app (servidor, Resend); se o servidor não puder mandar, vai o padrão do Firebase
+    reset: async e => {
+      let r = null, j = {};
+      try { r = await fetch('https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net/mandarSenha', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e }) }); j = await r.json(); } catch (x) { r = null; }
+      if (r && r.ok && j.ok) return;
+      if (r && (r.status === 429 || r.status === 400) && j.erro) { const x = new Error(j.erro); x.code = 'senha-aviso'; throw x; }
+      return A.sendPasswordResetEmail(auth, e).catch(erro);
+    },
     sair: () => A.signOut(auth),
     token: async () => auth.currentUser ? auth.currentUser.getIdToken() : null,
     get: async p => { const s = await F.getDoc(ref(p)).catch(erro); return s.exists() ? s.data() : null; },
@@ -2122,7 +2129,11 @@ document.addEventListener('click', async e => {
   if (a === 'pos') { UIp.pos = v; const keep = { nome: $('p-nome').value, ap: $('p-ap').value, tel: $('p-tel').value }; UIp.pcid = $('p-cidade').value; UIp.puf = $('p-uf').value; render(); $('p-nome').value = keep.nome; $('p-ap').value = keep.ap; $('p-tel').value = keep.tel; }
   if (a === 'pref') { UIp.prefere = v; render(); }
   if (a === 'google') { try { await B.google(); } catch (err) { aviso(msgErro(err) + ' Se não abrir, use e-mail e senha.'); } }
-  if (a === 'reset') { const em = ($('l-email') || {}).value || ''; if (!em) { aviso('Digite seu e-mail acima e toque de novo em "Esqueci minha senha".'); return; } try { await B.reset(em.trim()); aviso('Mandamos um link para criar uma nova senha no seu e-mail.'); } catch (err) { aviso(msgErro(err)); } }
+  if (a === 'reset') { const em = ($('l-email') || {}).value || ''; if (!em) { aviso('Digite seu e-mail acima e toque de novo em "Esqueci minha senha".'); return; } try { await B.reset(em.trim());
+      // o servidor não diz se a conta existe (proteção do Firebase): a mensagem fica na tela e conta o que conferir
+      const av = document.createElement('div'); av.className = 'banner'; av.id = 'reset-msg'; av.style.cssText = 'display:block;font-size:14px;line-height:1.45;margin:0';
+      av.innerHTML = `<b>Pedido feito para ${escH(em.trim())}</b><br>Se existe conta com esse e-mail, o link chega em alguns minutos. Olhe também no <b>spam</b> ou <b>lixo eletrônico</b>.<br>Não chegou? Confira se o e-mail está escrito certo e se é o mesmo do cadastro.`;
+      if ($('reset-msg')) $('reset-msg').remove(); b.after(av); av.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (err) { aviso(err.code === 'senha-aviso' ? err.message : msgErro(err)); } }
   // sair pede um segundo toque (evita sair sem querer e cair na tela inicial)
   if (a === 'intro-seguir') { seguirIntro(); return; }
   if (a === 'suporte-dono') { if (!doisToques(b, 'Toque de novo para confirmar')) return; await suporteDono(v); return; }

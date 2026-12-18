@@ -34,6 +34,8 @@ Object.assign(exports, require('./conta')(db));
 const { interno: ASSIN, ...assinaturas } = require('./assinatura')(db);
 Object.assign(exports, assinaturas);
 Object.assign(exports, require('./erros')(db));
+/* E-mail de trocar a senha com a cara do app (Resend) */
+Object.assign(exports, require('./emails')(db));
 const MAX_DESTINOS = 300;
 
 /* ---------- chaves VAPID ---------- */
