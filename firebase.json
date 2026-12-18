@@ -10,7 +10,8 @@
       "ignore": [
         "node_modules",
         "teste.js",
-        "teste-nfse.mjs"
+        "teste-nfse.mjs",
+        "teste-emails.js"
       ]
     }
   ],
