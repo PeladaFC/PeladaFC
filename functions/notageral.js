@@ -59,4 +59,14 @@ function sugestao(pessoa, genGrupo) {
 const SEIS_MESES = 183 * 864e5;
 const jogosRecentes = (x, agora) => Array.isArray(x.jd) ? x.jd.filter(d => Date.parse(d + 'T12:00:00-03:00') >= agora - SEIS_MESES).length : (Number(x.j) || 0);
 const pesoObs = (x, agora = Date.now()) => (x.aval ? 1 : 0.3) * (1 + Math.min(jogosRecentes(x, agora), 20) / 5);
-module.exports = { pontesPorGrupo, nivelFid, calibrar, notasGerais, sugestao, pesoObs, jogosRecentes };
+/* Memória da régua: as notas da galera que valeram num grupo continuam servindo de ponte depois que o grupo é apagado
+   ou que a pessoa sai do elenco. Só entra quem tem conta e foi avaliado pela galera em pelada de verdade (não a nota de quem cadastrou).
+   O peso segue a regra de sempre (jogos dos últimos 6 meses, mínimo 1), então a nota velha vai pesando menos.
+   hoje/antes: { uid: {ovr, kind, pos, crit, jd} } → o que fica guardado; a nota de hoje sempre vence a guardada. */
+const guardavel = x => !!(x && x.ovr != null && x.aval && Array.isArray(x.jd) && x.jd.length);
+function guardar(hoje, antes) {
+  const out = { ...(antes || {}) };
+  for (const [u, x] of Object.entries(hoje || {})) if (guardavel(x)) out[u] = { ovr: Number(x.ovr) || 0, kind: x.kind === 'GOL' ? 'GOL' : 'linha', pos: x.pos || 'MEI', crit: x.crit || {}, jd: x.jd.slice().sort().slice(-40), aval: true };
+  return out;
+}
+module.exports = { guardar, pontesPorGrupo, nivelFid, calibrar, notasGerais, sugestao, pesoObs, jogosRecentes };

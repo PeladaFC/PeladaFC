@@ -912,8 +912,19 @@ function cartaAtleta(ola, eu, F) { // F: dados de exemplo (demonstração)
       <div class="atl-dir">${atr ? atr.map(([n, v]) => `<div class="atl-at"><span>${n}</span><b>${Math.max(0, Math.min(99, v))}</b></div>`).join('')
         : `<p class="atl-vazio">${L.length ? 'Seus números aparecem depois da primeira avaliação da galera.' : (Object.keys(GRUPOS).length ? 'Abra suas peladas para montar sua carta.' : 'Sua carta de atleta aparece aqui depois que você entrar no elenco de uma pelada.')}</p>`}</div></div>
     <div class="atl-meus"><div class="atl-meus-top"><span class="atl-tit">Meus números</span><label class="atl-temp"><span>${ano === 'todas' ? 'Todas as temporadas' : 'Temporada ' + ano.slice(2)}</span><i aria-hidden="true">▾</i><select data-temporada aria-label="Escolher temporada">${lista.map(y => `<option value="${y}" ${y === ano ? 'selected' : ''}>Temporada ${y.slice(2)}</option>`).join('')}<option value="todas" ${ano === 'todas' ? 'selected' : ''}>Todas as temporadas</option></select></label></div>
-      <div class="atl-stats"><div><b>${T.j}</b><span>jogos</span></div><div><b>${T.g}</b><span>gols</span></div><div><b>${T.a}</b><span>assist.</span></div><div><b>${T.mvp}</b><span>craque</span></div></div>
+      <div class="atl-stats"><div><b>${T.j}</b><span>jogos</span></div><div><b>${T.g}</b><span>gols</span></div><div><b>${T.a}</b><span>assist.</span></div><div><b>${T.mvp}</b><span>craque</span></div></div>${F || !T0.length ? '' : '<button type="button" class="atl-como atl-grupos" data-sh="num-grupos">Ver por grupo</button>'}
 </div><p class="atl-priv">Só você vê sua carta. A nota é calculada com o cruzamento das avaliações de todos os jogadores do Pelota FC. <button type="button" class="atl-como" data-sh="nota-como">Como é calculada?</button></p></div>`;
+}
+// de onde vem cada jogo: os números da temporada escolhida, grupo por grupo (inclusive os que acabaram ou de onde a pessoa saiu)
+function sheetNumGrupos() {
+  const ano = UIp.temporada || String(new Date().getFullYear()), Z = { j: 0, g: 0, a: 0, mvp: 0 }, s = (n, um, v) => `<b>${n}</b> ${n === 1 ? um : v}`;
+  const num = x => { const r = { ...Z }; for (const [y, v] of Object.entries(x.anos || {})) if (ano === 'todas' || y === ano) for (const k in r) r[k] += Number(v[k]) || 0; return r; };
+  const txt = r => [s(r.j, 'jogo', 'jogos'), s(r.g, 'gol', 'gols'), s(r.a, 'assist.', 'assist.'), s(r.mvp, 'craque', 'craque')].join(' · ');
+  const L = (ATLETA || []).map(x => ({ n: x.grupo || 'Pelada', eu: !!GRUPOS[x._gid], r: num(x) })).filter(x => x.eu || x.r.j || x.r.g || x.r.a || x.r.mvp).sort((a, b) => b.eu - a.eu || b.r.j - a.r.j || a.n.localeCompare(b.n));
+  const tot = { ...Z }; L.forEach(x => { for (const k in tot) tot[k] += x.r[k]; });
+  window.openSheet('Meus números por grupo', `<div class="stack"><p class="sub" style="margin:0">${ano === 'todas' ? 'Todas as temporadas' : 'Temporada ' + escH(ano.slice(2))}. Jogos e gols ficam na sua carta para sempre.</p>
+    <div class="list">${L.map(x => `<div class="item"><div class="grow"><div class="name">${escH(x.n)}</div>${x.eu ? '' : '<div class="sub">Você não está mais neste grupo</div>'}<div class="sub num">${txt(x.r)}</div></div></div>`).join('') || '<div class="sub">Nenhum jogo nesta temporada.</div>'}</div>
+    ${L.length > 1 ? `<div class="sub num" style="border-top:2px solid var(--line);padding-top:10px"><b>Total</b>: ${txt(tot)}</div>` : ''}</div>`);
 }
 let MINHAS_DUV = [], UNSUB_DUV = null, DUV_DONO = null, UNSUB_DUV_DONO = null;
 function ouvirMinhasDuvidas() {
@@ -2096,6 +2107,7 @@ const NOTA_COMO = `<div class="stack nota-como" style="gap:10px">
     <li><b>Cada grupo tem a sua régua:</b> tem pelada que dá nota alta para todo mundo e tem pelada mais exigente.</li>
     <li><b>O app descobre a régua de cada grupo</b> comparando os jogadores que jogam em mais de uma pelada, e corrige: quem é avaliado numa pelada "generosa" não fica com nota inflada, e quem joga numa pelada exigente não sai prejudicado.</li>
     <li><b>Quem joga mais pesa mais:</b> a pelada em que você jogou mais nos últimos 6 meses conta mais na sua nota. Se ficar um tempo sem jogar, sua nota não cai nem some: fica guardada.</li>
+    <li><b>As pontes não se perdem:</b> se um grupo acabar ou alguém sair, as notas que a galera deu lá continuam ajudando a comparar as peladas. Com o tempo, pesam menos que as novas.</li>
     <li><b>Selo de fidelidade:</b> fica no canto da carta e mostra o quanto dá para confiar na régua da sua pelada principal. Cada ponte é um jogador que também joga em outra pelada do app. ○○○ régua em formação (nenhuma ponte, a nota ainda não foi comparada com outras peladas) · ●○○ baixa (1 ponte) · ●●○ média (2 a 4) · ●●● alta (5 ou mais).</li>
   </ol>
   <p><b>Cores da carta:</b> bronze até 59 · prata de 60 a 79 · ouro de 80 para cima.</p>
@@ -2308,6 +2320,7 @@ document.addEventListener('click', async e => {
   if (a === 'demo-so') aviso('Na demonstração não dá. Saia da demonstração para criar a sua pelada.');
   if (a === 'demo-abrir') { mostrarCasca(false); window.abrirDemo(); if (!DEMO.grupo) { DEMO.grupo = true; setTimeout(() => window.tourDemoGrupo && window.tourDemoGrupo(), 500); } }
   if (a === 'demo-tour-casa') tourCasa();
+  if (a === 'num-grupos') sheetNumGrupos();
   if (a === 'nota-como') window.openSheet && window.openSheet('Como a nota é calculada', NOTA_COMO);
 });
 document.addEventListener('change', e => {

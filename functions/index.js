@@ -376,17 +376,25 @@ exports.pushPrazoPagamento = onSchedule({ schedule: 'every 5 minutes', timeZone:
    para quem ainda está esperando entrar no elenco (grupos/{gid}/notas/sugestoes). */
 const NG = require('./notageral');
 async function calcularNotaGeral() {
-  const [notas, pres] = await Promise.all([db.collectionGroup('notas').get(), db.collectionGroup('presencas').get()]);
+  const [notas, pres, mem] = await Promise.all([db.collectionGroup('notas').get(), db.collectionGroup('presencas').get(), db.collection('servidor/regua/grupos').get()]);
   const uidDe = {}; // gid → jid → uid
   for (const d of pres.docs) { const gid = d.ref.parent.parent && d.ref.parent.parent.id, jid = d.get('jogador'); if (gid && jid) (uidDe[gid] = uidDe[gid] || {})[jid] = d.id; }
-  const obs = [];
+  const obs = [], hoje = {}, guardado = Object.fromEntries(mem.docs.map(d => [d.id, d.get('obs') || '{}']));
   for (const d of notas.docs) {
     if (d.id !== 'atual') continue; const gid = d.ref.parent.parent.id, jog = d.get('jog') || {};
     for (const [jid, x] of Object.entries(jog)) { const u = (uidDe[gid] || {})[jid]; if (!u || x == null || x.ovr == null) continue;
+      (hoje[gid] = hoje[gid] || {})[u] = x;
       obs.push({ u, g: gid, kind: x.kind === 'GOL' ? 'GOL' : 'linha', pos: x.pos || 'MEI', ovr: Number(x.ovr) || 0, w: NG.pesoObs(x), crit: x.crit || {} }); }
   }
-  const { porPessoa, gen } = NG.notasGerais(obs), agora = Date.now();
+  const agora = Date.now();
   let bt = db.batch(), n = 0; const flush = async () => { if (n) { await bt.commit(); bt = db.batch(); n = 0; } };
+  // pontes que não se perdem: junta as notas guardadas de grupos apagados e de quem saiu do elenco, e guarda as de hoje
+  for (const gid of new Set([...Object.keys(hoje), ...Object.keys(guardado)])) {
+    const antes = JSON.parse(guardado[gid] || '{}'), fica = NG.guardar(hoje[gid], antes);
+    for (const [u, x] of Object.entries(fica)) if (!(hoje[gid] || {})[u]) obs.push({ u, g: gid, kind: x.kind, pos: x.pos, ovr: x.ovr, w: NG.pesoObs(x), crit: x.crit });
+    const txt = JSON.stringify(fica); if (Object.keys(fica).length && txt !== guardado[gid]) { bt.set(db.doc('servidor/regua/grupos/' + gid), { obs: txt, uids: Object.keys(fica), em: agora }); if (++n >= 400) await flush(); }
+  }
+  const { porPessoa, gen } = NG.notasGerais(obs);
   for (const [u, r] of Object.entries(porPessoa)) { bt.set(db.doc('notaGeral/' + u), { ovr: r.ovr, kind: r.kind, pos: r.pos, crit: r.crit, grupos: r.grupos, pontes: r.pontes, fid: r.fid, em: agora }); if (++n >= 400) await flush(); }
   await flush();
   await db.doc('servidor/notaGeral').set({ gen, em: agora, pessoas: Object.keys(porPessoa).length, grupos: Object.keys(gen).length });
