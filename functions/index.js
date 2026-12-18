@@ -412,9 +412,9 @@ async function calcularNotaGeral() {
 exports.notaGeralDiaria = onSchedule({ schedule: '30 4 * * *', timeZone: 'America/Recife', maxInstances: 1, memory: '512MiB', timeoutSeconds: 540 }, async () => {
   await calcularNotaGeral();
   // uma vez só: acerta a carta de todo mundo com as peladas antigas (depois, cada pelada atualiza sozinha)
-  const ref = db.doc('servidor/cartas'); if (((await ref.get()).data() || {}).v === 1) return;
+  const ref = db.doc('servidor/cartas'); if (((await ref.get()).data() || {}).v === 2) return;
   for (const g of (await db.collection('grupos').select().get()).docs) try { await ESTAT.atualizar(g.id); } catch (e) { logger.warn('carta', g.id, e.message); }
-  await ref.set({ v: 1, em: Date.now() });
+  await ref.set({ v: 2, em: Date.now() });
 });
 // alguém entrou num grupo: já deixa a nota sugerida pronta para o administrador
 exports.sugestaoMembro = onDocumentCreated('grupos/{gid}/membros/{uid}', async ev => {

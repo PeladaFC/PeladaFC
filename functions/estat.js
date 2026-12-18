@@ -27,7 +27,9 @@ function somar(pel, jog, jid, ano) {
     if (x.ids.includes(jid)) s.j++;
     const t = (x.p.stats || {})[jid] || {}; s.g += t.g || 0; s.a += t.a || 0;
     for (const k of PREM) if (x.pr[k] === jid) { if (k === 'mvp') s.mvp++; else if (k !== 'per') s.premios++; } }
-  for (const [m, aj] of Object.entries((jog[jid] || {}).ajustes || {})) if (!ano || m.startsWith(ano)) { s.g += aj.g || 0; s.a += aj.a || 0; }
+  // gols de fora das peladas só somam (desconto antigo não tira o que foi lançado numa pelada)
+  let g = 0, a = 0; for (const [m, aj] of Object.entries((jog[jid] || {}).ajustes || {})) if (!ano || m.startsWith(ano)) { g += aj.g || 0; a += aj.a || 0; }
+  s.g += Math.max(0, g); s.a += Math.max(0, a);
   s.g = Math.max(0, s.g); s.a = Math.max(0, s.a); return s;
 }
 function resumos(peladas, jog, jids) {
