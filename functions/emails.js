@@ -6,7 +6,9 @@
    - Não conta se o e-mail tem conta ou não (a resposta é a mesma). */
 'use strict';
 const SITE = 'https://pelotafc.com.br';
-const DE = 'Pelota FC <nao-responda@pelotafc.com.br>';
+const DE = 'Pelota FC <ajuda@pelotafc.com.br>';                 // nada de "nao-responda": os filtros confiam menos
+const RESPOSTA = 'contato@grupokssolucoes.com.br';               // quem responder o e-mail cai aqui
+const remetente = de => de && !/nao-responda@/i.test(de) ? de : DE;   // a configuração antiga guardava o nao-responda
 const MAX_DIA = 60;   // a conta do Resend é dividida com o Turma em Dia (100 por dia no plano grátis)
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const primeiro = n => String(n || '').trim().split(/\s+/)[0] || '';
@@ -59,7 +61,7 @@ module.exports = (db, op = {}) => {
   const auth = () => op.auth || require('firebase-admin').auth();
   const enviar = op.enviar || (async (cfg, m) => {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + cfg.chave, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: cfg.de || DE, to: [m.para], subject: m.assunto, html: m.html, text: m.txt }) });
+      body: JSON.stringify({ from: remetente(cfg.de), reply_to: cfg.responder || RESPOSTA, to: [m.para], subject: m.assunto, html: m.html, text: m.txt }) });
     if (!r.ok) throw new Error('Resend ' + r.status);
   });
   // devolve { http, corpo }
@@ -95,3 +97,4 @@ module.exports = (db, op = {}) => {
 };
 module.exports.montarSenha = montarSenha;
 module.exports.noNossoSite = noNossoSite;
+module.exports.remetente = remetente;

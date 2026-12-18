@@ -8,7 +8,7 @@ echo "==> Chave do Resend para o Pelota (começa com re_)"
 read -r -s -p "Chave (não aparece enquanto cola): " CH </dev/tty; echo
 CH=$(printf '%s' "$CH" | tr -d '[:space:]')
 [[ "$CH" =~ ^re_[A-Za-z0-9_]+$ ]] || { echo "Essa chave não parece do Resend (deve começar com re_). Rode de novo."; exit 1; }
-DE="Pelota FC <nao-responda@pelotafc.com.br>"
+DE="Pelota FC <ajuda@pelotafc.com.br>"
 URL="https://firestore.googleapis.com/v1/projects/$PROJ/databases/(default)/documents/servidor/email?updateMask.fieldPaths=chave&updateMask.fieldPaths=de"
 COD=$(CH="$CH" DE="$DE" python3 -c 'import json,os;print(json.dumps({"fields":{"chave":{"stringValue":os.environ["CH"]},"de":{"stringValue":os.environ["DE"]}}}))' \
   | curl -s -o /dev/null -w '%{http_code}' -X PATCH "$URL" -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "x-goog-user-project: $PROJ" -H 'Content-Type: application/json' --data-binary @-)
