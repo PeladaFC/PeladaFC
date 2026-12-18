@@ -884,7 +884,10 @@ function verificarDonoInicio() {
     e => { if (e && e.status === 403) ls.set(k, String(Date.now())); });
 }
 function cartaAtleta(ola, eu, F) { // F: dados de exemplo (demonstração)
-  const NGERAL = F ? F.NG : NGERAL_get(); const L = F ? F.L : (ATLETA || []).filter(x => GRUPOS[x._gid]), vis = L.filter(x => x.ovr != null), w = x => 1 + (x.j || 0), soma = f => L.reduce((t, x) => t + (Number(x[f]) || 0), 0);
+  const NGERAL = F ? F.NG : NGERAL_get(); const T0 = F ? F.L : (ATLETA || []), vivos = F ? T0 : T0.filter(x => GRUPOS[x._gid]);
+  // jogos, gols, assistências e craque valem para sempre, mesmo de grupo apagado ou de onde a pessoa saiu (T0).
+  // nota e posição saem dos grupos de hoje; sem nenhum com nota, ficam as dos grupos antigos.
+  const L = vivos.some(x => x.ovr != null) ? vivos : vivos.concat(T0.filter(x => !vivos.includes(x))), vis = L.filter(x => x.ovr != null), w = x => 1 + (x.j || 0), soma = f => L.reduce((t, x) => t + (Number(x[f]) || 0), 0);
   const peso = k => vis.filter(x => x.kind === k).reduce((t, x) => t + w(x), 0), kind = peso('GOL') > peso('linha') ? 'GOL' : 'linha', vk = vis.filter(x => x.kind === kind);
   let ovrG = vis.length ? Math.round(vis.reduce((t, x) => t + x.ovr * w(x), 0) / vis.reduce((t, x) => t + w(x), 0)) : null;
   const pos = (() => { const c = {}; L.forEach(x => { c[x.pos] = (c[x.pos] || 0) + w(x); }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; })();
@@ -896,8 +899,8 @@ function cartaAtleta(ola, eu, F) { // F: dados de exemplo (demonstração)
   const fotos = F ? [F.foto] : fotosEu(eu);
   const tier = ovrG == null ? 'neutro' : ovrG >= 80 ? 'ouro' : ovrG >= 60 ? 'prata' : 'bronze';
   const POSN = { GOL: 'Goleiro', ZAG: 'Zagueiro', LAT: 'Lateral', VOL: 'Volante', MEI: 'Meio-campo', ATA: 'Atacante' };
-  // temporadas: soma dos números de cada ano em todas as peladas
-  const anos = {}; L.forEach(x => Object.entries(x.anos || {}).forEach(([y, v]) => { const a = anos[y] = anos[y] || { j: 0, g: 0, a: 0, mvp: 0 }; for (const k in a) a[k] += Number(v[k]) || 0; }));
+  // temporadas: soma dos números de cada ano em todas as peladas, inclusive as de grupos que não existem mais
+  const anos = {}; T0.forEach(x => Object.entries(x.anos || {}).forEach(([y, v]) => { const a = anos[y] = anos[y] || { j: 0, g: 0, a: 0, mvp: 0 }; for (const k in a) a[k] += Number(v[k]) || 0; }));
   const anoAtual = String(new Date().getFullYear()), lista = [...new Set([anoAtual, ...Object.keys(anos)])].sort().reverse(), ano = UIp.temporada && (lista.includes(UIp.temporada) || UIp.temporada === 'todas') ? UIp.temporada : anoAtual;
   const tudo = { j: 0, g: 0, a: 0, mvp: 0 }; Object.values(anos).forEach(v => { for (const k in tudo) tudo[k] += v[k]; });
   const T = ano === 'todas' ? tudo : anos[ano] || { j: 0, g: 0, a: 0, mvp: 0 };
