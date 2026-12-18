@@ -90,7 +90,7 @@ jobs:
             $FB deploy --only firestore:rules --project "$PROJ" --force --non-interactive || { sleep 30; $FB deploy --only firestore:rules --project "$PROJ" --force --non-interactive || FALHAS="regras"; }
           fi
           PARTES="${{ steps.mudou.outputs.funcs }}"
-          [ "$PARTES" = "TODAS" ] && PARTES=$(node -e "console.log(Object.keys(require('./functions/index.js')).join(' '))")
+          [ "$PARTES" = "TODAS" ] && PARTES=$(env -u GOOGLE_APPLICATION_CREDENTIALS node -e "console.log(Object.keys(require('./functions/index.js')).join(' '))")
           set -- $PARTES
           GRUPO=6
           while [ $# -gt 0 ]; do
@@ -115,7 +115,7 @@ jobs:
           $FB functions:list --project "$PROJ" --json > /tmp/fl.json || { echo "::error::Não consegui conferir o servidor"; exit 1; }
           NOAR=$(node -e "const j=require('/tmp/fl.json');console.log((j.result||[]).map(f=>f.id||f.name||'').join(' '))")
           FALTA=""
-          for f in $(node -e "console.log(Object.keys(require('./functions/index.js')).join(' '))"); do
+          for f in $(env -u GOOGLE_APPLICATION_CREDENTIALS node -e "console.log(Object.keys(require('./functions/index.js')).join(' '))"); do
             echo " $NOAR " | grep -q " $f " || FALTA="$FALTA $f"
           done
           if [ -n "$FALTA" ]; then echo "::error::Estas partes do servidor NÃO estão no ar:$FALTA"; exit 1; fi
