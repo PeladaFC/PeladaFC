@@ -76,7 +76,7 @@ t('mudança sem importância não dispara nada nem lê o banco', () => {
   assert.strictEqual(R.pelMudouAlgo({}, { avalEm: 1 }), true);
 });
 t('notas publicadas avisam quem jogou', () => {
-  const av = R.pelAtualizada({ data: '2026-10-10', jogaram: ['jA', 'jB'] }, { data: '2026-10-10', jogaram: ['jA', 'jB'], avalEm: 9 }, 'p1', ctx);
+  const av = R.pelAtualizada({ data: '2026-10-10', jogaram: ['jA', 'jB'] }, { data: '2026-10-10', jogaram: ['jA', 'jB'], avalEm: 9, aval: { jA: { m: 4, n: 2 } } }, 'p1', ctx);
   assert.deepStrictEqual(av[0].para.sort(), ['uA', 'uB']);
 });
 t('vaga liberada avisa só o jogador', () => {
@@ -153,6 +153,14 @@ t('textos editáveis: padrão igual ao de hoje, texto próprio troca as [etiquet
   assert.strictEqual(b.titulo, 'Ei, ' + a.v.grupo); assert.ok(b.texto.startsWith('Paga a Mensalidade de outubro de R$ 80,00 hoje!')); assert.ok(/A conta que recebe é sua/.test(b.texto));
   assert.strictEqual(M.aplicar(a, { 'cob-hoje': { t: M.MOD['cob-hoje'].t, x: M.MOD['cob-hoje'].x } }), a);
   assert.strictEqual(M.aplicar(a, null), a);
+});
+t('encerrada sozinha sem sinal: não avisa resultado nem cobra; com sinal ou com o Sim do administrador, vale', () => {
+  const p = { data: '2026-10-10', status: 'encerrada', encAuto: true, jogaram: ['jA', 'jB'] };
+  assert.strictEqual(R.semSinal(p), true); assert.deepStrictEqual(R.participantes(p, 'p1', ctx), []);
+  for (const x of [{ times: [{ ids: ['jA'] }] }, { stats: { jA: { g: 1 } } }, { aval: { jA: { m: 4, n: 2 } } }, { aconteceu: true }, { encAuto: false }]) assert.strictEqual(R.semSinal({ ...p, ...x }), false);
+  assert.strictEqual(R.semSinal({ ...p, aval: {}, stats: { jA: { g: 0 } } }), true); assert.strictEqual(R.semSinal({ ...p, times: [{ ids: ['jA'] }], aconteceu: false }), true);
+  const man = { data: '2026-10-10', jogaram: ['jA'] }; assert.strictEqual(R.pelAtualizada(man, { ...man, aval: {}, avalEm: 9 }, 'p1', ctx).length, 0); // votação sem nenhum voto
+  const q = R.perguntaAconteceu(p, 'p1', ctx); assert.strictEqual(q.length, 1); assert.match(q[0].titulo, /aconteceu/);
 });
 t('recado do app com pelada leva os botões Vou / Não vou', () => {
   const av = R.muralAtualizado({ items: [] }, { items: [{ id: 'm1', titulo: 'Convocação', txt: 'Bora!', p: 'p1' }, { id: 'm2', titulo: 'Oi', txt: 'Recado' }] }, ctx);

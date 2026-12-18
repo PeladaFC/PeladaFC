@@ -22,6 +22,7 @@ const db = admin.firestore();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5, memory: '256MiB', timeoutSeconds: 60 });
 
 const URL_APP = 'https://pelotafc.com.br/app/';
+const ESTAT = require('./estat')(db);
 
 /* Pix automático (Mercado Pago) */
 const { interno: PAG, ...pagamentos } = require('./pagamentos')(db);
@@ -125,7 +126,7 @@ async function avisarErros() {
 // Cada tipo de aviso automático pode ser desligado pelo administrador (config/geral.pushOff). O tipo sai do começo da tag.
 const TIPO_TAG = [['pel-', 'pelada'], ['mens15-', 'prazo15'], ['conv-', 'convocado'], ['lib-', 'convocado'], ['exp-', 'prazopix'], ['pres-', 'presenca'],
   ['times-', 'times'], ['aval-', 'avaliar'], ['notas-', 'resultado'], ['lanc-', 'gols'], ['cob', 'cobranca'], ['x-', 'cobranca'], ['pag30-', 'cobranca'],
-  ['membro-', 'entrar'], ['mural-', 'mural'], ['rodada', 'votacao'], ['niver-', 'aniversario'], ['enc-', 'encerrar']];
+  ['membro-', 'entrar'], ['mural-', 'mural'], ['rodada', 'votacao'], ['niver-', 'aniversario'], ['enc-', 'encerrar'], ['acont-', 'encerrar']];
 function tipoAviso(a) { if (a.tipo) return a.tipo; const t = String(a.tag || ''); const x = TIPO_TAG.find(([pre]) => t.startsWith(pre)); return x ? x[1] : ''; }
 // textos próprios do grupo (Avisos → Automáticos → Editar) trocam o texto padrão; as [etiquetas] viram os dados na hora
 const MODELOS = require('./modelos');
@@ -197,6 +198,8 @@ exports.pushPeladaCriada = onDocumentCreated('grupos/{gid}/peladas/{pid}', async
 
 exports.pushPeladaAtualizada = onDocumentUpdated('grupos/{gid}/peladas/{pid}', async ev => {
   const a = ev.data.before.data() || {}, b = ev.data.after.data() || {};
+  // números da carta de cada jogador: o servidor atualiza sozinho, sem ninguém precisar abrir o grupo
+  if (ESTAT.mudou(a, b)) try { await ESTAT.atualizar(ev.params.gid); } catch (e) { logger.warn('carta', ev.params.gid, e.message); }
   if (!R.pelMudouAlgo(a, b)) return;
   const ctx = await contexto(ev.params.gid, { pres: true });
   await enviarTodos(R.pelAtualizada(a, b, ev.params.pid, ctx), ctx);
@@ -205,6 +208,7 @@ exports.pushPeladaAtualizada = onDocumentUpdated('grupos/{gid}/peladas/{pid}', a
 exports.pushPresenca = onDocumentWritten('grupos/{gid}/presencas/{uid}', async ev => {
   const a = ev.data.before.exists ? ev.data.before.data() : null, b = ev.data.after.exists ? ev.data.after.data() : null;
   if (!b) return;
+  if (b.jogador && b.jogador !== (a || {}).jogador) try { await ESTAT.atualizar(ev.params.gid, ev.params.uid); } catch (e) { logger.warn('carta', ev.params.gid, e.message); }
   const ctx = await contexto(ev.params.gid, { jog: true, pel: true });
   await enviarTodos(R.presAtualizada(a, b, ev.params.uid, ctx), ctx);
 });
@@ -290,7 +294,10 @@ async function cuidarAbertas(g, agora) {
   const pel = {}; let ctx = null;
   for (const d of ps.docs) {
     const p = d.data();
-    if (R.encerrarJa(p, cfg, agora)) { await d.ref.update({ status: 'encerrada', encerradaEm: agora, encAuto: true }); continue; } // quem jogou e a divisão o app do administrador completa
+    if (R.encerrarJa(p, cfg, agora)) { await d.ref.update({ status: 'encerrada', encerradaEm: agora, encAuto: true });
+      if (R.semSinal({ ...p, encAuto: true })) { const vs = await g.ref.collection('votos').get(); // voto também é sinal de que aconteceu
+        if (!vs.docs.some(x => Object.keys((x.get('v') || {})[d.id] || {}).length)) { if (!ctx) ctx = await contexto(g.id); await enviarTodos(R.perguntaAconteceu(p, d.id, ctx), ctx); } }
+      continue; } // quem jogou e a divisão o app do administrador completa
     pel[d.id] = p;
     if (R.lembEncerrar(p, cfg, agora)) {
       await d.ref.update({ lembEnc: agora }); // marca antes de enviar: nunca avisa duas vezes
@@ -394,7 +401,13 @@ async function calcularNotaGeral() {
   }
   logger.info('nota geral', { pessoas: Object.keys(porPessoa).length, grupos: Object.keys(gen).length });
 }
-exports.notaGeralDiaria = onSchedule({ schedule: '30 4 * * *', timeZone: 'America/Recife', maxInstances: 1, memory: '512MiB', timeoutSeconds: 540 }, async () => { await calcularNotaGeral(); });
+exports.notaGeralDiaria = onSchedule({ schedule: '30 4 * * *', timeZone: 'America/Recife', maxInstances: 1, memory: '512MiB', timeoutSeconds: 540 }, async () => {
+  await calcularNotaGeral();
+  // uma vez só: acerta a carta de todo mundo com as peladas antigas (depois, cada pelada atualiza sozinha)
+  const ref = db.doc('servidor/cartas'); if (((await ref.get()).data() || {}).v === 1) return;
+  for (const g of (await db.collection('grupos').select().get()).docs) try { await ESTAT.atualizar(g.id); } catch (e) { logger.warn('carta', g.id, e.message); }
+  await ref.set({ v: 1, em: Date.now() });
+});
 // alguém entrou num grupo: já deixa a nota sugerida pronta para o administrador
 exports.sugestaoMembro = onDocumentCreated('grupos/{gid}/membros/{uid}', async ev => {
   const { gid, uid } = ev.params;

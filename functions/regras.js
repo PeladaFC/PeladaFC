@@ -15,7 +15,14 @@ function janelaH(cfg) { const h = Number(cfg && cfg.janelaAval); return h > 0 ? 
 
 function nomeJog(j) { if (!j) return 'Alguém'; return j.apelido || String(j.nome || 'Alguém').split(' ')[0]; }
 function uidDoJogador(ctx, jid) { for (const [u, d] of Object.entries(ctx.pres || {})) if (d && d.jogador === jid) return u; return null; }
+/* Encerrada sozinha (ninguém tocou em Encerrar) e sem sinal de que aconteceu (times, gol/assistência ou voto):
+   não conta jogo, não avisa resultado e não cobra até o administrador responder "Essa pelada aconteceu?" (p.aconteceu). Igual a semSinal em app/core.js. */
+function semSinal(p) {
+  if (!p || !p.encAuto || p.aconteceu === true) return false; if (p.aconteceu === false) return true;
+  return !((p.times || []).length || Object.values(p.stats || {}).some(x => x && (x.g > 0 || x.a > 0)) || Object.keys(p.aval || {}).length);
+}
 function participantes(p, pid, ctx) {
+  if (semSinal(p)) return [];
   let ids = p.jogaram;
   if (!ids && p.times) { ids = []; for (const t of p.times) { if (t.gk) ids.push(t.gk); ids.push(...(t.ids || [])); } ids.push(...(p.goleiros || [])); }
   if (!ids) { const s = new Set(); for (const [j, r] of Object.entries(p.resp || {})) if (r && r.s === 'sim') s.add(j);
@@ -69,7 +76,7 @@ function pelAtualizada(a, b, pid, ctx) {
       const us = uidsDe(ctx, js); if (us.length) out.push({ para: us, titulo: `🎲 Times sorteados · ${quando}`, texto: `Você está ${/^time /i.test(n) ? 'no ' + n : 'no time ' + n} ${e}. Bom jogo!`, tag: 'times-' + pid, m: 'times', v: { data: quando, time: /^time /i.test(n) ? 'no ' + n : 'no time ' + n, grupo: nomePelada(ctx) } }); });
     const gx = uidsDe(ctx, b.goleiros || []); if (gx.length) out.push({ para: gx, titulo: `🎲 Times sorteados · ${quando}`, texto: 'Os times saíram. Você joga no gol como extra. Bom jogo!', tag: 'times-' + pid, m: 'times-gk', v: { data: quando, grupo: nomePelada(ctx) } });
   }
-  if (!a.avalEm && b.avalEm) out.push({ para: uidsDe(ctx, participantes(b, pid, ctx)), titulo: `🏆 Saiu o resultado · ${nomePelada(ctx)}`, texto: `A votação da pelada de ${quando} terminou. Veja o craque, as notas e os prêmios.`, tag: 'notas-' + pid, m: 'notas', v: { grupo: nomePelada(ctx), data: quando } });
+  if (!a.avalEm && b.avalEm && Object.keys(b.aval || {}).length) out.push({ para: uidsDe(ctx, participantes(b, pid, ctx)), titulo: `🏆 Saiu o resultado · ${nomePelada(ctx)}`, texto: `A votação da pelada de ${quando} terminou. Veja o craque, as notas e os prêmios.`, tag: 'notas-' + pid, m: 'notas', v: { grupo: nomePelada(ctx), data: quando } });
   // diaristas convocados pelo administrador
   for (const [j, t] of Object.entries(b.conv || {})) if (t && !(a.conv || {})[j]) { const u = uidDoJogador(ctx, j); if (!u) continue; const r = respDe(b, pid, ctx, j), v = precoPel(b, ctx.cfg);
     const instrucao = v > 0 ? (r && r.s === 'sim' ? `Pague a diária de ${BRL(v)} pelo app em até 30 minutos para garantir sua vaga.` : `Confirme sua presença e pague a diária de ${BRL(v)} pelo app em até 30 minutos.`) : (r && r.s === 'sim' ? 'Sua vaga está garantida.' : 'Confirme sua presença pelo app.');
@@ -262,6 +269,10 @@ function avisoEncerrar(p, pid, ctx) {
   const ate = quandoMs(fimDe(p, ctx.cfg) + H_AUTO_ENC * 36e5);
   return [{ para, titulo: `⏰ Encerre a pelada · ${nomePelada(ctx)}`, texto: `A pelada de ${dShort(p.data)} já acabou. Confira a presença e encerre para liberar a próxima. Se ninguém encerrar, o app encerra sozinho ${ate}.`, tag: 'enc-' + pid, m: 'enc', v: { grupo: nomePelada(ctx), data: dShort(p.data), ate } }];
 }
+function perguntaAconteceu(p, pid, ctx) {
+  const para = admins(ctx); if (!para.length) return [];
+  return [{ para, titulo: `❓ Essa pelada aconteceu? · ${nomePelada(ctx)}`, texto: `Ninguém encerrou a pelada de ${dShort(p.data)}. Abra o app e responda Sim ou Não. Até lá, ela não conta como jogo nem cobra diária.`, tag: 'acont-' + pid, m: 'acont', v: { grupo: nomePelada(ctx), data: dShort(p.data) } }];
+}
 // peladas marcadas (ainda não encerradas), para a tela inicial mostrar só o que o administrador marcou
 function abertasResumo(pel, cfg) { return Object.entries(pel || {}).filter(([, p]) => p && p.data && p.status !== 'encerrada').sort((a, b) => a[1].data.localeCompare(b[1].data) || String(horaIni(a[1], cfg)).localeCompare(String(horaIni(b[1], cfg)))).slice(0, 4).map(([id, p]) => ({ p: id, d: p.data, h: horaIni(p, cfg), f: fimDe(p, cfg) })); }
-module.exports = { lembEncerrar, encerrarJa, avisoEncerrar, abertasResumo, H_AUTO_ENC, aniversarios, inicioMs, listaCheiaPara, ehDiaristaSrv, horaIni, nomePelada, aPagar, vencidosConv, avisosVencidos, cobrancaConvocado, devidas, avisosCobranca, extrasNovas, cobrancaEvento, prazoMensChegando, lembreteMens, rodadaNova, dShort, fimDe, janelaH, pelCriada, pelMudouAlgo, pelAtualizada, presAtualizada, membroNovo, muralAtualizado, avalAbriu, avisoAval, participantes, uidsDe };
+module.exports = { semSinal, perguntaAconteceu, lembEncerrar, encerrarJa, avisoEncerrar, abertasResumo, H_AUTO_ENC, aniversarios, inicioMs, listaCheiaPara, ehDiaristaSrv, horaIni, nomePelada, aPagar, vencidosConv, avisosVencidos, cobrancaConvocado, devidas, avisosCobranca, extrasNovas, cobrancaEvento, prazoMensChegando, lembreteMens, rodadaNova, dShort, fimDe, janelaH, pelCriada, pelMudouAlgo, pelAtualizada, presAtualizada, membroNovo, muralAtualizado, avalAbriu, avisoAval, participantes, uidsDe };
