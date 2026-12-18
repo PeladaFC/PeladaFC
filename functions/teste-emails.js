@@ -18,5 +18,6 @@ const EM = require('./emails'), { pedirSenha } = EM(db, { auth, enviar: async (c
   falha = true; await assert.rejects(pedirSenha('ana@x.com', t0 + 70e3)); falha = false;
   S.set('servidor/limites/senhaDia/2026-12-18', { n: 60 });
   assert.deepStrictEqual((await pedirSenha('ana@x.com', t0 + 200e3)).corpo, { semEnvio: true });
+  assert.strictEqual(EM.remetente('Pelota FC <nao-responda@pelotafc.com.br>'), 'Pelota FC <ajuda@pelotafc.com.br>'); assert.strictEqual(EM.remetente(), 'Pelota FC <ajuda@pelotafc.com.br>');
   console.log('e-mail de senha: ok');
 })().catch(e => { console.error(e); process.exit(1); });

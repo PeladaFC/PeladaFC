@@ -57,6 +57,8 @@ jobs:
             ARQS=$(git diff --name-only "$ANTES" "${{ github.sha }}")
             if echo "$ARQS" | grep -qE '^firestore\.rules$'; then REGRAS=sim; else REGRAS=nao; fi
             if echo "$ARQS" | grep -qE '^functions/' && echo "$ARQS" | grep -E '^functions/' | grep -qvE '^functions/teste'; then FUNCS=TODAS; else FUNCS=; fi
+            # só o e-mail de senha mudou: publica só a parte dele
+            if [ "$FUNCS" = TODAS ] && ! echo "$ARQS" | grep -E '^functions/' | grep -qvE '^functions/(teste|emails\.js)'; then FUNCS=mandarSenha; fi
           fi
           if [ -n "$FUNCS" ] || [ "$REGRAS" = "sim" ]; then SERV=sim; else SERV=nao; fi
           echo "servidor=$SERV" >> "$GITHUB_OUTPUT"
