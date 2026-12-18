@@ -45,6 +45,10 @@ module.exports = db => {
       for (;;) { const q = await db.collection('erros').where('uid', '==', uid).limit(400).get(); if (q.empty) break; const bt = db.batch(); q.docs.forEach(d => bt.delete(d.ref)); await bt.commit(); }
       // nota geral do app
       await db.doc('notaGeral/' + uid).delete().catch(() => {});
+      // notas guardadas para a régua entre os grupos (servidor/regua)
+      for (const d of (await db.collection('servidor/regua/grupos').where('uids', 'array-contains', uid).get()).docs) {
+        const o = JSON.parse(d.get('obs') || '{}'); delete o[uid]; const us = Object.keys(o);
+        if (us.length) await d.ref.set({ obs: JSON.stringify(o), uids: us, em: Date.now() }); else await d.ref.delete(); }
       // dúvidas enviadas ao suporte
       for (;;) { const q = await db.collection('suporte').where('uid', '==', uid).limit(400).get(); if (q.empty) break; const bt = db.batch(); q.docs.forEach(d => bt.delete(d.ref)); await bt.commit(); }
       await db.recursiveDelete(db.doc('users/' + uid));
