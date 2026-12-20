@@ -762,10 +762,12 @@ img.vt-midia{background:var(--surface2)}
 .dcq-t{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
 .dcq-n{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:30px;line-height:1;text-transform:uppercase}
 .dcq-d{color:#F2C12E;font-weight:700;font-size:13px;margin-top:2px}
-.dcq-o{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
+.dcq-o{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
 .dcq-espera{padding-bottom:18px}.dcq-espera .dcq-n{font-size:26px;margin:4px 0 8px;line-height:1.05}.dcq-x{font-size:14px;line-height:1.4;opacity:.92}
 .dcq-i{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;text-align:center;min-width:0}
 .dcq-s{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;border:2px solid rgba(255,255,255,.7)}
+.dcq-o>.dcq-i{flex:0 0 calc((100% - 16px)/3)}.dcq-o.dois>.dcq-i{flex-basis:calc((100% - 8px)/2)}
+.dcq-fs{display:flex;justify-content:center}.dcq-fs .dcq-s{appearance:none;padding:0;font-family:inherit;cursor:pointer}.dcq-fs .dcq-s+.dcq-s{margin-left:-12px}.dcq-o.fila>.dcq-i{flex:1 1 0}.dcq-o.fila{gap:6px}.dcq-in{line-height:1.2}.dcq-in.var{white-space:normal;overflow:visible}
 .dcq-ie{position:absolute;top:-4px;right:calc(50% - 30px);font-size:14px}
 .dcq-in{font-size:12px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcq-it{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;opacity:.75}
@@ -1001,10 +1003,10 @@ body.em-suporte #app{padding-top:36px}
 
 <div id="shell" class="ob" hidden></div>
 <div id="leitor" class="leitor" hidden role="dialog" aria-modal="true" aria-label="Ler QR Code"></div>
-<script src="qrcode.js?v=20261220q"></script>
-<script src="br.js?v=20261220q"></script>
-<script src="modelos.js?v=20261220q"></script>
-<script src="core.js?v=20261220q"></script>
-<script type="module" src="app.js?v=20261220q"></script>
+<script src="qrcode.js?v=20261220r"></script>
+<script src="br.js?v=20261220r"></script>
+<script src="modelos.js?v=20261220r"></script>
+<script src="core.js?v=20261220r"></script>
+<script type="module" src="app.js?v=20261220r"></script>
 </body>
 </html>

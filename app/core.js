@@ -1814,11 +1814,16 @@ function destaquesMini(pid,p){
   if(!premiosSairam(p)){if(!jogaramV(p).length||semSinal(p))return'';const e=esperaPremios(p);
     return`<div class="board dcq dcq-espera" style="margin-top:16px"><div class="dcq-t">⏳ Destaques · ${dShort(p.data)}</div><div class="dcq-n">${e.t}</div><div class="dcq-x">${e.x}</div></div>`}
   const L=destaquesDe(p,pid);if(!L.length)return'';
-  const foto=(id,cls)=>{const f=fotoDe(id),j=J(id);return`<span class="${cls} bg-${j.pos}" style="${fotoStyle(f)}">${f?'':esc(initials(nm(id)))}</span>`};
-  // craque em destaque e os outros premiados em fila
-  const c=L.find(x=>x.k==='mvp')||L[0],o=L.filter(x=>x!==c);
-  return`<div class="board dcq" style="margin-top:16px"><button class="dcq-top" data-act="ver-jog" data-j="${c.id}">${foto(c.id,'dcq-f')}<div class="grow"><div class="dcq-t">${c.e} ${c.k==='mvp'?'Craque da pelada':c.t} · ${dShort(p.data)}</div><div class="dcq-n">${esc(nm(c.id))}</div>${c.d?`<div class="dcq-d num">${c.d}</div>`:''}</div></button>
-    ${o.length?`<div class="dcq-o">${o.map(x=>`<button class="dcq-i" data-act="ver-jog" data-j="${x.id}">${foto(x.id,'dcq-s')}<span class="dcq-in">${esc(nm(x.id).split(' ')[0])}</span><span class="dcq-it">${x.t}</span></button>`).join('')}</div>`:''}</div>`}
+  const foto=(id,cls,at='')=>{const f=fotoDe(id),j=J(id),tg=at?'button':'span';return`<${tg} class="${cls} bg-${j.pos}" ${at} style="${fotoStyle(f)}">${f?'':esc(initials(nm(id)))}</${tg}>`};
+  // craque em destaque e um item por prêmio embaixo: quem empatou fica junto, com as fotos encostadas (pedido do dono, 20/12/2026)
+  const G=[];for(const x of L){const g=G.find(y=>y.k===x.k);if(g)g.ids.push(x.id);else G.push({k:x.k,e:x.e,t:x.t,d:x.d,ids:[x.id]})}
+  const c=G.find(x=>x.k==='mvp')||(G[0].ids.length===1?G[0]:null),o=G.filter(x=>x!==c),p1=id=>nm(id).split(' ')[0];
+  const item=x=>{const n=x.ids.length,tit=n>1?plPremio(x.k,n)||x.t:x.t;
+    return n>1?`<div class="dcq-i"><span class="dcq-fs">${x.ids.map(id=>foto(id,'dcq-s',`data-act="ver-jog" data-j="${id}" aria-label="${esc(nm(id))}"`)).join('')}</span><span class="dcq-in var">${esc(listaE(x.ids.map(p1)))}</span><span class="dcq-it">${tit}</span></div>`
+      :`<button class="dcq-i" data-act="ver-jog" data-j="${x.ids[0]}">${foto(x.ids[0],'dcq-s')}<span class="dcq-in">${esc(p1(x.ids[0]))}</span><span class="dcq-it">${tit}</span></button>`};
+  const id=c&&c.ids[0];
+  return`<div class="board dcq" style="margin-top:16px">${c?`<button class="dcq-top" data-act="ver-jog" data-j="${id}">${foto(id,'dcq-f')}<div class="grow"><div class="dcq-t">${c.e} ${c.k==='mvp'?'Craque da pelada':c.t} · ${dShort(p.data)}</div><div class="dcq-n">${esc(nm(id))}</div>${c.d?`<div class="dcq-d num">${c.d}</div>`:''}</div></button>`:`<div class="dcq-t">⭐ Destaques · ${dShort(p.data)}</div>`}
+    ${o.length?`<div class="dcq-o${o.some(x=>x.ids.length>1)?o.length===4?' dois':'':' fila'}">${o.map(item).join('')}</div>`:''}</div>`}
 function sheetEquipes(pid){const p=S.pel[pid];if(!p)return;
   if(!p.times||!p.times.length){openSheet('Equipes · '+dShort(p.data),'<div class="empty">Não teve sorteio de times nesta pelada.</div>');return}
   const vit=vitDe(p),cp=campeaoDe(p),f=formatoDe(p),mx=Math.max(0,...vit),camp=cp!=null?[cp]:f==='conv'&&mx>0?vit.map((v,i)=>v===mx?i:-1).filter(i=>i>=0):[],pr=premiosDe(p,pid);
