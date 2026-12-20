@@ -217,6 +217,19 @@ t('cobrar no app: só quem deve recebe, e só a própria cobrança', () => {
   assert.strictEqual(R.cobrancaPedida({ id: 'c1' }, { id: 'c1' }, C, '2026-12-20').length, 0);
   assert.match(R.cobrancaPedida(null, { id: 'c2' }, { ...C, cfg: { ...C.cfg, mpConectadoEm: 0 } }, '2026-12-20')[0].texto, /Combine o pagamento/);
 });
+t('Painel: grupo de teste é reconhecido pelo nome, sem pegar grupo de verdade', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, 'nfse.js'), 'utf8');
+  const ehTeste = eval(src.match(/const ehTeste = (nome => .*);/)[1]);
+  ['Grupo Demonstração', 'Pelada Teste', 'TESTE', 'pelada de testes'].forEach(n => assert.ok(ehTeste(n), n));
+  ['Pelada dos mestres', 'Amigos FC', 'Aniversário Kael', 'Os Testemunhas', 'Contestei FC', '', undefined].forEach(n => assert.ok(!ehTeste(n), String(n)));
+});
+t('o servidor só lê coleções do grupo que existem (com nome errado a lista vem vazia, sem erro)', () => {
+  const fs = require('fs'), path = require('path');
+  const certas = ['config', 'jogadores', 'peladas', 'presencas', 'locais', 'caixa', 'avisos', 'mural', 'avaliacoes', 'notificacoes', 'notas', 'respExtras', 'membros', 'suporteLog', 'votos', 'cobrancas', 'aceites', 'segredos'];
+  const src = fs.readFileSync(path.join(__dirname, 'nfse.js'), 'utf8');
+  const usadas = [...src.matchAll(/ref\.collection\('([^']+)'\)/g)].map(x => x[1]);
+  assert.ok(usadas.length > 5); assert.deepStrictEqual(usadas.filter(c => !certas.includes(c)), []);
+});
 t('nenhuma função do app com nome repetido (a segunda apagava a primeira, sem erro)', () => {
   for (const f of ['core.js', 'app.js']) {
     const ns = [...require('fs').readFileSync(require('path').join(__dirname, '../app', f), 'utf8').matchAll(/^(?:async )?function ([\w$]+)/gm)].map(m => m[1]);

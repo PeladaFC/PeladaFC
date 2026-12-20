@@ -173,7 +173,6 @@ function proxJogo(G) { if (!G) return null; const agora = Date.now();
   const [hh, mm] = String(m.h || '08:00').split(':').map(Number), d = new Date(m.d + 'T00:00'); d.setHours(hh || 0, mm || 0, 0, 0); return d; }
 // calendarinho próprio com o mês e o dia da pelada (o emoji 📅 do iPhone mostra sempre 17 de julho)
 const MES3 = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
-const FID_N = ['em formação', 'baixa', 'média', 'alta'];
 function calIc(d) { return `<span class="pl-cal" aria-hidden="true"><i>${MES3[d.getMonth()]}</i><b>${d.getDate()}</b></span>`; }
 function falta(d, longo) { const h0 = new Date(); h0.setHours(0, 0, 0, 0); const dd = new Date(d); dd.setHours(0, 0, 0, 0); const n = Math.round((dd - h0) / 864e5), hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   if (n <= 0) return longo ? (d.getTime() < Date.now() ? 'Rolando agora' : `Hoje, ${hora}`) : 'hoje';
@@ -292,7 +291,9 @@ function mostrarCasca(on) {
   $('shell').hidden = !on; $('app').hidden = on; $('nav').hidden = on;
   if (on) { $('push').hidden = true; document.title = 'Pelota FC'; }
 }
-function ir(t) { TELA = t; mostrarCasca(true); render(); }
+// conta criada mas perfil ainda não preenchido: não passa da tela do perfil (antes dava para escapar pelo voltar do Android ou pelas dicas)
+const semPerfil = () => !!EU && (!PERFIL || (!PERFIL.apelido && !PERFIL.pos));
+function ir(t) { if (semPerfil() && ['minhas', 'codigo', 'convite', 'formar'].includes(t)) t = 'perfil'; TELA = t; mostrarCasca(true); render(); }
 
 /* ================= Telas ================= */
 const HERO_BOAS = '<div class="ob-hero"><div class="ob-logo">Pelota<br><span>FC</span></div><p>Organize a pelada, sorteie times equilibrados e acompanhe quem é o craque da galera.</p></div>';
@@ -359,7 +360,7 @@ function render() {
     ${EU ? `<button class="btn block" data-sh="sair">Sair da conta</button>${EU.email ? `<p class="sub" style="text-align:center">Você entrou como: <b>${escH(EU.email)}</b></p>` : ''}
       <p class="sub" style="text-align:center;margin:0"><a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
       <button class="btn sm" style="align-self:center;margin-top:8px" data-sh="excluir-ver">Excluir minha conta</button>` : ''}
-    ${EU ? '<button class="ob-link" style="align-self:center;font-size:13px" data-sh="guias-reset">Ver as dicas do app de novo</button>' : ''}`; }
+    ${EU && pronto ? '<button class="ob-link" style="align-self:center;font-size:13px" data-sh="guias-reset">Ver as dicas do app de novo</button>' : ''}`; }
   if (t === 'dono') h = topo('perfil', '<button class="ob-link" style="font-size:13px;padding:4px 0" data-sh="demo">Ver demonstração do app</button>') + abasDono('dono') + telaDono();
   if (t === 'donolista') h = topo('dono') + telaListaDono();
   if (t === 'donogrupos') h = topo('perfil') + abasDono('grupos') + (UIp.supInfo ? `<div class="sup-info"><span>🛟 <b>${UIp.supInfo.novo ? 'Pedido enviado' : 'Pedido já enviado'}</b> · ${escH(UIp.supInfo.nome)} · vale até ${(d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'))(new Date(UIp.supInfo.em + PEDIDO_VALE))}</span><button class="btn sm" data-sh="sup-cancelar" data-v="${escH(UIp.supInfo.gid)}">Retirar</button><button class="btn sm" data-sh="sup-info-ok" aria-label="Fechar">✕</button></div>` : '') + telaGruposDono();
@@ -605,7 +606,7 @@ window.esconderMeuLocal = id => { if (!EU) return; PERFIL = PERFIL || {}; const 
 window.salvarMeuLocal = (id, L) => { if (!EU) return; PERFIL = PERFIL || {}; PERFIL.locais = { ...(PERFIL.locais || {}), [id]: L }; B.set('users/' + EU.uid, { locais: { [id]: L } }, { merge: true }).catch(e => console.warn(e)); };
 async function depoisDoLogin() {
   await carregarPerfil();
-  if (!PERFIL || !PERFIL.apelido && !PERFIL.pos) { ir('perfil'); return; }
+  if (semPerfil()) { ir('perfil'); return; }
   ouvirMinhasDuvidas(); ouvirAtleta();
   for (const g of Object.keys(GRUPOS)) conferirMembro(g);
   const rv = respGuardada();
@@ -644,8 +645,9 @@ async function buscarCodigo(cod) {
 async function aceitarConvite() {
   if (OCUPADO || !CONVITE) return; OCUPADO = true;
   const { gid, codigo, grupo } = CONVITE, p = PERFIL || {};
-  // sem nome o administrador não sabe quem é ("Sem nome"): completa o perfil e o convite continua sozinho depois
-  if (!String(p.nome || EU.nome || '').trim()) { OCUPADO = false; ls.set('pelada.convite', codigo); CONVITE = null; ir('perfil'); aviso('Coloque seu nome para o administrador saber quem é você.'); return; }
+  // sem nome o administrador não sabe quem é ("Sem nome"); cidade é obrigatória para todos: completa o perfil e o convite continua sozinho depois
+  const temNome = !!String(p.nome || EU.nome || '').trim();
+  if (!temNome || !p.uf || !p.cidade) { OCUPADO = false; ls.set('pelada.convite', codigo); CONVITE = null; ir('perfil'); aviso(temNome ? 'Falta só a sua cidade. Preencha, toque em Salvar e o convite continua.' : 'Coloque seu nome para o administrador saber quem é você.'); return; }
   try {
     await B.batch([
       { op: 'set', path: `grupos/${gid}/membros/${EU.uid}`, data: { niver: p.niver || null, nome: p.nome || EU.nome || '', apelido: p.apelido || '', tel: p.tel || '', pos: p.pos || 'MEI', foto: p.foto || null, prefere: grupo.evento ? null : (UIp.prefere || 'mensalista'), codigo, t: Date.now() } },
@@ -933,10 +935,7 @@ function cartaAtleta(ola, eu, F) { // F: dados de exemplo (demonstração)
   const anoAtual = String(new Date().getFullYear()), lista = [...new Set([anoAtual, ...Object.keys(anos)])].sort().reverse(), ano = UIp.temporada && (lista.includes(UIp.temporada) || UIp.temporada === 'todas') ? UIp.temporada : anoAtual;
   const tudo = { j: 0, g: 0, a: 0, mvp: 0 }; Object.values(anos).forEach(v => { for (const k in tudo) tudo[k] += v[k]; });
   const T = ano === 'todas' ? tudo : anos[ano] || { j: 0, g: 0, a: 0, mvp: 0 };
-  // selo de fidelidade da nota (quantas pontes a pelada principal tem com as outras)
-  const fid = NGERAL && NGERAL.fid != null && ovrG != null ? Number(NGERAL.fid) : null;
-  const selo = fid == null ? '' : `<button type="button" class="atl-fid f${fid}" data-sh="nota-como" aria-label="Fidelidade da nota: ${FID_N[fid]}"><i aria-hidden="true">${[1, 2, 3].map(i => i <= fid ? '●' : '○').join('')}</i>${fid ? 'Fidelidade ' + FID_N[fid] : 'Régua em formação'}</button>`;
-  return `<div class="atl-carta">${selo}<span class="hh-ola">${ola}${nome ? ', ' + escH(nome) : ''}.</span>
+  return `<div class="atl-carta"><span class="hh-ola">${ola}${nome ? ', ' + escH(nome) : ''}.</span>
     <div class="atl-corpo"><div class="atl-esc-wrap"><div class="atl-escudo ${tier}"><span class="atl-foto">${escH((nome[0] || '?').toUpperCase())}${fotoImg(fotos, 'atl-foto-img')}</span>${ovrG != null ? `<span class="atl-nivel">${ovrG}</span>` : ''}</div>${(posG || pos) ? `<span class="atl-pos">${escH(POSN[posG || pos] || posG || pos)}</span>` : ''}</div>
       <div class="atl-dir">${atr ? atr.map(([n, v]) => `<div class="atl-at"><span>${n}</span><b>${Math.max(0, Math.min(99, v))}</b></div>`).join('')
         : `<p class="atl-vazio">${L.length ? 'Seus números aparecem depois da primeira avaliação da galera.' : (Object.keys(GRUPOS).length ? 'Abra suas peladas para montar sua carta.' : 'Sua carta de atleta aparece aqui depois que você entrar no elenco de uma pelada.')}</p>`}</div></div>
@@ -1112,7 +1111,7 @@ const URL_NOTAS = 'https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net
 // notas fiscais da comissão (só a empresa): 'acesso', 'relatorio' {mes} ou 'tomador' {gid, nome, doc, email}
 async function notasServidor(acao, extra) {
   if (MOCK) {
-    if (acao === 'acesso') return { ok: true };
+    if (acao === 'acesso' || acao === 'grupo-teste') return { ok: true };
     if (acao === 'emitir') { (UIp.nfMock || []).forEach(l => { if (l.doc) l.nota = { status: 'ok', chave: '26116062211222333000181000000000000126091234567890', ambiente: 'restrita' }; }); return { ok: 1 }; }
     if (acao === 'pdf') throw new Error('Na demonstração não há PDF.');
     if (acao === 'nf-config') { UIp.nfcMock = UIp.nfcMock || { cfg: { ligado: false, ambiente: 'restrita', cnpj: '', cTribNac: '', serie: '900' }, cert: { tem: false }, falta: ['CNPJ da empresa', 'código do serviço (cTribNac)', 'percentual de tributos do Simples', 'certificado digital A1'] }; return JSON.parse(JSON.stringify(UIp.nfcMock)); }
@@ -1389,15 +1388,15 @@ function gruposFiltrados(F0) { const G = ((UIp.painel || {}).dados || {}).grupos
   const ord = { recente: (a, b) => (b.criadoEm || 0) - (a.criadoEm || 0), antigo: (a, b) => (a.criadoEm || 0) - (b.criadoEm || 0), jogadores: (a, b) => b.jogadores - a.jogadores,
     comissao: (a, b) => b.comissaoMes - a.comissaoMes, ultima: (a, b) => String(b.ultima || '').localeCompare(String(a.ultima || '')), nome: (a, b) => a.nome.localeCompare(b.nome) }[F.ord] || (() => 0);
   return L.sort(ord); }
-function listaGruposHTML() { const L = gruposFiltrados(), n = v => Number(v || 0).toLocaleString('pt-BR'), rs = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function listaGruposHTML() { const tudo = gruposFiltrados(), busca = !!((UIp.gf || GF0).q || '').trim(), nT = tudo.filter(g => g.teste).length, L = tudo.filter(g => !g.teste || busca || UIp.verTeste), n = v => Number(v || 0).toLocaleString('pt-BR'), rs = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dt = d => d ? d.split('-').reverse().join('/') : '—', dc = ms => ms && ms > 1e11 ? new Date(ms).toLocaleDateString('pt-BR') : '—';
-  return `<p class="sub" style="margin:0">${L.length} ${L.length === 1 ? 'grupo encontrado' : 'grupos encontrados'}</p>` + (L.length ? L.map(g => `<div class="panel" style="padding:12px 14px;display:grid;gap:6px">
+  return `<p class="sub" style="margin:0">${L.length} ${L.length === 1 ? 'grupo encontrado' : 'grupos encontrados'}${nT && !busca ? ` · <button type="button" data-sh="dono-teste" style="background:none;border:0;padding:6px 0;font:inherit;color:var(--pitch);text-decoration:underline">${UIp.verTeste ? 'esconder os de teste' : nT === 1 ? 'ver 1 de teste' : `ver ${nT} de teste`}</button>` : ''}</p>` + (L.length ? L.map(g => `<div class="panel" style="padding:12px 14px;display:grid;gap:6px">
     <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:nowrap;align-items:flex-start"><div><b style="font-size:17px">${escH(g.nome)}</b><div class="sub">${escH([g.cidade, g.uf].filter(Boolean).join(' · ') || 'Sem cidade')}${g.evento ? ' · evento' : g.dia != null ? ' · ' + DIAS_CURTO[g.dia] : ''}</div></div>
-      <span class="small" style="flex:none;padding:3px 10px;border-radius:999px;font-weight:700;background:${g.ativo ? '#d8eedd' : '#e6e8e4'};color:${g.ativo ? '#0F4D27' : '#56665B'}">${g.ativo ? 'Ativo' : 'Parado'}</span></div>
+      <span class="small" style="flex:none;padding:3px 10px;border-radius:999px;font-weight:700;background:${g.ativo ? '#d8eedd' : '#e6e8e4'};color:${g.ativo ? '#0F4D27' : '#56665B'}">${g.teste ? 'Teste' : g.ativo ? 'Ativo' : 'Parado'}</span></div>
     <div class="small" style="display:flex;flex-wrap:wrap;gap:4px 14px"><span>👥 ${n(g.jogadores)} no elenco · ${n(g.contas)} com conta</span><span>📅 Última pelada: ${dt(g.ultima)}</span>
       <span>${g.pix ? '💳 Pix conectado' : '💳 Sem Pix'}${g.comissaoMes > 0 ? ' · ' + rs(g.comissaoMes) + ' de comissão no mês' : ''}</span><span>🔑 Código ${escH(g.codigo || '—')}</span>${g.rep ? `<span>🤝 Representante ${escH(g.rep)}</span>` : ''}<span>🗓️ Criado em ${dc(g.criadoEm)}</span></div>
     ${g.cortesia ? '<span class="small" style="font-weight:700;color:var(--pitch)">🎁 Grátis para sempre: nunca é cobrado</span>' : ''}
-    <div class="row" style="gap:8px"><button class="btn sm" data-sh="suporte-dono" data-v="${escH(g.gid)}">🛟 Suporte</button><button class="btn sm" data-sh="dono-cortesia" data-v="${escH(g.gid)}">${g.cortesia ? 'Voltar a cobrar normalmente' : '🎁 Deixar grátis para sempre'}</button></div></div>`).join('')
+    <div class="row" style="gap:8px"><button class="btn sm" data-sh="suporte-dono" data-v="${escH(g.gid)}">🛟 Suporte</button><button class="btn sm" data-sh="dono-cortesia" data-v="${escH(g.gid)}">${g.cortesia ? 'Voltar a cobrar normalmente' : '🎁 Deixar grátis para sempre'}</button><button class="btn sm" data-sh="dono-marcateste" data-v="${escH(g.gid)}">${g.teste ? 'Não é de teste' : 'Marcar como teste'}</button></div></div>`).join('')
     : '<p class="sub">Nenhum grupo com esses filtros.</p>'); }
 // os filtros da aba Grupos (iguais na Vitrine → Escolher grupos): caixinhas em grade, só com opções que existem
 function filtrosGruposHTML(F, G, attr, pref, qr) {
@@ -1426,9 +1425,9 @@ function listaDonoHTML() { const D = (UIp.painel || {}).dados || {}, k = UIp.dl,
     return `<p class="sub" style="margin:0">${L.length} ${L.length === 1 ? 'jogador' : 'jogadores'} · ${cc} com conta no app</p>` + (L.length ? `<div class="panel" style="padding:0 14px">${L.map(j => linha(j.nome, escH(j.grupo) + (j.ativo ? '' : ' · inativo'), pill(j.conta, 'Com conta', 'Sem conta'))).join('')}</div>` : '<p class="sub">Ninguém encontrado.</p>'); }
   const L = (D.pessoas || []).filter(x => (k !== 'ativas' || x.uso > d30) && (!q || semAcento([x.nome, x.email, x.cidade, x.uf].concat(x.grupos).join(' ')).includes(q)));
   if (k === 'ativas') L.sort((a, b) => b.uso - a.uso);
-  const semCid = L.filter(x => !x.uf).length;
-  return `<p class="sub" style="margin:0">${L.length} ${L.length === 1 ? 'conta' : 'contas'}${semCid ? ` · ${semCid} sem cidade no cadastro` : ''}</p>` + (L.length ? `<div class="panel" style="padding:0 14px">${L.map(x => linha(x.nome || x.email || 'Sem nome',
-    [x.uf ? escH(x.cidade + ' · ' + x.uf) : 'sem cidade', x.grupos.length ? escH(x.grupos.join(', ')) : 'sem pelada', k === 'ativas' ? 'usou em ' + dt(x.uso) : 'entrou em ' + dt(x.criado)].join(' · '),
+  const meio = L.filter(x => x.incompleto).length, semCid = L.filter(x => !x.uf && !x.incompleto).length;
+  return `<p class="sub" style="margin:0">${L.length} ${L.length === 1 ? 'conta' : 'contas'}${meio ? ` · ${meio} não ${meio === 1 ? 'terminou' : 'terminaram'} o cadastro` : ''}${semCid ? ` · ${semCid} sem cidade` : ''}</p>` + (L.length ? `<div class="panel" style="padding:0 14px">${L.map(x => linha(x.nome || x.email || 'Sem nome',
+    [x.uf ? escH(x.cidade + ' · ' + x.uf) : x.incompleto ? 'não terminou o cadastro' : 'sem cidade', x.grupos.length ? escH(x.grupos.join(', ')) : 'sem pelada', k === 'ativas' ? 'usou em ' + dt(x.uso) : 'entrou em ' + dt(x.criado)].join(' · '),
     k === 'ativas' ? '' : pill(x.uso > d30, 'Ativa', 'Parada'))).join('')}</div>` : '<p class="sub">Ninguém encontrado.</p>'); }
 function telaListaDono() { const P = UIp.painel || {}, D = P.dados;
   if (!D) return `<h2>${DL_TIT[UIp.dl] || 'Lista'}</h2><p class="lead">Carregando…</p>`;
@@ -1884,6 +1883,7 @@ function telaDono() { const P = UIp.painel || {}, D = P.dados;
   </div>
   <p class="sub" style="margin:2px 0 0">${n(C.comCidade)} de ${n(C.total)} contas já têm cidade no cadastro. As outras entram pela cidade da pelada.</p>
   <p class="sub" style="margin:2px 0 0">"Pagantes" conta quem gerou comissão no Pix. Quando a assinatura Pro existir, ela entra aqui também.</p>
+  ${T.teste ? `<p class="sub" style="margin:2px 0 0">${T.teste === 1 ? '1 grupo de teste não entra' : n(T.teste) + ' grupos de teste não entram'} nestas contas de grupos e jogadores.</p>` : ''}
   ${cobrancaDonoHTML()}
   ${lojaDonoHTML()}
   <div class="panel" style="padding:14px;display:grid;gap:12px"><b style="font-size:18px">Uso por região</b>
@@ -1901,15 +1901,15 @@ async function carregarPainel() { const P = UIp.painel = UIp.painel || {}; P.car
   P.carregando = false; if (TELA === 'dono' || TELA === 'donogrupos' || TELA === 'donolista') render(); if (TELA === 'donovitform') vtRedesenha(); }
 function painelMock() { const r = (nome, grupos, ativos, jogadores, contas, pagantes) => ({ nome, grupos, ativos, jogadores, contas, pagantes, comissaoMes: pagantes * 9.4 });
   return { em: Date.now(), mes: new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 7), contas: { total: 412, novas30: 58, ativas30: 296, comCidade: 187 },
-    totais: { grupos: 23, ativos: 19, jogadores: 486, membros: 351, comPix: 9, pagantes: 7, pixMes: 214, volumeMes: 5180.5, comissaoMes: 51.81, semCidade: 2 },
+    totais: { grupos: 23, ativos: 19, jogadores: 486, membros: 351, comPix: 9, pagantes: 7, pixMes: 214, volumeMes: 5180.5, comissaoMes: 51.81, semCidade: 2, teste: 1 },
     regioes: [r('Nordeste', 17, 15, 372, 268, 6), r('Sudeste', 3, 2, 61, 44, 1), r('Sul', 1, 1, 18, 12, 0), r('Sem cidade informada', 2, 1, 35, 27, 0)],
     estados: [r('PE', 14, 12, 310, 221, 5), r('PB', 2, 2, 41, 30, 1), r('SP', 2, 1, 40, 29, 1), r('RN', 1, 1, 21, 17, 0), r('RJ', 1, 1, 21, 15, 0), r('RS', 1, 1, 18, 12, 0)],
     grupos: [['Pelada do Sábado', 'Recife', 'PE', 'SAB8H2', 6, 1, 22, 18, 1, 37.62], ['Fut do Pina', 'Recife', 'PE', 'PINA42', 3, 1, 16, 9, 1, 12.4], ['Racha da Quinta', 'Olinda', 'PE', 'QNT77A', 4, 1, 14, 11, 0, 0],
       ['Society dos Amigos', 'João Pessoa', 'PB', 'SOC9KP', 2, 1, 20, 15, 1, 8.1], ['Pelada da Firma', 'São Paulo', 'SP', 'FIRM3X', 5, 0, 12, 4, 0, 0], ['Baba de Domingo', 'Natal', 'RN', 'BABA21', 0, 1, 21, 17, 0, 0],
-      ['Torneio de Natal', 'Recife', 'PE', 'NATAL1', null, 0, 30, 12, 1, 0]].map(([nome, cidade, uf, codigo, dia, ativo, jogadores, contas, pix, comissaoMes], i) => ({ gid: 'g' + i, nome, cidade, uf, codigo, dia: dia == null ? null : dia, evento: dia == null,
-      ativo: !!ativo, jogadores, contas, pix: !!pix, pixMes: comissaoMes ? Math.round(comissaoMes / .2) : 0, comissaoMes, ultima: ativo ? '2026-10-2' + (i % 7) : '2026-08-1' + i, criadoEm: Date.now() - i * 9 * 864e5, regiao: '' })),
+      ['Torneio de Natal', 'Recife', 'PE', 'NATAL1', null, 0, 30, 12, 1, 0], ['Pelada Teste', 'Recife', 'PE', 'TESTE1', 3, 1, 9, 2, 0, 0]].map(([nome, cidade, uf, codigo, dia, ativo, jogadores, contas, pix, comissaoMes], i) => ({ gid: 'g' + i, nome, cidade, uf, codigo, dia: dia == null ? null : dia, evento: dia == null,
+      ativo: !!ativo, jogadores, contas, pix: !!pix, pixMes: comissaoMes ? Math.round(comissaoMes / .2) : 0, comissaoMes, ultima: ativo ? '2026-10-2' + (i % 7) : '2026-08-1' + i, teste: nome === 'Pelada Teste', criadoEm: Date.now() - i * 9 * 864e5, regiao: '' })),
     pessoas: [['Jânio Santos', 'Recife', 'PE', 2, 1, ['Pelada do Sábado']], ['Rafael Costa', 'Recife', 'PE', 40, 0, ['Pelada do Sábado', 'Torneio de Natal']], ['Marcos Lima', '', '', 12, 3, ['Fut do Pina']], ['', '', '', 5, 20, []], ['Ana Paula', 'Olinda', 'PE', 60, 45, ['Racha da Quinta']]]
-      .map(([nome, cidade, uf, dc, du, grupos]) => ({ nome, email: nome ? '' : 'conta.sem.nome@exemplo.com', cidade, uf, criado: Date.now() - dc * 864e5, uso: Date.now() - du * 864e5, grupos })),
+      .map(([nome, cidade, uf, dc, du, grupos]) => ({ nome, email: nome ? '' : 'conta.sem.nome@exemplo.com', cidade, uf, incompleto: !nome, criado: Date.now() - dc * 864e5, uso: Date.now() - du * 864e5, grupos })),
     elenco: [['Bruno', 'Pelada do Sábado', 1, 1], ['Carlão', 'Pelada do Sábado', 0, 1], ['Jânio', 'Pelada do Sábado', 1, 1], ['Léo', 'Fut do Pina', 0, 0], ['Zé Galinha', 'Racha da Quinta', 1, 1]].map(([nome, grupo, conta, ativo]) => ({ nome, grupo, conta: !!conta, ativo: !!ativo })),
     cidades: [r('Recife · PE', 9, 8, 203, 146, 4), r('Olinda · PE', 3, 2, 62, 41, 1), r('Jaboatão dos Guararapes · PE', 2, 2, 45, 34, 0), r('João Pessoa · PB', 2, 2, 41, 30, 1), r('São Paulo · SP', 2, 1, 40, 29, 1), r('Natal · RN', 1, 1, 21, 17, 0), r('Rio de Janeiro · RJ', 1, 1, 21, 15, 0), r('Porto Alegre · RS', 1, 1, 18, 12, 0)] }; }
 function baixarPdf(r) { const b = atob(r.pdf), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
@@ -2023,7 +2023,7 @@ const FMN = () => NATIVO() && window.Capacitor.Plugins && window.Capacitor.Plugi
     if (app && !app.hidden && ABERTO) { if (window.voltarGrupo && window.voltarGrupo()) return; if (window.voltarGrupos) { window.voltarGrupos(); return; } }
     if (document.querySelector('#sheet .sheet')) { history.back(); return; }
     if (TELA === 'formar' && FG) { const b = document.querySelector('[data-sh="fg-voltar"]'); if (b) { b.click(); return; } }
-    if (EU && TELA !== 'minhas' && TELA !== 'carregando') { ir('minhas'); return; }
+    if (EU && TELA !== 'minhas' && TELA !== 'carregando' && !(TELA === 'perfil' && semPerfil())) { ir('minhas'); return; }
     A.minimizeApp();
   });
 })();
@@ -2130,7 +2130,7 @@ async function renovarPush() {
     if (TELA === 'minhas' && est !== 'carregando') render();
   } catch (e) { console.warn(e); }
 }
-// contas antigas sem cidade: pede uma vez na tela inicial (some quando salvar; "Agora não" esconde por 7 dias)
+// contas antigas sem cidade: pede na tela inicial até a pessoa salvar
 /* ---------- demonstração: tela inicial de exemplo + passeio guiado ---------- */
 let DEMO = null; // { de: 'dono' | 'minhas', casa, grupo } enquanto a demonstração está aberta
 function entrarDemo(de) { DEMO = { de }; ir('demohome'); window.scrollTo(0, 0); setTimeout(tourCasa, 600); }
@@ -2164,17 +2164,15 @@ const NOTA_COMO = `<div class="stack nota-como" style="gap:10px">
     <li><b>Cada grupo tem a sua régua:</b> tem pelada que dá nota alta para todo mundo e tem pelada mais exigente.</li>
     <li><b>O app descobre a régua de cada grupo</b> comparando os jogadores que jogam em mais de uma pelada, e corrige: quem é avaliado numa pelada "generosa" não fica com nota inflada, e quem joga numa pelada exigente não sai prejudicado.</li>
     <li><b>Quem joga mais pesa mais:</b> a pelada em que você jogou mais nos últimos 6 meses conta mais na sua nota. Se ficar um tempo sem jogar, sua nota não cai nem some: fica guardada.</li>
-    <li><b>As pontes não se perdem:</b> se um grupo acabar ou alguém sair, as notas que a galera deu lá continuam ajudando a comparar as peladas. Com o tempo, pesam menos que as novas.</li>
-    <li><b>Selo de fidelidade:</b> fica no canto da carta e mostra o quanto dá para confiar na régua da sua pelada principal. Cada ponte é um jogador que também joga em outra pelada do app. ○○○ régua em formação (nenhuma ponte, a nota ainda não foi comparada com outras peladas) · ●○○ baixa (1 ponte) · ●●○ média (2 a 4) · ●●● alta (5 ou mais).</li>
+    <li><b>Nada se perde:</b> se um grupo acabar ou alguém sair, as notas que a galera deu lá continuam ajudando a comparar as peladas. Com o tempo, pesam menos que as novas.</li>
   </ol>
   <p><b>Cores da carta:</b> bronze até 59 · prata de 60 a 79 · ouro de 80 para cima.</p>
   <p class="sub">A nota é recalculada todo dia de madrugada. Só você vê a sua carta; os outros jogadores não veem a sua nota geral.</p></div>`;
 function cartaoCidade() {
   if (!EU || !PERFIL || (PERFIL.uf && PERFIL.cidade)) return '';
-  try { if (Date.now() - Number(localStorage.getItem('pelota.cid.' + EU.uid) || 0) < 7 * 864e5) return ''; } catch (e) {}
   return `<div class="ob-opt cid-card" style="padding:12px 14px;cursor:default;align-items:flex-start"><span class="ic" style="background:var(--pitch-soft)">📍</span><span class="grow" style="display:grid;gap:8px"><span><b>Complete seu cadastro</b><span class="sub">De qual cidade você é?</span></span>
     ${campoUFCidade('k', '', '')}
-    <span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn primary sm" data-sh="cid-salvar" style="flex:1">Salvar</button><button class="btn sm" data-sh="cid-depois">Agora não</button></span></span></div>`;
+    <span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn primary sm" data-sh="cid-salvar" style="flex:1">Salvar</button></span></span></div>`;
 }
 function cartaoPush() {
   const e = PUSH.estado;
@@ -2236,7 +2234,9 @@ document.addEventListener('click', async e => {
   if (a === 'push-ativar') ativarPush();
   if (a === 'cid-salvar') { const uf = $('k-uf').value, cidade = ($('k-cidade') || {}).value || ''; if (!uf || !cidade) { aviso('Escolha o estado e a cidade.'); return; }
     B.set('users/' + EU.uid, { uf, cidade }, { merge: true }).then(() => { PERFIL = { ...(PERFIL || {}), uf, cidade }; aviso('Cidade salva. Valeu!'); render(); }).catch(e => aviso(e.message || 'Não deu certo. Tente de novo.')); return; }
-  if (a === 'cid-depois') { try { localStorage.setItem('pelota.cid.' + EU.uid, String(Date.now())); } catch (e) {} render(); return; }
+  if (a === 'dono-marcateste') { const D = (UIp.painel || {}).dados || { grupos: [] }, g = D.grupos.find(x => x.gid === v); if (!g || !doisToques(b, 'Confirmar?')) return;
+    b.disabled = true; try { await notasServidor('grupo-teste', { gid: v, teste: !g.teste }); g.teste = !g.teste; aviso(g.teste ? `${g.nome} saiu das contas do Painel.` : `${g.nome} voltou para as contas do Painel.`); render(); if (!MOCK) carregarPainel(); } catch (err) { aviso(err.message); b.disabled = false; } return; }
+  if (a === 'dono-teste') { UIp.verTeste = !UIp.verTeste; const box = $('gf-lista'); if (box) box.innerHTML = listaGruposHTML(); }
   if (a === 'dono-ver') { if (v === 'grupos' || v === 'pix' || v === 'pag') { UIp.gf = { ...gfNovo(), pix: v === 'pix' ? 'sim' : '', pag: v === 'pag' ? 'sim' : '' }; ir('donogrupos'); }
     else { UIp.dl = v; UIp.dlq = ''; ir('donolista'); } return; }
   if (a === 'dono') { ir('dono'); if (!UIp.painel || !UIp.painel.dados) carregarPainel(); }

@@ -190,6 +190,8 @@ module.exports = (db, PAG) => {
     if (!UF_REGIAO[uf] && (!criadoEm || criadoEm < ANTIGAS_ATE)) { uf = 'PE'; cidade = cidade || 'Recife'; origem = 'padrao'; }
     return { uf: UF_REGIAO[uf] ? uf : '', cidade, regiao: UF_REGIAO[uf] || 'Sem cidade informada', origem };
   }
+  // grupo de teste (nome com "teste" ou "demonstração"): não entra nas contas do Painel; só o dinheiro de verdade entra
+  const ehTeste = nome => /\b(testes?|demonstracao)\b/.test(String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
   async function painel() {
     const agora = Date.now(), d30 = agora - 30 * 864e5, mes = mesRecife(agora), desde = diaRecife(d30);
     const contas = { total: 0, novas30: 0, ativas30: 0 };
@@ -200,10 +202,11 @@ module.exports = (db, PAG) => {
         auth[u.uid] = { c, l, nome: u.displayName || '', email: u.email || '' }; });
       tok = r.pageToken;
     } while (tok);
-    const tot = { grupos: 0, ativos: 0, jogadores: 0, membros: 0, comPix: 0, pagantes: 0, pixMes: 0, volumeMes: 0, comissaoMes: 0, semCidade: 0 };
+    const tot = { grupos: 0, ativos: 0, jogadores: 0, membros: 0, comPix: 0, pagantes: 0, pixMes: 0, volumeMes: 0, comissaoMes: 0, semCidade: 0, teste: 0 };
     const reg = {}, ufs = {}, cids = {}, todosMembros = new Set(), grupoOnde = {}, listaGrupos = [], elenco = [], nomesGrupo = {};
     const soma = (map, k, g, membrosIds) => { const o = map[k] = map[k] || { nome: k, grupos: 0, ativos: 0, jogadores: 0, pagantes: 0, comissaoMes: 0, _m: new Set() };
       o.grupos++; if (g.ativo) o.ativos++; o.jogadores += g.jogadores; if (g.pagante) o.pagantes++; o.comissaoMes += g.comissao; membrosIds.forEach(id => o._m.add(id)); };
+    const marcas = ((await ler('servidor/plataforma')) || {}).testes || {}; // o dono marcou à mão (vale mais que o nome)
     const grupos = await db.collection('grupos').get();
     for (const gd of grupos.docs) {
       const ref = gd.ref;
@@ -211,23 +214,24 @@ module.exports = (db, PAG) => {
         ref.collection('config').doc('geral').get(), ref.collection('locais').get(), ref.collection('jogadores').select('nome', 'apelido', 'ativo').get(),
         ref.collection('membros').select().get(), ref.collection('peladas').where('data', '>=', desde).select().get(),
         ref.collection('cobrancas').where('status', '==', 'approved').get(),
-        ref.collection('peladas').orderBy('data', 'desc').limit(1).select('data').get(), ref.collection('pres').select('jogador').get()]);
+        ref.collection('peladas').orderBy('data', 'desc').limit(1).select('data').get(), ref.collection('presencas').select('jogador').get()]);
       const cfg = cfgS.exists ? cfgS.data() : {};
       const onde = ondeFica(cfg, locS.docs.map(d => d.data()), gd.data().criadoEm);
       let pix = 0, volume = 0, comissao = 0;
       cobS.forEach(c => { const x = c.data(); if (mesRecife(x.pagoEm || x.atualizadoEm || x.criadoEm || 0) !== mes) return; pix++; volume += Number(x.valor) || 0; comissao += Number(x.feeMP != null ? x.feeMP : x.fee) || 0; });
       const g = { ativo: pelS.size > 0, jogadores: jogC.size, pagante: comissao > 0, comissao };
-      const ids = memS.docs.map(d => d.id); ids.forEach(id => todosMembros.add(id));
-      tot.grupos++; if (g.ativo) tot.ativos++; tot.jogadores += g.jogadores; if (cfg.mpConectadoEm) tot.comPix++; if (g.pagante) tot.pagantes++;
-      tot.pixMes += pix; tot.volumeMes += volume; tot.comissaoMes += comissao; if (!onde.uf) tot.semCidade++;
+      const ids = memS.docs.map(d => d.id), G = gd.data(), nomeG = G.nome || cfg.nome || 'Pelada', teste = marcas[gd.id] != null ? !!marcas[gd.id] : ehTeste(nomeG);
+      if (teste) tot.teste++; else { ids.forEach(id => todosMembros.add(id));
+      tot.grupos++; if (g.ativo) tot.ativos++; tot.jogadores += g.jogadores; if (cfg.mpConectadoEm) tot.comPix++; if (g.pagante) tot.pagantes++; if (!onde.uf) tot.semCidade++; }
+      tot.pixMes += pix; tot.volumeMes += volume; tot.comissaoMes += comissao;
       grupoOnde[gd.id] = onde.uf ? onde : null;
-      const G = gd.data();
-      listaGrupos.push({ gid: gd.id, nome: G.nome || cfg.nome || 'Pelada', codigo: G.codigo || '', rep: G.rep || '', cidade: onde.cidade || '', uf: onde.uf || '', regiao: onde.regiao,
+      listaGrupos.push({ gid: gd.id, teste, nome: nomeG, codigo: G.codigo || '', rep: G.rep || '', cidade: onde.cidade || '', uf: onde.uf || '', regiao: onde.regiao,
         criadoEm: G.criadoEm || null, ultima: ultS.empty ? null : String(ultS.docs[0].data().data || '') || null, ativo: g.ativo, jogadores: g.jogadores, contas: ids.length,
         pix: !!cfg.mpConectadoEm, pixMes: pix, comissaoMes: Math.round(comissao * 100) / 100, evento: !!(G.evento || cfg.evento), cortesia: !!G.cortesia, dia: G.dia != null ? Number(G.dia) : (cfg.dia != null ? Number(cfg.dia) : null) });
-      const nomeG = G.nome || cfg.nome || 'Pelada', comConta = new Set(presS.docs.map(d => d.data().jogador).filter(Boolean));
-      jogC.forEach(j => { const x = j.data(); elenco.push({ nome: String(x.apelido || x.nome || 'Sem nome').slice(0, 60), grupo: nomeG, conta: comConta.has(j.id), ativo: x.ativo !== false }); });
       nomesGrupo[gd.id] = nomeG;
+      if (teste) continue;
+      const comConta = new Set(presS.docs.map(d => d.data().jogador).filter(Boolean));
+      jogC.forEach(j => { const x = j.data(); elenco.push({ nome: String(x.apelido || x.nome || 'Sem nome').slice(0, 60), grupo: nomeG, conta: comConta.has(j.id), ativo: x.ativo !== false }); });
       soma(reg, onde.regiao, g, ids);
       if (onde.uf) { soma(ufs, onde.uf, g, ids); soma(cids, (onde.cidade || 'Cidade não informada') + ' · ' + onde.uf, g, ids); }
     }
@@ -239,7 +243,7 @@ module.exports = (db, PAG) => {
     for (const u of usuarios.docs) {
       const x = u.data(); let uf = String(x.uf || '').toUpperCase(), cidade = String(x.cidade || '').trim();
       const a = auth[u.id]; viu.add(u.id);
-      if (a) pessoas.push({ nome: String(x.nome || x.apelido || a.nome || '').slice(0, 60), email: x.nome || x.apelido ? '' : a.email, cidade: UF_REGIAO[uf] ? cidade : '', uf: UF_REGIAO[uf] ? uf : '',
+      if (a) pessoas.push({ nome: String(x.nome || x.apelido || a.nome || '').slice(0, 60), email: x.nome || x.apelido ? '' : a.email, cidade: UF_REGIAO[uf] ? cidade : '', uf: UF_REGIAO[uf] ? uf : '', incompleto: !x.nome, // criou a conta e não salvou o perfil
         criado: a.c, uso: a.l, grupos: Object.keys(x.grupos || {}).map(id => nomesGrupo[id]).filter(Boolean) });
       if (UF_REGIAO[uf]) cadastroComCidade++;
       else { const g0 = Object.keys(x.grupos || {}).map(id => grupoOnde[id]).find(Boolean); if (g0) { uf = g0.uf; cidade = g0.cidade; } }
@@ -249,7 +253,7 @@ module.exports = (db, PAG) => {
         const ck = (cidade || 'Cidade não informada') + ' · ' + uf; (cids[ck] = cids[ck] || { nome: ck, grupos: 0, ativos: 0, jogadores: 0, pagantes: 0, comissaoMes: 0, _m: new Set() })._m.add(u.id); }
     }
     contas.comCidade = cadastroComCidade;
-    for (const id in auth) if (!viu.has(id)) pessoas.push({ nome: auth[id].nome, email: auth[id].nome ? '' : auth[id].email, cidade: '', uf: '', criado: auth[id].c, uso: auth[id].l, grupos: [] });
+    for (const id in auth) if (!viu.has(id)) pessoas.push({ nome: auth[id].nome, email: auth[id].nome ? '' : auth[id].email, cidade: '', uf: '', incompleto: true, criado: auth[id].c, uso: auth[id].l, grupos: [] });
     pessoas.sort((a, b) => b.criado - a.criado);
     elenco.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     const lista = m => Object.values(m).map(({ _m, ...o }) => ({ ...o, contas: _m.size, comissaoMes: Math.round(o.comissaoMes * 100) / 100 })).sort((a, b) => b.grupos - a.grupos || b.jogadores - a.jogadores);
@@ -299,6 +303,10 @@ module.exports = (db, PAG) => {
       const b = req.body || {};
       if (b.acao === 'acesso') return res.json({ ok: true });
       if (b.acao === 'painel') return res.json(await painel());
+      if (b.acao === 'grupo-teste') { // marca ou desmarca um grupo como teste: só muda as contas do Painel
+        const gid = String(b.gid || ''); if (!/^[\w-]{1,60}$/.test(gid)) return res.status(400).json({ erro: 'Pedido inválido.' });
+        await db.doc('servidor/plataforma').set({ testes: { [gid]: !!b.teste } }, { merge: true }); return res.json({ ok: true });
+      }
       // configuração da nota fiscal pelo app (só a empresa): substitui o configurar-nfse.sh no Cloud Shell
       if (b.acao === 'nf-config') return res.json(await configNf());
       if (b.acao === 'nf-salvar') return res.json(await salvarConfigNf(b.cfg || {}, b.cert || null));
