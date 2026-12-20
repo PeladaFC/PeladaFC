@@ -93,7 +93,9 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hid
 /* ---------- gravação ---------- */
 function slotGet(path){const[c,id]=path.split('/');return c==='config'?S.config:c==='eventos'?S.feed:(S[COL[c]]||{})[id]}
 function slotSet(path,v){const[c,id]=path.split('/');if(c==='config')S.config=v;else if(c==='eventos')S.feed=v;else{const k=COL[c];S[k]=S[k]||{};if(v==null)delete S[k][id];else S[k][id]=v}}
-function chain(path,fn){queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>writeErr(e,path));return queues[path]}
+let GRAVANDO=0; // gravações a caminho do banco: com alguma pendente o app não recarrega sozinho
+function chain(path,fn){GRAVANDO++;queues[path]=(queues[path]||Promise.resolve()).then(fn).catch(e=>writeErr(e,path)).finally(()=>{GRAVANDO--});return queues[path]}
+window.temGravacao=()=>GRAVANDO>0||Object.keys(pending).length>0;
 function writeErr(e,path){console.warn(e);if(e&&e.code==='permission-denied'&&String(path||'').startsWith('votos/')){toast(ADM()?'Seu voto não foi salvo: as regras do Firebase precisam ser atualizadas.':'Seu voto não foi salvo. Avise o administrador para liberar a votação no app.');return}toast(e&&(e.code==='invalid_argument'||e.code==='permission-denied')?(ADM()?'Não foi possível salvar. Verifique a conexão.':'Só o administrador pode alterar isso.'):e&&e.code==='quota_exceeded'?'O banco da pelada encheu. Apague registros antigos.':'Não foi possível salvar. Tente de novo.')}
 function put(path,data){slotSet(path,data);render();if(demo||!db)return;delete pending[path];const d0=db;return chain(path,()=>d0.doc(path).set(data))}
 function del(path){slotSet(path,null);render();if(demo||!db)return;const d0=db;return chain(path,()=>d0.doc(path).delete())}
@@ -3781,6 +3783,8 @@ function ouvirVotos(){if(unsubVotos){try{unsubVotos()}catch(e){}unsubVotos=null}
   const fim=()=>{S.votosOk=true;renderDados()};
   if(isAdmin)unsubVotos=db.collection('votos').onSnapshot(snap=>{const m={};snap.docs.forEach(x=>m[x.id]=x.data());S.votos=withPending('votos',m);fim()},e=>console.warn(e));
   else unsubVotos=db.doc('votos/'+myId).onSnapshot(snap=>{S.votos={...(S.votos||{}),[myId]:snap.exists?snap.data():undefined};if(!snap.exists)delete S.votos[myId];fim()},e=>console.warn(e))}
+/* só para de ouvir o banco (a tela continua): usar ANTES de sair ou apagar, senão o banco nega a leitura e vira erro no Painel */
+window.soltarPelada=function(){if(db&&!demo&&db.unsubs)db.unsubs.splice(0).forEach(u=>{try{u()}catch(e){}})};
 window.pararPelada=function(){if(db&&!demo)recusaTodas();if(db&&db.unsubs)db.unsubs.splice(0).forEach(u=>{try{u()}catch(e){}});db=null;ready=false;demo=false;REAL=null};
 window.atualizarDuvidas=function(){if(!ready)return;renderDados();};
 window.atualizarGrupo=function(g){GRUPO=g;const adm=SUP||!!(g&&(g.admins||[]).includes(myId));if(adm!==isAdmin){isAdmin=adm;ouvirVotos();ouvirResp();ouvirSugestoes();if(!adm&&['avisos','caixa'].includes(UI.tab))UI.tab='jogo'}renderDados();renderAdmins()};

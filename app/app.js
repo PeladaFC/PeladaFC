@@ -101,7 +101,7 @@ const $ = id => document.getElementById(id);
 const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* ================= registro técnico de erros (sem nome, e-mail, CPF ou telefone) ================= */
 const VERSAO_APP = (((document.querySelector('script[src*="app.js"]') || {}).src || '').split('v=')[1] || 'dev').slice(0, 20);
-const ERR_IGNORA = /ResizeObserver loop|^Script error\.?$|Load failed|Failed to fetch|NetworkError|AbortError|operation was aborted|Sem conexão com o servidor/i;
+const ERR_IGNORA = /ResizeObserver loop|^Script error\.?$|Load failed|Failed to fetch|NetworkError|AbortError|operation was aborted|Sem conexão com o servidor|No APNS token|Indexed Database server lost/i;
 const ERR_ESPERADOS = new Set(['invalid-credential', 'wrong-password', 'user-not-found', 'email-already-in-use', 'weak-password', 'invalid-email', 'missing-password', 'too-many-requests', 'popup-closed-by-user', 'cancelled-popup-request', 'popup-blocked', 'network-request-failed', 'unavailable']);
 let ULTIMA_ACAO = '', ERR_FILA = [], ERR_N = 0, ERR_ENVIANDO = false; const ERR_MEM = {};
 const semPessoal = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[e-mail]').replace(/\d[\d.\-/ ()]{7,}\d/g, '[número]');
@@ -130,6 +130,21 @@ window.registrarErro = registrarErro;
 function zerarContador() { try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => { }); if (window.caches) caches.open('pelota-contador').then(c => c.put('/__pelota_contador', new Response('0'))).catch(() => { }); } catch (e) { } }
 zerarContador(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') zerarContador(); });
 window.addEventListener('error', ev => registrarErro(ev.error || { message: ev.message, stack: `${ev.filename || ''}:${ev.lineno || 0}:${ev.colno || 0}` }, 'janela'));
+/* iPhone: depois de um tempo em segundo plano, o Safari às vezes derruba a memória interna do navegador (onde fica o login).
+   Quase sempre volta sozinha. O app confere em 3 s; se não voltou, recarrega uma vez, só com a pessoa parada e nada a gravar.
+   Vira erro no Painel só se continuar fora do ar depois de recarregar. */
+const IDB_CAIU = /Connection to Indexed Database server lost/i; let IDB_T = null;
+function testarMemoria() { return new Promise(ok => { let r; const t = setTimeout(() => ok(false), 4000), fim = v => { clearTimeout(t); ok(v); };
+  try { r = indexedDB.open('pelota-teste'); r.onsuccess = () => { try { r.result.close(); } catch (e) { } fim(true); }; r.onerror = r.onblocked = () => fim(false); } catch (e) { fim(false); } }); }
+function memoriaCaiu() { if (IDB_T) return; IDB_T = setTimeout(async () => { IDB_T = null;
+  if (document.hidden) { document.addEventListener('visibilitychange', memoriaCaiu, { once: true }); return; }
+  if (await testarMemoria()) return;
+  if (Date.now() - Number(ls.get('pelota.memoria') || 0) < 10 * 60e3) { registrarErro({ message: 'A memória do navegador não voltou nem depois de recarregar' }, 'memoria'); return; }
+  const foco = document.activeElement, ocupado = (foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName)) || document.querySelector('#sheet .sheet') || (window.temGravacao && window.temGravacao());
+  if (ocupado) { memoriaCaiu(); return; }
+  ls.set('pelota.memoria', String(Date.now())); location.reload();
+}, 3000); }
+window.addEventListener('unhandledrejection', ev => { if (IDB_CAIU.test(String((ev.reason && ev.reason.message) || ev.reason))) memoriaCaiu(); });
 window.addEventListener('unhandledrejection', ev => registrarErro(ev.reason instanceof Error ? ev.reason : { message: 'Promessa rejeitada: ' + (ev.reason && (ev.reason.message || ev.reason)) , stack: (ev.reason && ev.reason.stack) || '', code: ev.reason && ev.reason.code, status: ev.reason && ev.reason.status }, 'promessa'));
 ['warn', 'error'].forEach(n => { const orig = console[n].bind(console); console[n] = (...a) => { orig(...a); const e = a.find(x => x instanceof Error || (x && typeof x === 'object' && x.message && (x.stack || x.code))); if (e) registrarErro(e, 'console'); }; });
 document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-sh],[data-act]'); if (el) ULTIMA_ACAO = (el.dataset.sh || el.dataset.act) + (el.dataset.v ? ':' + String(el.dataset.v).slice(0, 30) : ''); }, true);
@@ -774,8 +789,14 @@ async function criarGrupo(f, op = {}) {
   } catch (e) { aviso(msgErro(e)); }
   OCUPADO = false; return null;
 }
+const NEGADOS = {};
 function makeDb(gid) {
   const base = 'grupos/' + gid + '/', unsubs = [];
+  // leitura negada: se a pessoa saiu ou foi tirada do grupo, fecha o grupo com o aviso e não vira erro; senão, segue como erro
+  const negado = e => async x => {
+    if (x && x.code && /permission-denied$/.test(x.code)) { await (NEGADOS[gid] = NEGADOS[gid] || conferirMembro(gid).finally(() => { delete NEGADOS[gid]; })); if (ABERTO !== gid) return; }
+    if (e) e(x);
+  };
   return {
     unsubs,
     doc(p) {
@@ -783,12 +804,12 @@ function makeDb(gid) {
       return {
         set: d => B.set(full, d), update: d => B.set(full, d, { merge: true }), replace: d => B.upd(full, d), delete: () => B.del(full),
         get: async () => { const d = await B.get(full); return { exists: !!d, data: () => d, id }; },
-        onSnapshot: (n, e) => { const u = B.listenDoc(full, s => n({ exists: s.exists, data: () => s.data, id }), e); unsubs.push(u); return u; }
+        onSnapshot: (n, e) => { const u = B.listenDoc(full, s => n({ exists: s.exists, data: () => s.data, id }), negado(e)); unsubs.push(u); return u; }
       };
     },
     collection(p) {
       const full = base + p;
-      return { onSnapshot: (n, e) => { const u = B.listenCol(full, docs => n({ docs: docs.map(x => ({ id: x.id, data: () => x.data })) }), e); unsubs.push(u); return u; } };
+      return { onSnapshot: (n, e) => { const u = B.listenCol(full, docs => n({ docs: docs.map(x => ({ id: x.id, data: () => x.data })) }), negado(e)); unsubs.push(u); return u; } };
     }
   };
 }
@@ -1030,6 +1051,7 @@ window.passarDono = async uid => {
 const COLS_GRUPO = ['config', 'jogadores', 'peladas', 'presencas', 'locais', 'caixa', 'avisos', 'mural', 'avaliacoes', 'notificacoes', 'notas', 'respExtras', 'membros', 'suporteLog'];
 window.apagarGrupo = async () => {
   const gid = ABERTO, G = GRUPOS[gid]; if (!gid || !G || G.dono !== EU.uid) { aviso('Só quem criou o grupo pode apagá-lo.'); return; }
+  window.soltarPelada();
   try {
     for (const c of COLS_GRUPO) {
       const ids = await B.listar(`grupos/${gid}/${c}`).catch(() => []);
@@ -1042,7 +1064,7 @@ window.apagarGrupo = async () => {
     await B.del('grupos/' + gid);
     await B.tirarGrupo(EU.uid, gid).catch(e => console.warn(e));
     delete GRUPOS[gid]; aviso('Grupo apagado.'); window.voltarGrupos();
-  } catch (e) { aviso(msgErro(e)); }
+  } catch (e) { aviso(msgErro(e)); if (ABERTO === gid) abrirGrupo(gid); }
 };
 // Sair do grupo (quem não criou): deixa de ser membro e de ser administrador.
 // O administrador recusou ou tirou a pessoa: o grupo sai da lista dela. Só conclui se o banco responde normal para o grupo
@@ -1059,12 +1081,13 @@ async function conferirMembro(gid) {
 }
 window.sairGrupo = async () => {
   const gid = ABERTO, G = GRUPOS[gid]; if (!gid || !G) return;
+  window.soltarPelada();
   try {
     if ((G.admins || []).includes(EU.uid)) await B.set('grupos/' + gid, { admins: G.admins.filter(u => u !== EU.uid) }, { merge: true });
     await B.del(`grupos/${gid}/membros/${EU.uid}`).catch(e => console.warn(e));
     await B.tirarGrupo(EU.uid, gid);
     delete GRUPOS[gid]; aviso('Você saiu do grupo.'); window.voltarGrupos();
-  } catch (e) { aviso(msgErro(e)); }
+  } catch (e) { aviso(msgErro(e)); if (ABERTO === gid) abrirGrupo(gid); }
 };
 window.sincronizarGrupo = async d => { if (ABERTO) try { GRUPOS[ABERTO] = { ...(GRUPOS[ABERTO] || {}), ...d }; await B.set('grupos/' + ABERTO, d, { merge: true }); } catch (e) { console.warn(e); } };
 
@@ -2021,8 +2044,21 @@ async function estadoNativo() {
   if (p.receive === 'granted') return ls.get('pelota.fcm') ? 'ativo' : 'desligado';
   return p.receive === 'denied' ? 'bloqueado' : 'desligado';
 }
+/* iPhone: logo ao abrir, a Apple às vezes ainda não entregou o código do aparelho ("No APNS token specified…"). É só esperar e pedir de novo.
+   ERR_IGNORA não registra essa tentativa; se depois de todas continuar sem código (e com internet), aí sim vira erro no Painel. */
+const SEM_APNS = /No APNS token/i;
+async function codigoFcm(esperas = [1000, 2000, 4000, 8000]) {
+  for (let i = 0; ; i++) {
+    try { return await FMN().getToken(); }
+    catch (e) {
+      if (!SEM_APNS.test(String((e && e.message) || e))) throw e;
+      if (i >= esperas.length) throw new Error('Aviso do iPhone: a Apple não entregou o código do aparelho');
+      await new Promise(ok => setTimeout(ok, esperas[i]));
+    }
+  }
+}
 async function salvarFcm() {
-  const { token } = await FMN().getToken(); if (!token || !EU) return;
+  const { token } = await codigoFcm(); if (!token || !EU) return;
   const antigo = ls.get('pelota.fcm');
   if (antigo === token + '|' + EU.uid) return;
   await B.set(`users/${EU.uid}/push/${'n' + idSub(token).slice(1)}`, { fcm: token, ua: navigator.userAgent.slice(0, 140), t: Date.now() }, { merge: true });
@@ -2066,7 +2102,7 @@ function ativarPush() {
   if (FMN()) { // app da loja: permissão e código do aparelho pelo próprio celular
     FMN().requestPermissions().then(async p => {
       if (p.receive !== 'granted') { PUSH.estado = 'bloqueado'; aviso('Sem permissão, as notificações não chegam.'); render(); return; }
-      try { ls.set('pelota.fcm', null); await salvarFcm(); PUSH.estado = 'ativo'; aviso('Notificações ativadas! Já já chega um aviso de teste.'); }
+      try { ls.set('pelota.fcm', null); const dem = setTimeout(() => aviso('Ligando as notificações…'), 1200); try { await salvarFcm(); } finally { clearTimeout(dem); } PUSH.estado = 'ativo'; aviso('Notificações ativadas! Já já chega um aviso de teste.'); }
       catch (e) { console.warn(e); aviso('Não deu para ativar agora. Tente de novo.'); }
       render();
     }).catch(e => { console.warn(e); aviso('Não deu para ativar agora. Tente de novo.'); });
@@ -2085,7 +2121,7 @@ function ativarPush() {
 async function renovarPush() {
   PUSH.iniciado = true;
   if (FMN()) { // app da loja
-    try { ligarAvisosNativos(); if (!EU) return; if ((await FMN().checkPermissions()).receive === 'granted') await salvarFcm();
+    try { ligarAvisosNativos(); if (!EU) return; if ((await FMN().checkPermissions()).receive === 'granted') await salvarFcm().catch(e => { if (navigator.onLine !== false) console.warn(e); });
       await avaliarPush(); if (TELA === 'minhas') render(); } catch (e) { console.warn(e); }
     return;
   }
