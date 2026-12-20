@@ -152,8 +152,11 @@ let NOTA_CACHE=null;
 /* Nota do jogador (0 a 10)
    - Nota do jogo: média das estrelas recebidas × 2 (precisa de pelo menos 2 votos).
    - Usa as últimas 10 peladas com nota, a mais recente pesa 1,0 e cada anterior pesa 10% menos (0,9; 0,81…).
-   - A nota inicial (dada pelo administrador) começa valendo como 3 peladas e perde meio ponto de peso
-     a cada pelada avaliada; depois de 6 peladas avaliadas ela não conta mais. */
+   - Nota inicial do cadastro (sem avaliação geral): começa valendo como 3 peladas e perde meio ponto de peso
+     a cada pelada avaliada; depois de 6 ela não conta mais.
+   - Avaliação geral do elenco (decisão do Felipe, 20/12/2026): no dia em que sai vale METADE da nota (peso igual
+     à soma das peladas de antes dela; sem pelada antes, vale como 3) e perde 1/6 desse peso a cada pelada
+     DEPOIS dela; depois de 6 ela não conta mais. Uma avaliação nova volta a valer metade. */
 const ULTIMAS=10,DECAI=.9;
 function historicoNotas(jid){const out=[];
   for(const[pid,p] of Object.entries(S.pel).sort((a,b)=>b[1].data.localeCompare(a[1].data))){if(!p.aval&&p.status!=='encerrada')continue;
@@ -164,10 +167,14 @@ function datasComNota(jid){const lim=new Date(Date.now()-366*864e5).toISOString(
   for(const[pid,p] of Object.entries(S.pel)){if(!p.data||p.data<lim||(!p.aval&&p.status!=='encerrada'))continue;if(notaJogo(p,pid,jid)!=null)out.push(p.data)}
   return out.sort().reverse().slice(0,60)}
 function pesoInicial(qtd){return Math.max(0,3-.5*qtd)}
+function diaDe(t){try{const d=new Date(t);return isNaN(d)?'':d.toISOString().slice(0,10)}catch(e){return ''}}
 function notaAtual(id){
   if(!NOTA_CACHE){NOTA_CACHE={};
     for(const jid in S.jog){
-      const ini=notaInicial(S.jog[jid]),hs=historicoNotas(jid);let W=pesoInicial(hs.length),T=ini*W;
+      const ini=notaInicial(S.jog[jid]),hs=historicoNotas(jid);const ce=S.jog[jid].critGalera&&S.jog[jid].critEm?diaDe(S.jog[jid].critEm):'',
+        antes=ce?hs.filter(x=>(x.data||'')<=ce):[],dep=hs.length-antes.length,
+        S0=antes.reduce((a,x,k)=>a+Math.pow(DECAI,k),0)||3;
+      let W=ce?S0*Math.max(0,1-dep/6):pesoInicial(hs.length),T=ini*W;
       hs.forEach((x,k)=>{const w=Math.pow(DECAI,k);W+=w;T+=x.n*w});
       NOTA_CACHE[jid]=W?T/W:ini;
     }}
@@ -2136,7 +2143,7 @@ function sheetAvAdmin(){const ra=rodadaAberta();
       ${ids.length<ativos().length?`<button class="btn warn block" data-act="av-incluir">Incluir todo o elenco (${ativos().length} jogadores)</button>`:''}
       <button class="btn primary block" data-act="av-encerrar" data-r="${rid}">Encerrar agora e calcular</button>
       <button class="btn danger block" data-act="av-cancelar" data-r="${rid}">Cancelar avaliação</button>
-      <p class="sub" style="margin:0">Ao encerrar, cada jogador avaliado por pelo menos ${MIN_AV} pessoas ganha a estrela da galera, que passa a valer no lugar da nota inicial do cadastro.</p></div>`);return}
+      <p class="sub" style="margin:0">Ao encerrar, cada jogador avaliado por pelo menos ${MIN_AV} pessoas ganha a estrela da galera, que passa a valer no lugar da nota inicial do cadastro. No dia em que sai, ela vale metade da nota e vai perdendo peso com as peladas seguintes, até sumir na 6ª; uma avaliação nova volta a valer metade.</p></div>`);return}
   if(!UI.avSel)UI.avSel=new Set();const sel=UI.avSel;if(!UI.avPrazo)UI.avPrazo=24;
   const prazo=`<div class="field"><span>Por quanto tempo a votação fica aberta?</span><div class="pick">${[[12,'12 horas'],[24,'24 horas'],[48,'2 dias'],[72,'3 dias'],[168,'7 dias']].map(([h,n])=>`<button data-act="av-prazo" data-v="${h}" aria-pressed="${UI.avPrazo===h}">${n}</button>`).join('')}</div><div class="sub" style="margin-top:6px">Fecha ${quandoFim(Date.now()+UI.avPrazo*36e5)}. Você pode encerrar antes, se todo mundo já tiver votado.</div></div>`;
   if(UI.avModo==='todos'){const ids=ativos();
