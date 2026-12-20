@@ -970,8 +970,12 @@ function desenharEscudo(ctx,x,y,w,h){const im=cfg().escudo?FOTO_CACHE[cfg().escu
 /* arte estilo pôster: título gigante empilhado, foto grande em círculo com anéis */
 const POSTER_TIT={mvp:['CRA','QUE'],art:['ARTI','LHEIRO'],gar:['GAR','ÇOM'],def:['XERIFE',''],gol:['GOLEI','RO']};
 function espacado(ctx,txt,x,y,sp){ctx.save();ctx.textAlign='left';let w=0;for(const ch of txt)w+=ctx.measureText(ch).width+sp;w-=sp;let cx=x-w/2;for(const ch of txt){ctx.fillText(ch,cx,y);cx+=ctx.measureText(ch).width+sp}ctx.restore()}
+/* texto espaçado que sempre cabe na largura: diminui a letra; se ainda não couber, tira o CEP; por último, corta com "…" */
+function espacadoCabe(ctx,txt,x,y,sp,size,min,weight,fam,maxW=940){const larg=t=>[...t].reduce((w,ch)=>w+ctx.measureText(ch).width+sp,-sp),cabe=t=>{for(let s=size;s>=min;s-=1){ctx.font=`${weight} ${s}px ${fam}`;if(larg(t)<=maxW)return true}return false};
+  if(!cabe(txt)){txt=txt.replace(/[\s,·-]*\d{5}-?\d{3}\s*$/,'');if(!cabe(txt)){while(txt.length>8&&larg(txt+'…')>maxW)txt=txt.slice(0,-1).trimEnd();txt+='…'}}
+  espacado(ctx,txt,x,y,sp)}
 function artePoster(p,k,story,quem){
-  const W=1080,H=story?1920:1350,Y=story?{top:230,tit:300,cx:660,cy:1170,R:350,rod:190,tw:560,ts:300}:{top:110,tit:180,cx:770,cy:660,R:300,rod:120,tw:470,ts:250},cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
+  const W=1080,H=story?1920:1350,Y=story?{top:230,tit:300,cx:660,cy:1170,R:350,rod:190,tw:560,ts:300}:{top:110,tit:180,cx:770,cy:660,R:300,rod:182,tw:470,ts:250},cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
   const id=quem||premiosDe(p)[k],j=J(id),FAM='"Saira Condensed", Impact, sans-serif',c=cfg(),L=S.locais[p.localId]||{};
   // fundo: verde profundo com listras finas verticais
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#06291A');g.addColorStop(.55,'#0B3F20');g.addColorStop(1,'#04170E');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -1002,8 +1006,8 @@ function artePoster(p,k,story,quem){
   const ns=fit(ctx,nome,620,130,800,FAM);ctx.font=`italic 800 ${ns}px ${FAM}`;ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=14;ctx.fillText(nome,0,0);ctx.restore();
   // local no rodapé
   ctx.textAlign='center';ctx.fillStyle='#FFFFFF';
-  if(L.nome){ctx.font=`700 40px ${FAM}`;espacado(ctx,L.nome.toUpperCase(),W/2,H-Y.rod,8)}
-  if(L.end){ctx.fillStyle='rgba(255,255,255,.8)';ctx.font=`600 32px ${FAM}`;const e='📍 '+L.end.toUpperCase();espacado(ctx,e.length>58?e.slice(0,56)+'…':e,W/2,H-Y.rod+52,4)}
+  if(L.nome)espacadoCabe(ctx,L.nome.toUpperCase(),W/2,H-Y.rod,8,40,28,700,FAM);
+  if(L.end){ctx.fillStyle='rgba(255,255,255,.8)';espacadoCabe(ctx,'📍 '+L.end.toUpperCase(),W/2,H-Y.rod+50,4,32,25,600,FAM)}
   ctx.textAlign='left';marcaApp(ctx,W,H);return cv}
 /* arte de convocação: estádio à noite, escudo no centro, faixa com a data */
 /* cores do escudo: as duas cores mais fortes da imagem (ignora fundo transparente, branco e preto) */
@@ -1054,19 +1058,19 @@ function arteConvocacao(p,story){
   ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=16;ctx.shadowOffsetX=5;ctx.shadowOffsetY=6;
   const ts=fit(ctx,'CONVOCAÇÃO',780,170,800,FAM);ctx.font=`italic 800 ${ts}px ${FAM}`;ctx.fillText('CONVOCAÇÃO',0,ts*.42+10);ctx.restore();
   // escudo
-  const eh=story?470:400,ew=eh*.86,ey=oy+(story?490:430);desenharEscudo(ctx,W/2-ew/2,ey,ew,eh);
+  const eh=story?470:372,ew=eh*.86,ey=oy+(story?490:424);desenharEscudo(ctx,W/2-ew/2,ey,ew,eh);
   // faixa vermelha com a data
-  const by=ey+eh+(story?70:40);ctx.save();ctx.translate(W/2,by);ctx.rotate(-.045);
+  const by=ey+eh+(story?70:36);ctx.save();ctx.translate(W/2,by);ctx.rotate(-.045);
   ctx.fillStyle='#B8322A';ctx.fillRect(-W*.7,-58,W*1.4,116);ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(-W*.7,40,W*1.4,18);
   ctx.fillStyle='#FFF4C9';ctx.font=`italic 800 92px ${FAM}`;ctx.fillText(`${DIAS[d.getDay()].toUpperCase()} · ${pad(d.getDate())}/${pad(d.getMonth()+1)}`,0,32);ctx.restore();
   // horário sublinhado e local
-  let y=by+(story?190:150);ctx.fillStyle='#FFF4C9';ctx.font=`italic 800 70px ${FAM}`;const hr=`${horaIniDe(p)} ÀS ${horaFimDe(p)}`;ctx.fillText(hr,W/2,y);
+  let y=by+(story?190:142);ctx.fillStyle='#FFF4C9';ctx.font=`italic 800 70px ${FAM}`;const hr=`${horaIniDe(p)} ÀS ${horaFimDe(p)}`;ctx.fillText(hr,W/2,y);
   const hw=ctx.measureText(hr).width;ctx.fillStyle='#B8322A';ctx.fillRect(W/2-hw/2-30,y+18,hw+60,6);
-  ctx.fillStyle='#FFFFFF';y+=story?120:95;
-  if(L.nome){ctx.font=`700 48px ${FAM}`;espacado(ctx,L.nome.toUpperCase(),W/2,y,6);y+=story?64:56}
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.font=`600 36px ${FAM}`;
+  ctx.fillStyle='#FFFFFF';y+=story?120:88;
+  if(L.nome){espacadoCabe(ctx,L.nome.toUpperCase(),W/2,y,6,48,32,700,FAM);y+=story?64:52}
+  ctx.fillStyle='rgba(255,255,255,.85)';
   const lin=[L.end?L.end.toUpperCase():'',`${vagasCfg()} VAGAS NA LINHA`,'CONFIRME SUA PRESENÇA NO APP'].filter(Boolean);
-  for(const t of lin){espacado(ctx,t.length>48?t.slice(0,46)+'…':t,W/2,y,4);y+=story?54:48}
+  for(const t of lin){espacadoCabe(ctx,t,W/2,y,4,36,26,600,FAM);y+=story?54:46}
   ctx.textAlign='left';marcaApp(ctx,W,H);return cv}
 async function sheetConvocArte(pid){const p=S.pel[pid];if(!p)return;
   openSheet('Arte de convocação','<div class="empty">Desenhando a arte…</div>');
