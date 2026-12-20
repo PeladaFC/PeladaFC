@@ -137,6 +137,11 @@ document.addEventListener('submit', e => { ULTIMA_ACAO = 'form:' + (e.target.id 
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } } };
 let ABRIR = new URLSearchParams(location.search).get('abrir'); // notificação de erros do app abre direto a aba Erros
 const MP_VOLTA = new URLSearchParams(location.search).get('mp'); // volta do Mercado Pago (?mp=ok|erro)
+const MP_MOTIVO = String(new URLSearchParams(location.search).get('mpe') || '').replace(/[^a-z0-9]/g, '').slice(0, 20); // por que não conectou
+function mpErroTxt(m) {
+  if (m === 'negou') return 'O Mercado Pago voltou sem a permissão. Tente de novo e toque em Permitir na página dele.';
+  if (m === 'demorou' || m === 'estado') return 'O pedido de conexão venceu. Volte aos Ajustes e toque em Conectar Mercado Pago de novo.';
+  return 'Não foi culpa sua: a ligação do Pelota com o Mercado Pago está com problema. Já avisamos o suporte do app.'; }
 const novoId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
 const novoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
 const POSN = { GOL: 'Goleiro', ZAG: 'Zagueiro', LAT: 'Lateral', VOL: 'Volante', MEI: 'Meio-campo', ATA: 'Atacante' };
@@ -587,6 +592,7 @@ async function depoisDoLogin() {
   await carregarPerfil();
   if (!PERFIL || !PERFIL.apelido && !PERFIL.pos) { ir('perfil'); return; }
   ouvirMinhasDuvidas(); ouvirAtleta();
+  for (const g of Object.keys(GRUPOS)) conferirMembro(g);
   const rv = respGuardada();
   if (rv) { ls.set('pelota.resp', null); await abrirResposta(rv); return; }
   UIp.convResp = false;
@@ -623,6 +629,8 @@ async function buscarCodigo(cod) {
 async function aceitarConvite() {
   if (OCUPADO || !CONVITE) return; OCUPADO = true;
   const { gid, codigo, grupo } = CONVITE, p = PERFIL || {};
+  // sem nome o administrador não sabe quem é ("Sem nome"): completa o perfil e o convite continua sozinho depois
+  if (!String(p.nome || EU.nome || '').trim()) { OCUPADO = false; ls.set('pelada.convite', codigo); CONVITE = null; ir('perfil'); aviso('Coloque seu nome para o administrador saber quem é você.'); return; }
   try {
     await B.batch([
       { op: 'set', path: `grupos/${gid}/membros/${EU.uid}`, data: { niver: p.niver || null, nome: p.nome || EU.nome || '', apelido: p.apelido || '', tel: p.tel || '', pos: p.pos || 'MEI', foto: p.foto || null, prefere: grupo.evento ? null : (UIp.prefere || 'mensalista'), codigo, t: Date.now() } },
@@ -1037,6 +1045,18 @@ window.apagarGrupo = async () => {
   } catch (e) { aviso(msgErro(e)); }
 };
 // Sair do grupo (quem não criou): deixa de ser membro e de ser administrador.
+// O administrador recusou ou tirou a pessoa: o grupo sai da lista dela. Só conclui se o banco responde normal para o grupo
+// antes e depois e nega só a ficha de membro (assim uma falha passageira de login não tira ninguém).
+async function conferirMembro(gid) {
+  if (!EU || DEMO || SUPORTE) return; const uid = EU.uid, G = GRUPOS[gid]; if (!G || (G.admins || []).includes(uid)) return;
+  const grupoOk = async () => { try { const g = await B.get('grupos/' + gid); return !!g && !(g.admins || []).includes(uid); } catch (e) { return false; } };
+  try { if (!(await grupoOk())) return;
+    try { if (await B.get(`grupos/${gid}/membros/${uid}`)) return; } catch (e) { if (e.code !== 'permission-denied') return; }
+    if (!(await grupoOk()) || !EU || EU.uid !== uid) return;
+    await B.tirarGrupo(uid, gid); delete GRUPOS[gid]; aviso(`Você não faz mais parte de ${G.nome || 'um grupo'}.`);
+    if (ABERTO === gid) window.voltarGrupos(); else if (TELA === 'minhas') render();
+  } catch (e) { console.warn(e); }
+}
 window.sairGrupo = async () => {
   const gid = ABERTO, G = GRUPOS[gid]; if (!gid || !G) return;
   try {
@@ -1141,7 +1161,7 @@ async function vtChecar() {
 async function vtProximo() {
   // pula o que já foi visto ou adiado enquanto esperava (a fila pode ter sido montada de novo)
   while (VT_FILA.length && (((PERFIL && PERFIL.avisosLidos) || {})[VT_FILA[0].id] || VT_ADIADOS.has(VT_FILA[0].id))) VT_FILA.shift();
-  if ((TELA === 'formar' || document.querySelector('.tour')) && VT_FILA.length) { setTimeout(vtProximo, 3000); return; } // não abre por cima do "Formar grupo"
+  if ((TELA === 'formar' || document.querySelector('.tour') || document.querySelector('#sheet .sheet')) && VT_FILA.length) { setTimeout(vtProximo, 3000); return; } // não abre por cima do "Formar grupo" nem de uma janela aberta (ex.: recado aberto pelo aviso do celular)
   if (VT_ABERTO || !VT_FILA.length) return;
   const { id, data: a, imp } = VT_FILA.shift(); VT_ABERTO = true;
   const url = await vtMidia(id, a).catch(() => null);
@@ -1914,7 +1934,8 @@ window.mpConta = async acao => {
 { const mpVolta = MP_VOLTA;
   if (mpVolta) { history.replaceState(null, '', location.pathname + (MOCK ? '?mock=1' : ''));
     if (mpVolta === 'ok') window.__mpConfirmar = true;
-    setTimeout(() => aviso(mpVolta === 'ok' ? '✅ Mercado Pago conectado! Confira se é a conta certa.' : 'Não deu para conectar o Mercado Pago. Tente de novo em Ajustes.'), 1800); } }
+    setTimeout(() => { aviso(mpVolta === 'ok' ? '✅ Mercado Pago conectado! Confira se é a conta certa.' : mpErroTxt(MP_MOTIVO));
+      if (mpVolta !== 'ok' && !['negou', 'demorou', 'estado'].includes(MP_MOTIVO)) registrarErro({ message: 'Mercado Pago não conectou: ' + (MP_MOTIVO || 'sem motivo'), code: 'mp-' + (MP_MOTIVO || 'x') }, 'mercadopago'); }, 1800); } }
 window.pixCriar = async ({ tipo, ref, jid }) => {
   if (!ABERTO) throw new Error('Abra a pelada de novo.');
   if (MOCK) {
@@ -2452,6 +2473,8 @@ function telaSoLoja(L) {
     if (ABRIR === 'suporte') { ABRIR = null; history.replaceState(null, '', location.pathname + (MOCK ? '?mock=1' : '')); notasServidor('acesso').then(() => { UIp.notasOk = true; ouvirDuvidasDono(); ir('donosuporte'); }, () => { }); }
     if (ABRIR === 'duvida') { ABRIR = null; const g = new URLSearchParams(location.search).get('g'); history.replaceState(null, '', location.pathname + (MOCK ? '?mock=1' : '')); if (g && GRUPOS[g]) abrirGrupo(g, { sup: true }); }
     if (ABRIR === 'pagar') { ABRIR = null; const g = new URLSearchParams(location.search).get('g'); history.replaceState(null, '', location.pathname + (MOCK ? '?mock=1' : '')); if (g && GRUPOS[g]) abrirGrupo(g, { pagar: true }); }
+    if (ABRIR === 'grupo') { ABRIR = null; const q = new URLSearchParams(location.search), g = q.get('g'); history.replaceState(null, '', location.pathname + (MOCK ? '?mock=1' : '')); // tocou num aviso: abre o assunto dele
+      if (g && GRUPOS[g]) abrirGrupo(g, { ver: q.get('v') || 'jogo', i: q.get('i') || '' }); else aviso('Você não está mais neste grupo.'); }
     if (ABRIR === 'erros') { ABRIR = null; history.replaceState(null, '', location.pathname + (MOCK ? '?mock=1' : '')); notasServidor('acesso').then(() => { ir('donoerros'); carregarErros(); }, () => { }); }
   });
 })();

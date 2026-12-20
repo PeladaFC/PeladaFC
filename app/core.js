@@ -210,55 +210,56 @@ const idsRegra=r=>(r.ids||[r.a,r.b]).filter(Boolean);
 const nomesLista=ids=>{const n=ids.map(x=>esc(nm(x)));return n.length>1?n.slice(0,-1).join(', ')+' e '+n[n.length-1]:n.join('')};
 function textoRegra(r){const ids=idsRegra(r);return r.tipo==='separar'?(ids.length>2?`<b>${nomesLista(ids)}</b> em times diferentes`:`<b>${esc(nm(ids[0]))}</b> não joga com <b>${esc(nm(ids[1]))}</b>`):(ids.length>2?`<b>${nomesLista(ids)}</b> sempre juntos`:`<b>${esc(nm(ids[0]))}</b> sempre com <b>${esc(nm(ids[1]))}</b>`)}
 function posLinha(id){const j=J(id);if(j.pos!=='GOL')return j.pos;return j.pos2&&j.pos2!=='GOL'?j.pos2:'MEI'}
+const FOLGA_SORTEIO=4,FOLGA_DESIG=6; // pontos de diferença de força que o sorteio aceita (times iguais / com um time maior)
 function sortear(p,T){
   const{escalados,gks}=lista(p),N=notaAtual,noSorteio=!!cfg().golSorteio;
   // padrão: goleiro é extra e não entra no sorteio; o time é formado só pelos jogadores de linha
   // goleiro no sorteio: o time é sorteado só com a linha; depois o melhor goleiro vai para o time mais fraco e o pior para o mais forte
   const gk=noSorteio?gks.slice(0,T).sort((a,b)=>N(b)-N(a)):[];
-  const line=escalados.slice();
-  const L=Array.from({length:T},()=>[]);
-  for(const pos of LINHA){
-    const ps=line.filter(id=>posLinha(id)===pos).map(id=>({id,k:N(id)+(Math.random()-.5)*1.2})).sort((a,b)=>b.k-a.k);
-    for(const x of ps){let best=0,bs=Infinity;
-      L.forEach((arr,i)=>{const sc=arr.filter(id=>posLinha(id)===pos).length*1e4+arr.length*100+sum(arr.map(N));if(sc<bs){bs=sc;best=i}});
-      L[best].push(x.id)}
-  }
-  const restr=cfg().restr||[];
-  const cost=()=>{
-    const means=L.map(arr=>arr.length?sum(arr.map(N))/arr.length:0);
-    const m=sum(means)/T;let c=sum(means.map(x=>(x-m)**2))*10;
-    const sz=L.map(a=>a.length);c+=Math.max(0,Math.max(...sz)-Math.min(...sz)-1)*50;
-    for(const pos of LINHA){const n=L.map(a=>a.filter(id=>posLinha(id)===pos).length);c+=Math.max(0,Math.max(...n)-Math.min(...n)-1)*2}
-    for(const se of['def','meio','atq']){const n=L.map(a=>a.filter(id=>SETOR[posLinha(id)]===se).length);c+=Math.max(0,Math.max(...n)-Math.min(...n)-1)*3}
+  /* Sorteio do jeito do dono (20/12/2026): 3/4 de cada time saem no sorteio puro, sem olhar nota (podem cair 2 craques juntos);
+     só o último 1/4 é completado pela nota. Com um time maior, o jogador a mais dele também entra pela nota.
+     Se nem completando a conta fecha (folga de força), o app joga fora e sorteia tudo de novo. Não olha peladas antigas. */
+  const mistura=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]]}return a};
+  const n=escalados.length,menor=Math.floor(n/T),pelaNota=Math.max(1,Math.round(menor/4));
+  const restr=cfg().restr||[],folga=(n%T?FOLGA_DESIG:FOLGA_SORTEIO)/10;
+  // quem joga sempre junto entra como um bloco só
+  const blocos=[];for(const r of restr){if(r.tipo!=='juntar')continue;let g=new Set(idsRegra(r).filter(id=>escalados.includes(id)));if(g.size<2)continue;
+    for(let k=blocos.length-1;k>=0;k--)if([...blocos[k]].some(id=>g.has(id))){g=new Set([...g,...blocos[k]]);blocos.splice(k,1)}blocos.push(g)}
+  const preso=new Set(blocos.flatMap(g=>[...g]));
+  const custo=L=>{let c=0;const f=forcas(L);c+=Math.max(0,Math.max(...f)-Math.min(...f)-folga);
+    for(const se of['def','meio','atq']){const q=L.map(a=>a.filter(id=>SETOR[posLinha(id)]===se).length);c+=Math.max(0,Math.max(...q)-Math.min(...q)-1)*.3}
     for(const r of restr){const ts=idsRegra(r).map(id=>L.findIndex(a=>a.includes(id))).filter(t=>t>=0);if(ts.length<2)continue;
       const cnt=Array(T).fill(0);ts.forEach(t=>cnt[t]++);
-      if(r.tipo==='juntar')c+=(ts.length-Math.max(...cnt))*200;
-      else{const lim=Math.ceil(ts.length/T);c+=sum(cnt.map(n=>Math.max(0,n-lim)))*200}}
+      if(r.tipo==='juntar')c+=(ts.length-Math.max(...cnt))*20;
+      else{const lim=Math.ceil(ts.length/T);c+=sum(cnt.map(x=>Math.max(0,x-lim)))*20}}
     return c};
-  // grupos "sempre juntos": antes de equilibrar, junta todo mundo no time onde a maioria já está
-  for(const r of restr){if(r.tipo!=='juntar'||T<2)continue;const g=idsRegra(r).filter(id=>L.some(a=>a.includes(id)));if(g.length<2)continue;
-    const cnt=L.map(a=>a.filter(id=>g.includes(id)).length),alvo=cnt.indexOf(Math.max(...cnt));
-    for(const id of g){const t=L.findIndex(a=>a.includes(id));if(t===alvo)continue;
-      const livres=L[alvo].map((x,k)=>k).filter(k=>!g.includes(L[alvo][k]));if(!livres.length)break;
-      const k=livres.find(k=>posLinha(L[alvo][k])===posLinha(id))??livres[0],a=L[t].indexOf(id);[L[t][a],L[alvo][k]]=[L[alvo][k],L[t][a]]}}
-  let c=cost();
-  for(let it=0;it<6000&&T>1;it++){
-    const i=Math.floor(Math.random()*T);let j=Math.floor(Math.random()*T);if(i===j)continue;
-    if(!L[i].length||!L[j].length)continue;
-    const a=Math.floor(Math.random()*L[i].length);
-    let cand=L[j].map((id,k)=>k);
-    if(Math.random()<.75){const same=cand.filter(k=>posLinha(L[j][k])===posLinha(L[i][a]));if(same.length)cand=same}
-    const b=cand[Math.floor(Math.random()*cand.length)];
-    [L[i][a],L[j][b]]=[L[j][b],L[i][a]];
-    const c2=cost();if(c2<=c)c=c2;else[L[i][a],L[j][b]]=[L[j][b],L[i][a]];
-  }
-  const teamsGk=Array(T).fill(null),media=arr=>arr.length?sum(arr.map(N))/arr.length:0;
-  L.map((arr,i)=>[i,media(arr)]).sort((a,b)=>a[1]-b[1]).forEach(([i],k)=>{teamsGk[i]=gk[k]||null});
+  const umSorteio=()=>{const L=Array.from({length:T},()=>[]),tam=Array(T).fill(menor),livre=[];
+    mistura([...tam.keys()]).slice(0,n%T).forEach(t=>tam[t]++);
+    for(const g of mistura(blocos)){const ids=mistura([...g]),t=mistura([...tam.keys()]).sort((a,b)=>(tam[b]-L[b].length>=ids.length)-(tam[a]-L[a].length>=ids.length))[0];
+      for(const id of ids){const alvo=L[t].length<tam[t]?t:L.findIndex((a,k)=>a.length<tam[k]);L[alvo].push(id)}}
+    const fila=mistura(escalados.filter(id=>!preso.has(id)));
+    for(let t=0;t<T;t++)while(L[t].length<menor-pelaNota)L[t].push(fila.pop());          // 3/4: sorteio puro
+    for(let t=0;t<T;t++)while(L[t].length<tam[t]){L[t].push(fila.pop());livre.push([t,L[t].length-1])} // vagas completadas pela nota
+    let c=custo(L);for(let mudou=true;mudou&&c>0;){mudou=false;
+      for(let x=0;x<livre.length;x++)for(let y=x+1;y<livre.length;y++){const[A,a]=livre[x],[B,b]=livre[y];if(A===B)continue;
+        [L[A][a],L[B][b]]=[L[B][b],L[A][a]];const d=custo(L);if(d<c-1e-9){c=d;mudou=true}else[L[A][a],L[B][b]]=[L[B][b],L[A][a]]}}
+    return{L,c}};
+  // aceita o primeiro que fechar a conta; se está difícil (notas muito parecidas, muitas regras), vai ficando menos exigente
+  let melhor=null;for(let q=0;q<1200;q++){const r=umSorteio();if(!melhor||r.c<melhor.c)melhor=r;if(melhor.c<=Math.max(0,q-250)*.003)break}
+  const L=melhor.L;
+  const teamsGk=Array(T).fill(null);
+  forcas(L).map((f,i)=>[i,f]).sort((a,b)=>a[1]-b[1]).forEach(([i],k)=>{teamsGk[i]=gk[k]||null});
   const ord={ZAG:0,LAT:1,VOL:2,MEI:3,ATA:4};
   return L.map((arr,i)=>({cor:i,gk:teamsGk[i],ids:arr.sort((a,b)=>ord[posLinha(a)]-ord[posLinha(b)])}));
 }
+/* Força de cada time: a SOMA das notas, dividida pelo tamanho médio dos times (pedido do dono, 20/12/2026).
+   Todos do mesmo tamanho: é a média de sempre. Um time com mais gente: 5 de 80 valem mais que 4 de 80, então o sorteio põe
+   notas menores no time de 5 (ou maiores no de 4) até a soma ficar parecida. */
+function forcas(listas){const tam=sum(listas.map(a=>a.length))/(listas.length||1);return listas.map(a=>a.length?sum(a.map(notaAtual))/tam:0)}
+const doTimeIds=t=>(t.gk?[t.gk]:[]).concat(t.ids||[]);
+const forcasTimes=times=>forcas(times.map(doTimeIds));
+const timesDesiguais=times=>new Set(times.map(t=>doTimeIds(t).length)).size>1;
 const timesPub=p=>!!(p&&p.times)&&p.publicado!==false;
-function teamMedia(t){const ids=(t.gk?[t.gk]:[]).concat(t.ids);return ids.length?sum(ids.map(notaAtual))/ids.length:0}
 /* Encerrada sozinha e sem sinal de que aconteceu (times, gol/assistência ou voto): não conta jogo, resultado nem diária até o
    administrador responder "Essa pelada aconteceu?" (p.aconteceu). Igual a semSinal em functions/regras.js.
    jogaram = o que vale · jogaramV = também enquanto falta a resposta (votação) · jogaramCru = a lista como foi (dinheiro já pago) */
@@ -348,13 +349,26 @@ function notaJogo(p,pid,jid){const a=p.aval&&p.aval[jid];if(a&&a.n>=MIN_VOTOS)re
 function rankingNotas(p,pid){return jogaram(p).filter(id=>S.jog[id]).map(id=>({id,n:notaJogo(p,pid,id),a:(p.aval||{})[id]}))
   .sort((x,y)=>(y.n??-1)-(x.n??-1)||((y.a||{}).n||0)-((x.a||{}).n||0)||nm(x.id).localeCompare(nm(y.id)))}
 function craquePereba(p,pid){if(!p.aval)return{};const r=rankingNotas(p,pid).filter(x=>x.n!=null);if(r.length<2)return{};return{mvp:r[0].id,per:r[r.length-1].id}}
-function premiosDe(p,pid){pid=pid||pidOf(p);const pr={...(p.premios||{})},cp=craquePereba(p,pid);
+/* Nenhum prêmio aparece antes de a votação fechar, para ninguém (pedido do dono, 20/12/2026): nem artilheiro nem garçom.
+   Se ninguém abrir o app para apurar, um dia depois do prazo saem os que dependem só dos gols. Parecido em functions/estat.js */
+const premiosSairam=p=>!!p.aval||Date.now()>=fimAval(p)+864e5;
+function esperaPremios(p){return Date.now()<fimAval(p)?{t:'A votação ainda está aberta',x:`Quando ela terminar (${quandoCurto(fimAval(p))}), o craque, o artilheiro, o garçom e os outros prêmios aparecem aqui.`}
+  :{t:'A votação terminou',x:'Os prêmios aparecem aqui assim que um administrador abrir o app.'}}
+function premiosDe(p,pid){if(!premiosSairam(p))return{};pid=pid||pidOf(p);const pr={...(p.premios||{})},cp=craquePereba(p,pid);
   if(!pr.mvp&&cp.mvp)pr.mvp=cp.mvp;if(!pr.per&&cp.per)pr.per=cp.per;
   const st=p.stats||{},ids=jogaram(p).filter(id=>S.jog[id]),top=f=>{const r=ids.filter(id=>(st[id]?.[f]||0)>0).sort((a,b)=>(st[b][f]-st[a][f])||(notaJogo(p,pid,b)??0)-(notaJogo(p,pid,a)??0));return r[0]||null};
   if(!pr.art)pr.art=top('g');if(!pr.gar)pr.gar=top('a');
   if(!pr.def&&p.aval){const d=rankingNotas(p,pid).filter(x=>x.n!=null&&POS_XERIFE.includes(J(x.id).pos));if(d.length)pr.def=d[0].id}
   if(!pr.gol&&p.aval){const d=rankingNotas(p,pid).filter(x=>x.n!=null&&J(x.id).pos==='GOL');if(d.length)pr.gol=d[0].id}
   return pr}
+/* quem ganhou cada prêmio: artilheiro e garçom são divididos entre os empatados (pedido do dono, 20/12/2026), até 3; se empatarem mais,
+   entram os 3 de maior nota na pelada. Os outros prêmios saem da nota e têm um só. Igual em functions/estat.js */
+const MAX_DIVIDE=3;
+function ganhadores(p,pid,k){pid=pid||pidOf(p);const um=premiosDe(p,pid)[k];if(!um)return[];const f=k==='art'?'g':k==='gar'?'a':null;if(!f||(p.premios||{})[k])return[um];
+  const st=p.stats||{},mx=st[um]?.[f]||0;return jogaram(p).filter(id=>S.jog[id]&&(st[id]?.[f]||0)===mx&&mx>0).sort((a,b)=>(notaJogo(p,pid,b)??0)-(notaJogo(p,pid,a)??0)||nm(a).localeCompare(nm(b))).slice(0,MAX_DIVIDE)}
+const ganhadoresVis=(p,pid,k)=>(p.ocultos||{})[k]?[]:ganhadores(p,pid,k);
+const listaE=a=>a.length>1?a.slice(0,-1).join(', ')+' e '+a[a.length-1]:a[0]||'';
+const plPremio=(k,n)=>n>1?({art:'Artilheiros',gar:'Garçons'}[k]):({art:'Artilheiro',gar:'Garçom'}[k]);
 // destaques que aparecem (o administrador pode esconder um prêmio, mas não trocar quem ganhou)
 function premiosVis(p,pid){const pr=premiosDe(p,pid),oc=p.ocultos||{};for(const k in oc)if(oc[k])delete pr[k];return pr}
 /* gols e assistências lançados pelo próprio jogador: ficam pendentes até um administrador aprovar */
@@ -372,7 +386,7 @@ function estatPeriodo(ini,fim){
   for(const[pid,p] of enc){
     for(const id of jogaram(p)){if(!st[id])continue;st[id].j++;const n=notaJogo(p,pid,id);if(n!=null)st[id].notas.push(n)}
     for(const id in p.stats||{}){if(!st[id])continue;st[id].g+=p.stats[id].g||0;st[id].a+=p.stats[id].a||0}
-    const pr=premiosDe(p,pid);for(const k of['mvp','art','gar','def','gol','per'])if(st[pr[k]])st[pr[k]][k]++;
+    for(const k of['mvp','art','gar','def','gol','per'])for(const id of ganhadores(p,pid,k))if(st[id])st[id][k]++;
   }
   for(const[id,j] of Object.entries(S.jog))for(const[mes,aj] of Object.entries(j.ajustes||{})){if(!st[id]||!dentro(mes+'-15'))continue;
     st[id].ajG+=aj.g||0;st[id].ajA+=aj.a||0}
@@ -399,6 +413,12 @@ function cartaoSw(cls,attrs,texto,botao){return`<div class="sw-wrap"><div class=
 let SW_DICA_N=0;try{SW_DICA_N=Number(localStorage.getItem('pelota.swDica5')||0)}catch(e){}
 let SW_DICA_ON=SW_DICA_N<5;
 function swDicaTexto(){return SW_DICA_ON&&document.querySelector?'<p class="sw-dica-txt">← Arraste o cartão para o lado para excluir →</p>':''}
+// pedido para entrar no grupo: depois de arrastar, no mesmo lugar fica "Pedido excluído · Desfazer" por alguns segundos; só então apaga de verdade
+const RECUSA={},RECUSA_MS=5000;
+function recusarPedido(u,alt){if(!(S.membros||{})[u]||RECUSA[u])return;RECUSA[u]={alt,em:Date.now(),t:setTimeout(()=>recusaFim(u),RECUSA_MS)};render()}
+function recusaFim(u){const x=RECUSA[u];if(!x)return;clearTimeout(x.t);delete RECUSA[u];if(!(S.membros||{})[u])return;if(S.pres[u])del('presencas/'+u);del('membros/'+u)}
+function recusaTodas(){Object.keys(RECUSA).forEach(recusaFim)} // saiu da pelada ou do app antes dos segundos: conclui na hora
+document.addEventListener('visibilitychange',()=>{if(document.hidden)recusaTodas()});
 function swTirar(el){const d=el.dataset;
   if(d.sw==='aviso'){const a=S.avisos[d.a];if(!a)return;const feitos=Object.fromEntries(Object.entries({...(a.feitos||{}),[d.key]:true}).sort().slice(-12));put('avisos/'+d.a,{...a,feitos})}
   else if(d.sw==='rep'){const p=S.pel[d.p];if(!p)return;patch('peladas/'+d.p,{rep:{...(p.rep||{}),[d.k]:true}})}}
@@ -407,15 +427,17 @@ function swSaiu(c){const wr=c.closest('.sw-wrap');if(!wr){swTirar(c);return}
   wr.removeAttribute('data-lado');wr.style.transition='height .2s ease,margin .2s ease';wr.style.height=wr.offsetHeight+'px';void wr.offsetHeight;wr.style.height='0';wr.style.marginBottom='0';setTimeout(()=>swTirar(c),200)}
 (function(){let el=null,x0=0,y0=0,dx=0,modo=0;
   const fim=()=>{if(!el)return;const c=el,w=c.offsetWidth;el=null;c.style.transition='transform .2s ease';
+    // pedido para entrar no grupo: passou do ponto, o cartão sai e no lugar dele fica o Desfazer
+    if(modo===1&&c.dataset.sw==='membro'){const foi=dx<-w*.35,u=c.dataset.u,wr=c.closest('.sw-wrap');c.style.transform=foi?`translateX(${-w-40}px)`:'';c.dataset.arrastou='1';setTimeout(()=>{delete c.dataset.arrastou;if(wr)wr.removeAttribute('data-lado');if(foi)recusarPedido(u,wr?wr.offsetHeight:0)},200);modo=0;dx=0;return}
     if(modo===1&&Math.abs(dx)>w*.35){c.style.transform=`translateX(${dx>0?w+40:-w-40}px)`;c.dataset.arrastou='1';setTimeout(()=>swSaiu(c),200)}
     else{c.style.transform='';if(modo===1){c.dataset.arrastou='1';setTimeout(()=>{delete c.dataset.arrastou},50)}}
     const wr=c.closest('.sw-wrap');if(wr&&Math.abs(dx)<=w*.35)wr.removeAttribute('data-lado');modo=0;dx=0};
-  document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.banner.swc');if(!c||e.button>0)return;el=c;x0=e.clientX;y0=e.clientY;dx=0;modo=0;c.style.transition='none'},{passive:true});
+  document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.swc');if(!c||e.button>0)return;el=c;x0=e.clientX;y0=e.clientY;dx=0;modo=0;c.style.transition='none'},{passive:true});
   document.addEventListener('pointermove',e=>{if(!el)return;const mx=e.clientX-x0,my=e.clientY-y0;
     if(!modo){if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){el.style.transition='';el=null;return}if(Math.abs(mx)>10)modo=1}
-    if(modo===1){dx=mx;el.style.transform=`translateX(${dx}px)`;const wr=el.closest('.sw-wrap');if(wr)wr.dataset.lado=dx>0?'d':'e'}},{passive:true});
+    if(modo===1){dx=el.dataset.sw==='membro'?Math.min(0,mx):mx;el.style.transform=`translateX(${dx}px)`;const wr=el.closest('.sw-wrap');if(wr)wr.dataset.lado=dx>0?'d':'e'}},{passive:true});
   document.addEventListener('pointerup',fim);document.addEventListener('pointercancel',fim);
-  document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.banner.swc[data-arrastou]');if(c){e.preventDefault();e.stopPropagation()}},true);
+  document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.swc[data-arrastou]');if(c){e.preventDefault();e.stopPropagation()}},true);
 })();
 function swDica(){if(swDica.feita||!SW_DICA_ON)return;const c=document.querySelector('.banner.swc');if(!c)return;
   if(swDica.obs)swDica.obs.disconnect();if(!window.IntersectionObserver)return;
@@ -632,7 +654,8 @@ function msg0(tipo,ctx={}){
     return out.filter((x,i,a)=>!(x===''&&a[i-1]==='')).join('\n')}
   if(tipo==='times'){if(!p.times)return head+'\n'+quando+'\n\nOs times ainda não foram sorteados.';
     const out=[head,quando,'','*TIMES SORTEADOS*'];
-    p.times.forEach(t=>{const co=CORES[t.cor];const pub=cfg().mostrarAval!==false&&[t.gk,...t.ids].filter(Boolean).every(id=>(J(id)||{}).critGalera);out.push('',`${co.e} *${nomeTime(t.cor).toUpperCase()}*${pub?` · média ${ovr(teamMedia(t))}`:''}`);
+    const fz=forcasTimes(p.times),dz=timesDesiguais(p.times);
+    p.times.forEach((t,ti)=>{const co=CORES[t.cor];const pub=cfg().mostrarAval!==false&&[t.gk,...t.ids].filter(Boolean).every(id=>(J(id)||{}).critGalera);out.push('',`${co.e} *${nomeTime(t.cor).toUpperCase()}*${pub?` · ${dz?'força':'média'} ${ovr(fz[ti])}`:''}`);
       if(t.gk)out.push('🧤 '+nm(t.gk));t.ids.forEach(id=>out.push(`${posLinha(id)} ${nm(id)}`))});
     {const gx=(p.goleiros||[]).filter(id=>S.jog[id]);if(gx.length)out.push('','🧤 *GOLEIROS*',...gx.map(id=>nm(id)))}
     out.push('','Bom jogo! ⚽');return out.join('\n')}
@@ -662,7 +685,7 @@ function msg0(tipo,ctx={}){
     if(gar.length){out.push('','🅰️ *ASSISTÊNCIAS*');gar.forEach(id=>out.push(`${nm(id)}: ${st[id].a} assist.`))}
     // destaques
     const dq=[['mvp','🏆 Craque'],['art','⚽ Artilheiro'],['gar','🅰️ Garçom'],['def','🛡️ Xerife'],['gol','🧤 Melhor goleiro']].filter(([k])=>pr[k]);
-    if(dq.length){out.push('','⭐ *DESTAQUES*');dq.forEach(([k,n])=>out.push(`${n}: ${nm(pr[k])}`))}
+    if(dq.length){out.push('','⭐ *DESTAQUES*');dq.forEach(([k,n])=>{const g=ganhadores(p,null,k);out.push(`${g.length>1?n.replace(/Artilheiro|Garçom/,plPremio(k,2)):n}: ${listaE(g.map(nm))}`)})}
     // resumo
     const fe=J.filter(g=>!g.bye&&feito(g)),gols=sum(fe.map(g=>(g.ga||0)+(g.gb||0)));
     if(J.length){out.push('','📌 *RESUMO*',`Jogos disputados: ${fe.length} de ${J.filter(g=>!g.bye).length}`,`Gols: ${gols}${fe.length?` · média de ${(gols/fe.length).toFixed(1).replace('.',',')} por jogo`:''}`)}
@@ -671,9 +694,10 @@ function msg0(tipo,ctx={}){
     {const cp=p.times?campeaoDe(p):null,vv=p.times?vitDe(p):[];if(cp!=null)out.push(`🏆 Campeão: ${CORES[p.times[cp].cor].e} ${nomeTime(p.times[cp].cor)}`);
       if(formatoDe(p)!=='conv'&&(p.jogos||[]).length){if(cp!=null)out.push('');out.push('⚽ JOGOS');let fa=null;for(const g of p.jogos){if(g.bye||!feito(g))continue;{const cab=g.fase==='liga'&&g.rd?g.rd+'ª rodada':(FASE_N[g.fase]||g.fase);if(cab!==fa){fa=cab;out.push(cab)}}const tn=i=>CORES[p.times[i].cor].e+' '+nomeTime(p.times[i].cor);out.push(`${tn(g.a)} ${g.ga} × ${g.gb} ${tn(g.b)}${g.pa!=null&&g.ga===g.gb?` (pên. ${g.pa}×${g.pb})`:''}`);if((g.gols||[]).length)out.push('   ⚽ '+g.gols.map(e=>nm(e.j)+(e.as?' ('+nm(e.as)+')':'')).join(', '))}out.push('')}
       else if(vv.some(v=>v>0)){p.times.forEach((t,i)=>out.push(`${CORES[t.cor].e} ${nomeTime(t.cor)}: ${vv[i]||0} vitória(s)`));out.push('')}else if(cp!=null)out.push('')}
+    if(!premiosSairam(p))out.push(Date.now()<fimAval(p)?`⏳ Os prêmios saem quando a votação fechar (${quandoCurto(fimAval(p))}).`:'⏳ Os prêmios saem em instantes.');
     if(pr.mvp)out.push('🏆 Craque da pelada: *'+nm(pr.mvp)+'*');
-    if(pr.art)out.push(`⚽ Artilheiro: *${nm(pr.art)}* (${st[pr.art]?.g||0} gol${(st[pr.art]?.g||0)===1?'':'s'})`);
-    if(pr.gar)out.push(`🅰️ Garçom: *${nm(pr.gar)}* (${st[pr.gar]?.a||0} assist.)`);
+    for(const[k,e,f] of[['art','⚽','g'],['gar','🅰️','a']]){const g=ganhadoresVis(p,null,k);if(!g.length)continue;const v=st[g[0]]?.[f]||0;
+      out.push(`${e} ${plPremio(k,g.length)}: ${listaE(g.map(id=>'*'+nm(id)+'*'))} (${v} ${f==='g'?(v===1?'gol':'gols'):'assist.'}${g.length>1?' cada':''})`)}
     if(pr.def)out.push('🛡️ Xerife: *'+nm(pr.def)+'*');
     if(pr.gol)out.push('🧤 Melhor goleiro: *'+nm(pr.gol)+'*');
     if(pr.per)out.push('🐢 Pereba da pelada: *'+nm(pr.per)+'*');
@@ -764,14 +788,16 @@ function itensJogador(){
   const j=meuJogador(),out=[];
   for(const m of ((S.mural||{}).items||[]))out.push({id:'m'+m.id,tipo:'recado',titulo:m.titulo||'Recado do administrador',texto:m.txt,t:m.t,longo:true,...(m.p&&S.pel[m.p]&&S.pel[m.p].status!=='encerrada'?{act:'tab-jogo'}:{})});
   if(!j)return out.sort((a,b)=>b.t-a.t);
+  {const t=(S.cob||{}).t,L=t?minhasPendencias().filter(x=>!x.ate):[]; // "Cobrar no app": some do sino quando a pessoa paga
+    if(L.length)out.push({id:'cob'+S.cob.id,tipo:'recado',titulo:'Pagamento em aberto',texto:L.map(x=>`${x.desc}: ${BRL(x.v)}`).join(' · ')+'. Este aviso foi só para você.',t})}
   const c=cfg();
   for(const[pid,p] of Object.entries(S.pel)){const q=dShort(p.data)+' das '+horarioTxt(p),LL=localDe(p),onde=LL?' · '+LL.nome:'';
     if(p.avalEm&&Object.keys(p.aval||{}).length&&jogaram(p).includes(j)){const rn=rankingNotas(p,pid).filter(x=>x.n!=null),i=rn.findIndex(x=>x.id===j);
       out.push({id:'notas'+pid,tipo:'resultado',titulo:'Saíram as notas',texto:`Pelada de ${dShort(p.data)}: ${i>=0?`sua nota foi ${fmtN(rn[i].n)} (${i+1}º de ${rn.length}).`:'veja a relação das notas.'}`,t:p.avalEm,act:'notas',arg:pid})}
     if(p.status==='encerrada'){
       const st=(p.stats||{})[j],nj=notaJogo(p,pid,j);if(p.encerradaEm&&jogaram(p).includes(j))out.push({id:'enc'+pid,tipo:'resultado',titulo:'Resultado da pelada',texto:`Pelada de ${dShort(p.data)} encerrada.${typeof nj==='number'?' Sua nota: '+fmtN(nj)+'.':''}${st?.g?' Gols: '+st.g+'.':''}`,t:p.encerradaEm});
-      const pr=premiosDe(p,pid);const nomes={mvp:'craque da pelada',art:'artilheiro',gar:'garçom',def:'xerife',gol:'melhor goleiro'};
-      for(const k in nomes)if(pr[k]===j&&p.encerradaEm)out.push({id:'pr'+pid+k,tipo:'resultado',titulo:'Parabéns! 🏆',texto:`Você foi o ${nomes[k]} da pelada de ${dShort(p.data)}.`,t:p.encerradaEm+1});
+      const nomes={mvp:'craque da pelada',art:'artilheiro',gar:'garçom',def:'xerife',gol:'melhor goleiro'};
+      for(const k in nomes)if(ganhadores(p,pid,k).includes(j)&&p.encerradaEm)out.push({id:'pr'+pid+k,tipo:'resultado',titulo:'Parabéns! 🏆',texto:`Você foi o ${nomes[k]} da pelada de ${dShort(p.data)}.`,t:Math.max(p.encerradaEm,p.avalEm||0)+1});
       continue}
     const l=lista(p,pid),r=respDe(p,pid)[j];
     const t0=p.criadoEm||0;
@@ -790,7 +816,10 @@ function limpoEm(){let v=0;try{v=Number(localStorage.getItem('pelada.limpo.'+GID
 function botaoLimpar(){return'<button class="btn block nf-limpar" data-act="nf-limpar">🧹 Limpar notificações</button>'}
 function vistoLocal(){try{return Number(localStorage.getItem('pelada.visto.'+(myId||'x')))||0}catch(e){return 0}}
 function marcarVisto(){try{localStorage.setItem('pelada.visto.'+(myId||'x'),String(Date.now()))}catch(e){}}
-function itensVisiveis(){if(ADM()){const pr=prefs();return feedItems().filter(i=>pr[i.tipo]!==false)}return itensJogador()}
+function itensRecado(){return((S.mural||{}).items||[]).map(m=>({id:'m'+m.id,tipo:'recado',titulo:m.titulo||'Recado do administrador',texto:m.txt,t:m.t,longo:true}))}
+// recados que o administrador ainda não viu: conta pelo aparelho dele, e só os dos últimos 3 dias
+function recadosNovos(){const v=Math.max(vistoLocal(),limpoEm(),Date.now()-3*864e5);return itensRecado().filter(i=>i.t>v)}
+function itensVisiveis(){if(ADM()){const pr=prefs();return feedItems().filter(i=>pr[i.tipo]!==false).concat(itensRecado()).sort((a,b)=>b.t-a.t)}return itensJogador()}
 const PUSH_VISTOS=new Set();let PUSH_PRONTO=false;
 function checarPush(){
   if(!ready)return;const its=itensVisiveis();
@@ -803,7 +832,7 @@ function checarPush(){
 function naoLidas(){
   if(!ADM()){const v=vistoLocal();return itensJogador().filter(i=>i.t>v).length}
   const f=S.feed||{},visto=f.visto||0,pr=prefs();
-  return feedItems().filter(i=>i.t>visto&&pr[i.tipo]!==false).length+(pr.aviso?avisosVencidos().length:0);
+  return feedItems().filter(i=>i.t>visto&&pr[i.tipo]!==false).length+(pr.aviso?avisosVencidos().length:0)+recadosNovos().length;
 }
 function notificar(evs){
   const pr=prefs();evs=evs.filter(e=>pr[e.tipo]);if(!evs.length)return;
@@ -829,18 +858,20 @@ function sheetNotif(){
   document.getElementById('push').hidden=true;
   if(!ADM()){const v=vistoLocal(),lim=limpoEm(),its=itensJogador().filter(i=>i.t>lim).slice(0,40);
     openSheet('Notificações',`<div class="stack">${its.length?botaoLimpar():''}<div class="panel"><div class="list">${its.length?its.map(i=>`<div class="item" style="align-items:flex-start"><div class="grow"><div class="name">${i.t>v?'<span class="dot-new"></span>':''}${esc(i.titulo||'')}</div>${i.longo?`<div class="recado">${esc(i.texto).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')}</div>`:`<div>${esc(i.texto)}</div>`}<div class="sub">${quandoTxt(i.t)}</div></div></div>`).join(''):`<div class="empty">${meuJogador()?'Nada novo por aqui.':'Escolha seu nome na aba Jogo para receber as notificações da pelada.'}</div>`}</div></div>
-      <p class="sub" style="margin:0">Por enquanto, as notificações aparecem quando o app está aberto.</p></div>`);
+      </div>`);
     marcarVisto();render();return}
   const f=S.feed||{},visto=f.visto||0,pr=prefs(),A=ADM();
   const due=pr.aviso?avisosVencidos():[];
-  const lim=limpoEm(),items=feedItems().filter(i=>pr[i.tipo]!==false&&i.t>lim).slice(0,40);
+  const lim=limpoEm(),items=itensVisiveis().filter(i=>i.t>lim).slice(0,40),vr=new Set(recadosNovos().map(i=>i.id));
   let h=`<div class="stack">${items.length?botaoLimpar():''}<div class="panel"><div class="list">`;
   for(const v of due)h+=`<div class="item"><div class="grow"><div class="name"><span class="dot-new"></span>${jaNoApp(v)?'Repassar no WhatsApp':'Hora de mandar'}: ${esc(avN(v.a))}</div><div class="sub">${jaNoApp(v)?subVerde()+' · ':''}${DIAS3[v.when.getDay()]} ${pad(v.when.getHours())}:${pad(v.when.getMinutes())}</div></div><button class="btn sm" data-act="msg" data-v="${v.a.tipo}" data-aviso="${v.id}" data-key="${v.key}">Gerar</button></div>`;
-  for(const i of items)h+=`<div class="item"><div class="grow"><div class="name">${i.t>visto?'<span class="dot-new"></span>':''}${esc(i.texto)}</div><div class="sub">${esc(NOTIF[i.tipo]?.n||'')} · ${quandoTxt(i.t)}</div></div>${i.act==='agenda'?`<button class="btn sm primary" data-act="agenda" data-l="${i.arg}">Responder</button>`:''}</div>`;
+  for(const i of items)if(i.longo)h+=`<div class="item" style="align-items:flex-start"><div class="grow"><div class="name">${vr.has(i.id)?'<span class="dot-new"></span>':''}📣 ${esc(i.titulo)}</div><div class="recado">${recadoTxt(i.texto)}</div><div class="sub">Recado para todos · ${quandoTxt(i.t)}</div></div></div>`;
+  else h+=`<div class="item"><div class="grow"><div class="name">${i.t>visto?'<span class="dot-new"></span>':''}${esc(i.texto)}</div><div class="sub">${esc(NOTIF[i.tipo]?.n||'')} · ${quandoTxt(i.t)}</div></div>${i.act==='agenda'?`<button class="btn sm primary" data-act="agenda" data-l="${i.arg}">Responder</button>`:''}</div>`;
   if(!due.length&&!items.length)h+='<div class="empty">Nada novo por aqui.</div>';
   h+='</div></div>';
   // o sino mostra só o que chegou; as escolhas dos avisos ficam na aba Avisos (pedido do dono)
   openSheet('Notificações',h+'</div>');
+  marcarVisto();render();
   if(A&&feedItems().some(i=>i.t>visto))put('eventos/feed',{...f,items:f.items||[],visto:Date.now()});
 }
 
@@ -876,7 +907,7 @@ function campo(ctx,W,H){
   ctx.fillStyle=ART.y;ctx.beginPath();ctx.moveTo(W-40,40);ctx.lineTo(W-40,150);ctx.lineTo(W-150,40);ctx.closePath();ctx.fill();
   ctx.fillStyle='#F0662A';ctx.beginPath();ctx.moveTo(40,H-40);ctx.lineTo(40,H-130);ctx.lineTo(130,H-40);ctx.closePath();ctx.fill();
 }
-function premioStat(p,k){const id=premiosVis(p)[k],s=(p.stats||{})[id]||{};
+function premioStat(p,k,quem){const id=quem||premiosVis(p)[k],s=(p.stats||{})[id]||{};
   if(k==='art')return(s.g||0)+(s.g===1?' GOL':' GOLS');
   if(k==='gar')return(s.a||0)+(s.a===1?' ASSISTÊNCIA':' ASSISTÊNCIAS');
   const n=notaJogo(p,pidOf(p),id);return typeof n==='number'?'NOTA '+fmtN(n):'';
@@ -893,16 +924,18 @@ function arteGeral(p,story){
   ctx.fillStyle=ART.w;ctx.font=`700 ${story?66:58}px "Saira Condensed", Impact, sans-serif`;ctx.fillText('DA PELADA',92,(story?370:355)+oy);
   const PR=premiosVis(p),ks=PREMIOS_ARTE.filter(k=>PR[k]);
   const top=(story?470:430)+oy,rowH=Math.min(story?250:210,(H-top-(story?260:110))/Math.max(1,ks.length));
-  ks.forEach((k,i)=>{const y=top+i*rowH,id=PR[k],j=J(id);
+  ks.forEach((k,i)=>{const y=top+i*rowH,id=PR[k],gs=ganhadores(p,null,k);
     ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.roundRect(80,y,W-160,rowH-24,22);ctx.fill();
-    const cx=80+28+62,cy=y+(rowH-24)/2,im=imgDe(id);ctx.fillStyle=POSCOR[j.pos]||'#555';ctx.beginPath();ctx.arc(cx,cy,62,0,Math.PI*2);ctx.fill();
-    if(im)circFoto(ctx,im,cx,cy,62);
-    ctx.strokeStyle=ART.w;ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,cy,62,0,Math.PI*2);ctx.stroke();
-    if(!im){ctx.fillStyle=ART.w;ctx.textAlign='center';ctx.font='800 54px "Saira Condensed", Impact, sans-serif';ctx.fillText(initials(nm(id)),cx,cy+19);ctx.textAlign='left'}
-    const tx=cx+92;ctx.fillStyle=ART.y;ctx.font='700 34px "Saira Condensed", Impact, sans-serif';ctx.fillText(PREMIO[k].t.toUpperCase(),tx,cy-28);
-    const stat=premioStat(p,k);ctx.font='800 46px "Saira Condensed", Impact, sans-serif';const sw=stat?ctx.measureText(stat).width:0;
-    ctx.fillStyle=ART.w;fit(ctx,nm(id).toUpperCase(),W-160-28-(tx-80)-sw-50,78,800,'"Saira Condensed", Impact, sans-serif');ctx.fillText(nm(id).toUpperCase(),tx,cy+42);
-    if(stat){ctx.fillStyle=ART.y;ctx.font='800 46px "Saira Condensed", Impact, sans-serif';ctx.textAlign='right';ctx.fillText(stat,W-80-28,cy+40);ctx.textAlign='left'}
+    const cy=y+(rowH-24)/2,n=gs.length,R=n>1?50:62,passo=n>1?74:0,c0=80+28+R,cx=c0+passo*(n-1)-(n>1?-R+62-24:0);
+    // empate: as fotos dos ganhadores ficam lado a lado, um pouco sobrepostas
+    for(let q=n-1;q>=0;q--){const g=gs[q],x=c0+passo*q,im=imgDe(g);ctx.fillStyle=POSCOR[J(g).pos]||'#555';ctx.beginPath();ctx.arc(x,cy,R,0,Math.PI*2);ctx.fill();
+      if(im)circFoto(ctx,im,x,cy,R);
+      ctx.strokeStyle=ART.w;ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,cy,R,0,Math.PI*2);ctx.stroke();
+      if(!im){ctx.fillStyle=ART.w;ctx.textAlign='center';ctx.font=`800 ${n>1?44:54}px "Saira Condensed", Impact, sans-serif`;ctx.fillText(initials(nm(g)),x,cy+(n>1?15:19));ctx.textAlign='left'}}
+    const tx=cx+92;ctx.fillStyle=ART.y;ctx.font='700 34px "Saira Condensed", Impact, sans-serif';ctx.fillText((n>1?plPremio(k,n):PREMIO[k].t).toUpperCase(),tx,cy-28);
+    const stat=premioStat(p,k),nome=listaE(gs.map(g=>n>1?nm(g).split(' ')[0]:nm(g))).toUpperCase();ctx.font='800 46px "Saira Condensed", Impact, sans-serif';const sw=stat?ctx.measureText(stat).width:0;
+    ctx.fillStyle=ART.w;fit(ctx,nome,W-160-28-(tx-80)-(n>1?0:sw+50),78,800,'"Saira Condensed", Impact, sans-serif');ctx.fillText(nome,tx,cy+42);
+    if(stat){ctx.fillStyle=ART.y;ctx.font='800 46px "Saira Condensed", Impact, sans-serif';ctx.textAlign='right';if(n>1)ctx.font='700 34px "Saira Condensed", Impact, sans-serif';ctx.fillText(n>1?stat.replace(/ASSIST.*/,'ASSIST.')+' CADA':stat,W-80-28,n>1?cy-28:cy+40);ctx.textAlign='left'}
   });
   marcaApp(ctx,W,H);return cv;
 }
@@ -935,9 +968,9 @@ function desenharEscudo(ctx,x,y,w,h){const im=cfg().escudo?FOTO_CACHE[cfg().escu
 /* arte estilo pôster: título gigante empilhado, foto grande em círculo com anéis */
 const POSTER_TIT={mvp:['CRA','QUE'],art:['ARTI','LHEIRO'],gar:['GAR','ÇOM'],def:['XERIFE',''],gol:['GOLEI','RO']};
 function espacado(ctx,txt,x,y,sp){ctx.save();ctx.textAlign='left';let w=0;for(const ch of txt)w+=ctx.measureText(ch).width+sp;w-=sp;let cx=x-w/2;for(const ch of txt){ctx.fillText(ch,cx,y);cx+=ctx.measureText(ch).width+sp}ctx.restore()}
-function artePoster(p,k,story){
+function artePoster(p,k,story,quem){
   const W=1080,H=story?1920:1350,Y=story?{top:230,tit:300,cx:660,cy:1170,R:350,rod:190,tw:560,ts:300}:{top:110,tit:180,cx:770,cy:660,R:300,rod:120,tw:470,ts:250},cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
-  const id=premiosDe(p)[k],j=J(id),FAM='"Saira Condensed", Impact, sans-serif',c=cfg(),L=S.locais[p.localId]||{};
+  const id=quem||premiosDe(p)[k],j=J(id),FAM='"Saira Condensed", Impact, sans-serif',c=cfg(),L=S.locais[p.localId]||{};
   // fundo: verde profundo com listras finas verticais
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#06291A');g.addColorStop(.55,'#0B3F20');g.addColorStop(1,'#04170E');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   ctx.fillStyle='rgba(255,255,255,.035)';for(let x=0;x<W;x+=9)ctx.fillRect(x,0,3,H);
@@ -960,7 +993,7 @@ function artePoster(p,k,story){
   ctx.fillStyle='#F2C12E';ctx.font=`800 92px ${FAM}`;ctx.fillText(k==='gol'?'DA PELADA':'DA PELADA',84,yb+100);
   ctx.fillStyle='rgba(255,255,255,.85)';ctx.font=`700 52px ${FAM}`;const dt=p.data.split('-').reverse().join('/');ctx.fillText(dt,88,yb+165);
   // número do prêmio
-  const stat=premioStat(p,k);if(stat){ctx.font=`800 60px ${FAM}`;const sw=ctx.measureText(stat).width+56;ctx.fillStyle='#F2C12E';ctx.beginPath();ctx.roundRect(80,yb+200,sw,86,10);ctx.fill();ctx.fillStyle='#1E1700';ctx.fillText(stat,108,yb+264)}
+  const stat=premioStat(p,k,id);if(stat){ctx.font=`800 60px ${FAM}`;const sw=ctx.measureText(stat).width+56;ctx.fillStyle='#F2C12E';ctx.beginPath();ctx.roundRect(80,yb+200,sw,86,10);ctx.fill();ctx.fillStyle='#1E1700';ctx.fillText(stat,108,yb+264)}
   desenharEscudo(ctx,74,yb+(stat?315:205),210,245);
   // nome do jogador, inclinado, abaixo da foto
   const nome=nm(id).toUpperCase();ctx.save();ctx.translate(cx+10,cy+R+60);ctx.rotate(-.06);ctx.fillStyle='#FFFFFF';ctx.textAlign='center';
@@ -1053,16 +1086,18 @@ let DQ=null;
 function sheetArtes(pid){return sheetDestaques(pid)}
 async function sheetDestaques(pid){
   const p=S.pel[pid];if(!p)return;const A=ADM(),me=meuJogador(),PR=premiosVis(p,pid),todos=premiosDe(p,pid);
-  const ks=PREMIOS_ARTE.filter(k=>PR[k]&&S.jog[PR[k]]),meus=A?ks:ks.filter(k=>PR[k]===me);
+  const ks=PREMIOS_ARTE.filter(k=>PR[k]&&S.jog[PR[k]]),todosG=[...new Set(ks.flatMap(k=>ganhadores(p,pid,k)))];
   const lista=A?painelDestaquesAdm(pid,p):'';
-  if(!ks.length){openSheet('Destaques · '+dShort(p.data),`<div class="stack"><div class="empty">${PREMIOS_ARTE.some(k=>todos[k])?'Todos os destaques desta pelada estão escondidos.':!p.aval&&Date.now()<fimAval(p)?`Os destaques saem quando a votação fechar (${quandoCurto(fimAval(p))}).`:'Ainda não tem destaques nesta pelada. Eles saem da votação da galera e dos gols lançados.'}</div>${lista}</div>`);return}
+  if(!ks.length){openSheet('Destaques · '+dShort(p.data),`<div class="stack"><div class="empty">${PREMIOS_ARTE.some(k=>todos[k])?'Todos os destaques desta pelada estão escondidos.':!premiosSairam(p)?esperaPremios(p).t+'. '+esperaPremios(p).x.replace('aparecem aqui','aparecem'):'Ainda não tem destaques nesta pelada. Eles saem da votação da galera e dos gols lançados.'}</div>${lista}</div>`);return}
   openSheet('Destaques · '+dShort(p.data),'<div class="empty">Desenhando as artes…</div>');
-  await fontsReady();await Promise.all(ks.map(k=>carregarImg(fotoDe(PR[k]))).concat(cfg().escudo?[carregarImg(cfg().escudo)]:[]));
+  await fontsReady();await Promise.all(todosG.map(id=>carregarImg(fotoDe(id))).concat(cfg().escudo?[carregarImg(cfg().escudo)]:[]));
   ARTS.forEach(a=>URL.revokeObjectURL(a.url));ARTS=[];
-  const mk=async(cv,nome,label,fmt,k)=>{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));ARTS.push({blob,url:URL.createObjectURL(blob),nome,label,fmt,k})};
+  const mk=async(cv,nome,label,fmt,k,id)=>{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));ARTS.push({blob,url:URL.createObjectURL(blob),nome,label,fmt,k,id})};
   await mk(arteGeral(p),`destaques-${p.data}.png`,'Destaques','feed','geral');
   await mk(arteGeral(p,true),`story-destaques-${p.data}.png`,'Destaques','story','geral');
-  for(const k of meus){await mk(artePoster(p,k),`${NOME_ARQ[k]}-${p.data}.png`,PREMIO[k].t,'feed',k);await mk(artePoster(p,k,true),`story-${NOME_ARQ[k]}-${p.data}.png`,PREMIO[k].t,'story',k)}
+  // prêmio dividido: uma arte para cada ganhador
+  for(const k of ks){const gs=ganhadores(p,pid,k);for(const id of A?gs:gs.filter(x=>x===me)){const v=gs.length>1?k+'.'+id:k,arq=NOME_ARQ[k]+(gs.length>1?'-'+nm(id).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-'):'');
+    await mk(artePoster(p,k,false,id),`${arq}-${p.data}.png`,PREMIO[k].t+(gs.length>1?' · '+nm(id):''),'feed',v,gs.length>1?id:null);await mk(artePoster(p,k,true,id),`story-${arq}-${p.data}.png`,PREMIO[k].t+(gs.length>1?' · '+nm(id):''),'story',v,gs.length>1?id:null)}}
   DQ={pid,fmt:DQ&&DQ.pid===pid?DQ.fmt:'feed',k:DQ&&DQ.pid===pid&&ARTS.some(a=>a.k===DQ.k)?DQ.k:'geral',lista};
   desenharDq()}
 function desenharDq(){const body=document.getElementById('sheet-body');if(!body||!DQ)return;const p=S.pel[DQ.pid];
@@ -1071,7 +1106,7 @@ function desenharDq(){const body=document.getElementById('sheet-body');if(!body|
   body.innerHTML=`<div class="stack dq">
     <div class="field dq-fmt"><span>Formato da arte</span><div class="seg"><button type="button" data-act="dq-fmt" data-v="feed" aria-pressed="${DQ.fmt==='feed'}">🖼️ Feed<small>1080×1350</small></button><button type="button" data-act="dq-fmt" data-v="story" aria-pressed="${DQ.fmt==='story'}">📱 Story<small>1080×1920</small></button></div></div>
     <div class="dq-arte ${DQ.fmt}"><img src="${a.url}" alt="${esc(a.label)}"></div>
-    ${thumbs.length>1?`<div class="dq-thumbs">${thumbs.map(x=>`<button type="button" class="dq-th${x===a?' on':''}" data-act="dq-sel" data-v="${x.k}" aria-label="${esc(x.label)}"><img src="${x.url}" alt=""><span>${esc(x.k==='geral'?'Geral':PREMIO[x.k].s.charAt(0)+PREMIO[x.k].s.slice(1).toLowerCase())}</span></button>`).join('')}</div>`:''}
+    ${thumbs.length>1?`<div class="dq-thumbs">${thumbs.map(x=>`<button type="button" class="dq-th${x===a?' on':''}" data-act="dq-sel" data-v="${x.k}" aria-label="${esc(x.label)}"><img src="${x.url}" alt=""><span>${esc(x.k==='geral'?'Geral':x.id?nm(x.id).split(' ')[0]:PREMIO[x.k].s.charAt(0)+PREMIO[x.k].s.slice(1).toLowerCase())}</span></button>`).join('')}</div>`:''}
     <button class="btn block btn-grande btn-insta" data-act="insta-arte" data-i="${i}">📸 Postar no Instagram</button>
     <div class="dq-acoes"><button class="btn" data-act="salvar-arte" data-i="${i}">⬇️ Salvar imagem</button><button class="btn" data-act="dq-legenda">📋 Copiar legenda</button></div>
     <p class="sub" style="margin:0">${DQ.fmt==='feed'?'Ao tocar em Postar, a legenda com o resultado já vai copiada: no Instagram, é só colar no campo da legenda.':'O story vai no tamanho certo (1080×1920). No Instagram, escolha Story.'}</p>
@@ -1081,7 +1116,7 @@ function painelDestaquesAdm(pid,p){const pr=premiosDe(p,pid),oc=p.ocultos||{},ks
   const EMO={mvp:'🏆',art:'⚽',gar:'🅰️',def:'🛡️',gol:'🧤',per:'🐢'},TIT={mvp:'Craque',art:'Artilheiro',gar:'Garçom',def:'Xerife',gol:'Goleiro',per:'Pereba'};
   if(!ks.length)return'';
   return`<div class="panel dq-quem"><div class="panel-h"><h3>Quem aparece</h3></div><div class="sub" style="margin-bottom:6px">Os destaques saem da votação da galera e dos gols lançados. Desligue a chave para esconder algum.</div>
-    ${ks.map(k=>`<div class="dq-l${oc[k]?' off':''}"><span class="dq-e">${EMO[k]}</span><div class="grow"><b>${TIT[k]}</b><div class="sub">${esc(nm(pr[k]))}</div></div><label class="sw" aria-label="${oc[k]?'Mostrar':'Esconder'} ${TIT[k]}"><input type="checkbox" data-act="pr-oculto" data-p="${pid}" data-f="${k}" ${oc[k]?'':'checked'}><span></span></label></div>`).join('')}</div>`}
+    ${ks.map(k=>`<div class="dq-l${oc[k]?' off':''}"><span class="dq-e">${EMO[k]}</span><div class="grow"><b>${ganhadores(p,pid,k).length>1?plPremio(k,2):TIT[k]}</b><div class="sub">${esc(listaE(ganhadores(p,pid,k).map(nm)))}</div></div><label class="sw" aria-label="${oc[k]?'Mostrar':'Esconder'} ${TIT[k]}"><input type="checkbox" data-act="pr-oculto" data-p="${pid}" data-f="${k}" ${oc[k]?'':'checked'}><span></span></label></div>`).join('')}</div>`}
 
 /* ---------- carta do jogador ---------- */
 const TIERS=[{min:8,n:'OURO',a:'#7A5A0C',b:'#F3D27A',c:'#FFF4CF',ink:'#2B1E00'},{min:6,n:'PRATA',a:'#5E6873',b:'#C9D1D8',c:'#F2F5F7',ink:'#1C232A'},{min:0,n:'BRONZE',a:'#5C3418',b:'#C98A55',c:'#F1D2B4',ink:'#2A1607'}];
@@ -1249,12 +1284,13 @@ function painelPendentes(){const adms=(GRUPO&&GRUPO.admins)||[];const ms=membros
   return`<div class="panel" style="margin-bottom:12px;border-color:var(--card)"><div class="panel-h"><h3>Pendentes</h3><span class="cnt" style="font-size:12px;font-weight:700;background:var(--card);color:var(--card-ink);border-radius:10px;padding:2px 8px">${ms.length}</span></div>
     <div class="sub" style="margin-bottom:6px">Entraram pelo convite e estão esperando a autorização do administrador.</div><div class="list">
     ${ms.map(([u,m])=>`<div class="item"><div class="av bg-${m.pos||'MEI'}" style="${fotoStyle(m.foto)}">${m.foto?'':esc(initials(m.apelido||m.nome))}</div><div class="grow"><div class="name">${esc(m.apelido||m.nome||'Sem nome')}${u===myId?' (você)':''}</div><div class="sub">${esc([POS[m.pos]||'',m.prefere?'quer ser '+m.prefere:''].filter(Boolean).join(' · '))}</div></div><span class="chip" style="background:var(--card);color:var(--card-ink);white-space:nowrap">⏳ Pendente</span></div>`).join('')}</div></div>`}
-function painelMembros(){const ms=membrosSemCadastro();
-  return`<div class="panel" style="margin-bottom:12px;border-color:var(--card)"><div class="panel-h"><h3>Pendentes</h3><span class="cnt" style="font-size:12px;font-weight:700;background:var(--card);color:var(--card-ink);border-radius:10px;padding:2px 8px">${ms.length}</span></div>
-    <div class="sub" style="margin-bottom:6px">Estão esperando sua autorização. Toque em Autorizar para colocar no elenco com a nota inicial, ou em Já está se a pessoa já foi cadastrada.</div><div class="list">
-    ${ms.map(([u,m])=>`<div class="item" style="flex-wrap:wrap"><div class="av bg-${m.pos||'MEI'}" style="${fotoStyle(m.foto)}">${m.foto?'':esc(initials(m.apelido||m.nome))}</div><div class="grow"><div class="name">${esc(m.apelido||m.nome||'Sem nome')}${u===myId?' (você)':''}</div><div class="sub">${esc([POS[m.pos]||'',m.prefere?'quer ser '+m.prefere:'',m.tel||''].filter(Boolean).join(' · '))}</div>${sugestaoDe(u)?`<div class="sug-chip">🌐 Nota sugerida pelo Pelota: <b>${Math.round(sugestaoDe(u).ovr)}</b></div>`:''}</div>
-      <div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm primary" data-act="membro-cad" data-u="${u}">${(GRUPO&&(GRUPO.admins||[]).includes(u))?'Entrar no elenco':'Autorizar'}</button><button class="btn sm" data-act="membro-vinc" data-u="${u}" aria-label="Já está no elenco">Já está</button></div>
-      ${(GRUPO&&(GRUPO.admins||[]).includes(u))?'':`<button class="btn sm" style="flex-basis:100%;margin-top:2px" data-act="membro-semnota" data-u="${u}">${sugestaoDe(u)?'Autorizar com a nota sugerida':'Autorizar sem nota (a galera avalia depois)'}</button>`}</div>`).join('')}</div></div>`}
+function painelMembros(){const ms=membrosSemCadastro(),adm=u=>!!GRUPO&&((GRUPO.admins||[]).includes(u)||GRUPO.dono===u);
+  // arrastar para a esquerda exclui o pedido (com Desfazer por 5 segundos); administrador não entra nisso
+  const ini=u=>adm(u)?'':'<div class="sw-wrap swm"><div class="sw-fundo" aria-hidden="true"><span>Excluir</span><span>Excluir</span></div>',fim=u=>adm(u)?'':'</div>';
+  return`<div class="panel" style="margin-bottom:12px;border-color:var(--card)"><div class="panel-h"><h3>Pendentes</h3><span class="cnt" style="font-size:12px;font-weight:700;background:var(--card);color:var(--card-ink);border-radius:10px;padding:2px 8px">${ms.filter(([u])=>!RECUSA[u]).length}</span></div>
+    <div class="sub" style="margin-bottom:6px">Estão esperando sua autorização. <b>Autorizar</b> coloca no elenco. <b>Já está</b> serve para quem já foi cadastrado. </div><div class="list">
+    ${ms.map(([u,m])=>RECUSA[u]?`<div class="item swm-fim" style="min-height:${RECUSA[u].alt||0}px;animation-delay:-${Date.now()-RECUSA[u].em}ms"><div class="grow"><b>${esc(m.apelido||m.nome||'Sem nome')}</b> foi excluído.</div><button class="btn sm" data-act="membro-desfazer" data-u="${u}">↩️ Desfazer</button></div>`:`${ini(u)}<div class="item${adm(u)?'':' swc'}"${adm(u)?'':` data-sw="membro" data-u="${u}"`} style="flex-wrap:wrap"><div class="av bg-${m.pos||'MEI'}" style="${fotoStyle(m.foto)}">${m.foto?'':esc(initials(m.apelido||m.nome))}</div><div class="grow"><div class="name">${esc(m.apelido||m.nome||'Sem nome')}${u===myId?' (você)':''}</div><div class="sub">${esc([POS[m.pos]||'',m.prefere?'quer ser '+m.prefere:'',m.tel||'',m.t?'pediu '+quandoTxt(m.t):''].filter(Boolean).join(' · '))}</div>${sugestaoDe(u)?`<div class="sug-chip">🌐 Nota sugerida pelo Pelota: <b>${Math.round(sugestaoDe(u).ovr)}</b></div>`:''}</div>
+      <div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm primary" data-act="membro-cad" data-u="${u}">${(GRUPO&&(GRUPO.admins||[]).includes(u))?'Entrar no elenco':'Autorizar'}</button><button class="btn sm" data-act="membro-vinc" data-u="${u}" aria-label="Já está no elenco">Já está</button></div></div>${fim(u)}`).join('')}</div>${ms.some(([u])=>!adm(u))?'<p class="sw-dica-txt" style="margin:6px 0 0">← Arraste o pedido para a esquerda para excluir</p>':''}</div>`}
 function renderAdmins(){const el=document.getElementById('adm-list');if(!el||!GRUPO)return;const adms=GRUPO.admins||[];
   const nome=u=>{const m=(S.membros||{})[u];const j=S.pres[u]&&S.jog[S.pres[u].jogador];return(j&&(j.apelido||j.nome))||(m&&(m.apelido||m.nome))||'Sem nome'};
   const outros=Object.keys(S.membros||{}).filter(u=>!adms.includes(u));
@@ -1279,7 +1315,7 @@ function agendarNotas(){if(demo||SUP||!ready||!ADM()||!db)return;clearTimeout(NO
       jog[jid]={ovr:Math.round(notaAtual(jid)*100)/10,kind:j.pos==='GOL'?'GOL':'linha',pos:j.pos||'MEI',aval:!!j.critGalera||historicoNotas(jid).length>0,j:historicoNotas(jid).length,jd:datasComNota(jid),crit:Object.fromEntries(cr.map(([k])=>[k,Number(f[k]??3)]))}}
     if(!db)return;const k=JSON.stringify(jog);if(k===NOTAS_ULT)return;NOTAS_ULT=k;db.doc('notas/atual').set({jog,em:Date.now()}).catch(e=>console.warn(e))},4000)}
 // nota sugerida pelo Pelota para quem está entrando (calculada pelo servidor; só administradores leem)
-let SUGEST=null;function ouvirSugestoes(){SUGEST=null;if(demo||!db||!ADM())return;db.doc('notas/sugestoes').onSnapshot(sn=>{SUGEST=sn.exists?sn.data():{};render()},e=>console.warn(e))}
+let SUGEST=null;function ouvirSugestoes(){SUGEST=null;if(demo||!db||!ADM())return;db.doc('notas/sugestoes').onSnapshot(sn=>{SUGEST=sn.exists?sn.data():{};renderDados()},e=>console.warn(e))}
 function sugestaoDe(u){const x=SUGEST&&SUGEST[u];return x&&x.ovr!=null?x:null}
 function aplicarSugestao(x){if(!x||!F)return;const cr=critKey(F.pos),forma=x.crit||{};const base=Object.fromEntries(cr.map(([k])=>[k,Number(forma[k]??3)]));
   const ovrDe=c=>sum(cr.map(([k])=>c[k]*pesoDe(F.pos,k,cr.length)))*20,d=(x.ovr-ovrDe(base))/20;
@@ -1305,7 +1341,32 @@ function autoVincular(){if(demo||SUP||!ready||!ADM()||!myId||AUTOV===GID)return;
     const id=uid('j');put('jogadores/'+id,d);put('presencas/'+myId,{...(S.pres[myId]||{pel:{}}),jogador:id});
     toast('Você entrou no elenco desta pelada. Sua carta já começa a se montar.')},2500)}
 function agendarAtleta(){if(demo||SUP||!ready||!window.salvarAtleta)return;clearTimeout(ATL_T);ATL_T=setTimeout(()=>{const r=resumoAtleta();if(!r)return;const k=JSON.stringify(r);if(k===ATL_ULT)return;ATL_ULT=k;window.salvarAtleta(GID,r)},3000)}
+/* ---------- não apagar o que a pessoa está escrevendo ----------
+   Novidade do banco (presença, pagamento, outro administrador…) redesenha a tela. Com um campo da tela em uso, ela espera
+   a pessoa sair do campo (renderDados). E todo redesenho devolve o que foi digitado e ainda não foi salvo (rascunhos). */
+let RENDER_PEND=false,RENDER_T=null;
+const campoEmUso=()=>{const e=document.activeElement,app=document.getElementById('app');return!!(e&&app&&app.contains(e)&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select'))};
+function renderDados(){if(ready&&campoEmUso()){RENDER_PEND=true;return}RENDER_PEND=false;render()}
+// espera um instante: o toque que tirou a pessoa do campo pode ser num botão, que não pode sumir antes do clique
+document.addEventListener('focusout',()=>{clearTimeout(RENDER_T);RENDER_T=setTimeout(()=>{if(RENDER_PEND&&db)renderDados()},400)});
+const CAMPOS_RASC='input[id]:not([type=checkbox]):not([type=radio]):not([data-in]),textarea[id]';
+function lerRascunhos(app){const o={};app.querySelectorAll(CAMPOS_RASC).forEach(e=>{if(e.value!==e.defaultValue)o[e.id]=[e.defaultValue,e.value]});return o}
+function porRascunhos(app,o){for(const id in o){const e=document.getElementById(id);if(e&&app.contains(e)&&e.defaultValue===o[id][0])e.value=o[id][1]}}
+/* ---------- não piscar ----------
+   Redesenhar troca só o que mudou: o que ficou igual continua na tela, sem recomeçar animação nem recarregar foto.
+   Campos de escrever sempre são refeitos (o valor digitado volta por porRascunhos). */
+const temCampo=n=>n.nodeType===1&&(n.matches('input,textarea,select')||!!n.querySelector('input,textarea,select'));
+const mesmoNo=(a,b)=>a.isEqualNode(b)&&!temCampo(a);
+const mesmaCasca=(a,b)=>a.nodeType===1&&b.nodeType===1&&a.childNodes.length&&b.childNodes.length&&a.cloneNode(false).isEqualNode(b.cloneNode(false));
+function trocarSoOMudado(el,novo){const A=[...el.childNodes],B=[...novo.childNodes];let i=0,x=A.length,y=B.length;
+  while(i<x&&i<y&&mesmoNo(A[i],B[i]))i++;
+  while(x>i&&y>i&&mesmoNo(A[x-1],B[y-1])){x--;y--}
+  const casca=x-i===y-i;
+  if(casca){for(let k=i;k<x;k++){if(mesmoNo(A[k],B[k]))continue;if(mesmaCasca(A[k],B[k]))trocarSoOMudado(A[k],B[k]);else el.replaceChild(B[k],A[k])}return}
+  const ref=A[x]||null;for(let k=i;k<x;k++)A[k].remove();for(let k=i;k<y;k++)el.insertBefore(B[k],ref)}
+function desenhar(app,html){if(!app.firstChild){app.innerHTML=html;return}const t=document.createElement('template');t.innerHTML=html;trocarSoOMudado(app,t.content)}
 function render(){
+  RENDER_PEND=false;
   agendarAtleta();agendarNotas();autoVincular();
   if(!demo&&ADM()&&S.config&&S.config.mpConectadoEm&&!S.config.mpConta&&!UI.mpInfo&&window.mpConta){UI.mpInfo=1;window.mpConta('info').catch(e=>console.warn(e))}
   if(window.__abrirCfgPix&&S.config&&ADM()){window.__abrirCfgPix=false;setTimeout(()=>{if(window.__mpConfirmar&&cfg().mpConectadoEm){window.__mpConfirmar=false;sheetConfirmaMP();return}sheetCfg();const e=document.querySelector('.mp-cfg');if(e)e.scrollIntoView({block:'center'})},80)}
@@ -1315,27 +1376,27 @@ function render(){
   const ae=document.activeElement,aid=ae&&ae.id,sel=aid&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
   renderNav();setTimeout(checarPush,0);
   const antes={};app.querySelectorAll('.lista-pres [data-fl]').forEach(e=>antes[e.dataset.fl]=e.getBoundingClientRect().top);
-  app.innerHTML=renderTop()+(ready?renderTab():'<div class="empty">Carregando a pelada…</div>');
+  const rasc=ready?lerRascunhos(app):{};
+  desenhar(app,renderTop()+(ready?renderTab():'<div class="empty">Carregando a pelada…</div>'));porRascunhos(app,rasc);
   if(ready)swDica();
   // quem mudou de lugar na lista desliza até a nova posição (sem pular)
   if(Object.keys(antes).length&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))app.querySelectorAll('.lista-pres [data-fl]').forEach(e=>{const t0=antes[e.dataset.fl];if(t0==null||!e.animate)return;const dy=t0-e.getBoundingClientRect().top;if(Math.abs(dy)>2)e.animate([{transform:`translateY(${dy}px)`,position:'relative',zIndex:2},{transform:'none',position:'relative',zIndex:2}],{duration:520,easing:'cubic-bezier(.22,.8,.28,1)'})});
-  if(aid&&!document.getElementById('sheet').contains(ae)){const el=document.getElementById(aid);if(el&&el!==ae){el.focus();if(sel)try{el.setSelectionRange(sel[0],sel[1])}catch(e){}}}
+  if(aid&&!document.getElementById('sheet').contains(ae)){const el=document.getElementById(aid);if(el&&el!==ae){el.focus({preventScroll:true});if(sel)try{el.setSelectionRange(sel[0],sel[1])}catch(e){}}}
   if(ready&&!demo){sincAvisoAval();sincPeladas();setTimeout(popupAval,0);guiaGrupo()}
 }
-/* pelada esquecida aberta: 12 h depois do fim o app encerra sozinho (o servidor faz o mesmo de 15 em 15 min; aqui o app do administrador
-   completa quem jogou e a divisão). E guarda no grupo as peladas marcadas: a tela inicial só mostra o 📅 quando o administrador marcou. */
-const H_AUTO_ENC=12,FECHANDO_ENC=new Set();
+/* a pelada só encerra quando um administrador toca em Encerrar (pedido do dono, 20/12/2026; antes o app encerrava sozinho 12 h depois).
+   Aqui o app do administrador completa quem jogou e a divisão das que o servidor antigo encerrou. E guarda no grupo as peladas marcadas: a tela inicial só mostra o 📅 quando o administrador marcou. */
+const FECHANDO_ENC=new Set();
 function fimRecife(p){const i=horaIniDe(p),f=horaFimDe(p);let t=new Date(`${p.data}T${f}:00-03:00`).getTime();if(f<=i)t+=864e5;return t}
-function sincPeladas(){if(demo||!ADM()||!GRUPO||!window.sincronizarGrupo)return;const now=Date.now();
+function sincPeladas(){if(demo||!ADM()||!GRUPO||!window.sincronizarGrupo)return;
   for(const[pid,p] of Object.entries(S.pel)){if(FECHANDO_ENC.has(pid))continue;
-    if(p.status!=='encerrada'&&now>=fimRecife(p)+H_AUTO_ENC*36e5){FECHANDO_ENC.add(pid);patch('peladas/'+pid,{status:'encerrada',jogaram:jogaram(p),encerradaEm:now,encAuto:true,...(aberto(p)?{precoDiaria:baseDivisao(p)}:{})})}
-    else if(p.status==='encerrada'&&p.encAuto&&!p.jogaram){FECHANDO_ENC.add(pid);patch('peladas/'+pid,{jogaram:jogaramCru(p),...(aberto(p)?{precoDiaria:baseDivisao(p)}:{})})}}
+    if(p.status==='encerrada'&&p.encAuto&&!p.jogaram){FECHANDO_ENC.add(pid);patch('peladas/'+pid,{jogaram:jogaramCru(p),...(aberto(p)?{precoDiaria:baseDivisao(p)}:{})})}}
   const quer=Object.entries(S.pel).filter(([pid,p])=>p&&p.data&&p.status!=='encerrada'&&!FECHANDO_ENC.has(pid)).sort((a,b)=>a[1].data.localeCompare(b[1].data)||horaIniDe(a[1]).localeCompare(horaIniDe(b[1]))).slice(0,4).map(([pid,p])=>({p:pid,d:p.data,h:horaIniDe(p),f:fimRecife(p)}));
-  if(JSON.stringify(quer)!==JSON.stringify(GRUPO.marcadas||null)){GRUPO.marcadas=quer;window.sincronizarGrupo({marcadas:quer})}}
+  const chv=x=>JSON.stringify((x||[]).map(m=>[m.p,m.d,m.h,m.f]));if(!GRUPO.marcadas||chv(quer)!==chv(GRUPO.marcadas)){GRUPO.marcadas=quer;window.sincronizarGrupo({marcadas:quer})}}
 /* avaliação aberta: avisa no grupo (lista "Minhas peladas") e mostra um alerta grande ao entrar */
 function sincAvisoAval(){if(!ADM()||!GRUPO||!window.sincronizarGrupo)return;const ra=rodadaAberta();
   const quer=ra?{rid:ra[0],fim:ra[1].fim||0,v:2}:null,tem=GRUPO.avAberta||null;
-  if(JSON.stringify(quer)!==JSON.stringify(tem)){GRUPO.avAberta=quer;window.sincronizarGrupo({avAberta:quer})}}
+  const chv=x=>x?[x.rid,x.fim,x.v].join('|'):'';if(chv(quer)!==chv(tem)){GRUPO.avAberta=quer;window.sincronizarGrupo({avAberta:quer})}}
 const AV_POP=new Set();
 function avPendente(){const ra=rodadaAberta();if(!ra||!meuJogador())return null;const p=progressoAv(ra[0],ra[1]);return p.total&&p.feitos<p.total?{rid:ra[0],r:ra[1],...p}:null}
 function popupAval(){const pd=avPendente(),sh=document.getElementById('sheet');
@@ -1402,8 +1463,9 @@ function renderTab(){
     :`<div class="board"><div class="when">Bem-vindo!</div><div class="where">Você entrou na ${esc(cfg().nome)}.</div></div>${euPendente()?bannerPendente():''}`;
   }
   const pe=UI.tab==='jogo'&&UI.recemEnc&&S.pel[UI.recemEnc];
-  const ban=pe?`<div class="enc-ok"><div class="enc-ic">✓</div><div class="grow"><b>Pelada de ${dShort(pe.data)} encerrada</b><div class="sub">Ela foi para "Últimas peladas", com notas, prêmios e artes. Agora é só marcar a próxima.</div>
-    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" data-act="notas-pel" data-p="${UI.recemEnc}">Ver notas</button><button class="btn sm" data-act="fechar-enc">Ok</button></div></div></div>`:'';
+  const encNova=pe&&UI.encVista!==UI.recemEnc;if(pe)UI.encVista=UI.recemEnc; // a animação de entrada toca uma vez só
+  const ban=pe?`<div class="enc-ok${encNova?' nova':''}"><div class="enc-ic">✓</div><div class="grow"><b>Pelada de ${dShort(pe.data)} encerrada</b><div class="sub">Ela foi para "Últimas peladas", com notas, prêmios e artes. Agora é só marcar a próxima.</div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" data-act="notas-pel" data-p="${UI.recemEnc}">Ver notas</button>${ADM()?`<button class="btn sm" data-act="gol-abrir" data-p="${UI.recemEnc}">⚽ Lançar gol</button>`:''}<button class="btn sm" data-act="fechar-enc">Ok</button></div></div></div>`:'';
   const pendN=A&&!demo&&UI.tab!=='elenco'?membrosSemCadastro().filter(([u])=>!((GRUPO&&GRUPO.admins)||[]).includes(u)):[];
   const banPend=pendN.length?`<button class="pag-alerta" style="display:flex;width:100%;align-items:center;gap:10px;text-align:left;border:0;cursor:pointer" data-act="tab" data-v="elenco"><span class="pag-ic">👋</span><span class="grow"><b style="font-size:15px">${pendN.length===1?esc(pendN[0][1].apelido||pendN[0][1].nome||'Alguém')+' quer entrar':pendN.length+' pessoas querem entrar'}</b><span class="pag-s" style="display:block">Esperando sua autorização no Elenco.</span></span><b>Ver ›</b></button>`:'';
   return ban+banPend+(UI.tab==='jogo'?painelMeusPag()+painelForms():'')+({jogo:tJogo,elenco:tElenco,avisos:tAvisos,ranking:tRanking,caixa:tCaixa}[UI.tab]||tJogo)(A);
@@ -1488,6 +1550,7 @@ function tJogo(A){
     return h+(A?painelAvAdmin():'')+renderHist(A);
   }
   const[pid,p]=cur,l=lista(p);
+  if(A&&!demo&&!UI.confirmEnd&&Date.now()>=fimRecife(p)+36e5)h+=`<div class="banner due" style="margin:0 0 12px"><span><b>Pelada de ${dShort(p.data)} ainda aberta</b><br>Lance os gols com calma. Encerre para marcar a próxima.</span><button class="btn sm" data-act="ir-encerrar">Encerrar</button></div>`;
   h+=`<div class="board board-pel"><div class="when">${dShort(p.data)} <span class="hr">${esc(horaIniDe(p))}</span><small class="ate">até ${esc(horaFimDe(p))}</small></div><div class="where row" style="gap:8px">${(()=>{const LL=localDe(p);return LL?`<span>📍 ${esc(LL.nome)}${LL.end?' · '+esc(LL.end):''}</span>${LL.end||LL.tel?`<button class="btn sm" style="background:rgba(255,255,255,.16);border-color:transparent;color:inherit" data-act="como-chegar" data-p="${pid}">${LL.end?'🗺️ Como chegar':'📞 Contato'}</button>`:''}`:'Local a definir'})()}${A?`<button class="btn sm" style="background:rgba(255,255,255,.16);border-color:transparent;color:inherit" data-act="trocar-local" data-p="${pid}">${localDe(p)?'Trocar local':'Definir local'}</button>`:''}</div>
     <div class="stats st4"><div class="stat"><b class="num">${l.escalados.length}/${l.vagas}</b><span>Linha</span></div><div class="stat"><b class="num">${l.gks.length}</b><span>Goleiros</span></div><div class="stat"><b class="num">${l.espera.length}</b><span>Espera</span></div><div class="stat"><b class="num">${l.pend.length}</b><span>Sem resp.</span></div></div>
     ${(()=>{const bb='class="btn sm bd-bt"';let din='',bts='';
@@ -1598,7 +1661,7 @@ function htmlJogos(pid,p,A,jogos,act){const T=p.times||[];if(!jogos||!jogos.leng
   const st=(gi,k,v)=>A?`<span class="jg-st"><button data-act="${act}" data-p="${pid}" data-g="${gi}" data-k="${k}" data-d="-1" aria-label="Menos">−</button><b class="num">${v==null?0:v}</b><button data-act="${act}" data-p="${pid}" data-g="${gi}" data-k="${k}" data-d="1" aria-label="Mais">+</button></span>`:`<b class="num jg-n">${v==null?0:v}</b>`;
   let h='',fa=null;const ed=act==='ed-jg'?'1':'';
   const tm=i=>T[i]?[T[i].gk,...T[i].ids].filter(Boolean):[];
-  const evs=(g,gi)=>{const L=(g.gols||[]).map((e,ei)=>`<div class="gl-e ${e.s}"><span>⚽ ${esc(nm(e.j))}${e.as?` <span class="sub">(🅰️ ${esc(nm(e.as))})</span>`:''}</span>${A?`<button class="gl-x" data-act="gol-del" data-p="${pid}" data-g="${gi}" data-i="${ei}" data-ed="${ed}" aria-label="Apagar gol">✕</button>`:''}</div>`).join('');
+  const evs=(g,gi)=>{const L=(g.gols||[]).map((e,ei)=>`<div class="gl-e ${e.s}"><span>⚽ ${esc(nm(e.j))}${e.as?` <span class="sub">(🅰️ ${esc(nm(e.as))})</span>`:''}</span>${A&&!e.as?`<button class="gl-as" data-act="gol-passe" data-p="${pid}" data-g="${gi}" data-i="${ei}" data-ed="${ed}">+ passe</button>`:''}${A?`<button class="gl-x" data-act="gol-del" data-p="${pid}" data-g="${gi}" data-i="${ei}" data-ed="${ed}" aria-label="Apagar gol">✕</button>`:''}</div>`).join('');
     return(L?`<div class="gl-l">${L}</div>`:'')+(A?`<div class="gl-b"><button class="btn sm" data-act="gol-add" data-p="${pid}" data-g="${gi}" data-s="a" data-ed="${ed}">+ Gol ${esc(nomeTime((T[g.a]||{}).cor))}</button><button class="btn sm" data-act="gol-add" data-p="${pid}" data-g="${gi}" data-s="b" data-ed="${ed}">+ Gol ${esc(nomeTime((T[g.b]||{}).cor))}</button></div>`:'')};
   jogos.forEach((g,gi)=>{const cab=g.fase==='liga'?(g.rd?g.rd+'ª rodada':'Pontos corridos'):(FASE_N[g.fase]||g.fase);if(cab!==fa){fa=cab;h+=`<div class="jg-fase">${cab}</div>`}
     if(g.bye){h+=`<div class="jg bye"><span>${nomeT(g.a)}</span><span class="sub">passa direto</span></div>`;return}
@@ -1610,12 +1673,16 @@ function htmlJogos(pid,p,A,jogos,act){const T=p.times||[];if(!jogos||!jogos.leng
 function htmlClassif(p,jogos){const T=p.times||[],c=classificacao(p,jogos);if(!(jogos||[]).some(g=>g.fase==='liga'))return'';
   return`<div class="clas"><div class="clas-r h"><span></span><span>Time</span><span>P</span><span>J</span><span>V</span><span>E</span><span>D</span><span>SG</span></div>${c.map((x,k)=>`<div class="clas-r"><span class="num">${k+1}º</span><span>${(CORES[(T[x.t]||{}).cor]||{}).e||''} ${esc(nomeTime((T[x.t]||{}).cor))}</span><b class="num">${x.pts}</b><span class="num">${x.j}</span><span class="num">${x.v}</span><span class="num">${x.e}</span><span class="num">${x.d}</span><span class="num">${x.gp-x.gc>0?'+':''}${x.gp-x.gc}</span></div>`).join('')}</div>`}
 /* quem fez o gol (e a assistência) num jogo; ed=1 mexe no rascunho do Editar */
-function sheetGol(){const G=UI.gl;if(!G)return;const p=S.pel[G.pid],J0=G.ed?UI.ed.jogos:(p.jogos||[]),g=J0[G.gi];if(!g)return;const ti=G.s==='a'?g.a:g.b,t=p.times[ti]||{},ids=[t.gk,...(t.ids||[])].filter(id=>id&&S.jog[id]);
+function sheetGolJogo(){const G=UI.gl;if(!G)return;const p=S.pel[G.pid],J0=G.ed?UI.ed.jogos:(p.jogos||[]),g=J0[G.gi];if(!g)return;const ti=G.s==='a'?g.a:g.b,t=p.times[ti]||{},ids=[t.gk,...(t.ids||[])].filter(id=>id&&S.jog[id]);
   const bt=(id,act)=>`<button class="gl-p" data-act="${act}" data-j="${id}">${avHTML(id)}<span>${esc(nm(id))}</span></button>`;
   openSheet(G.j?'Quem deu a assistência?':'Quem fez o gol?',`<div class="stack"><div class="sub">${(CORES[t.cor]||{}).e||''} ${esc(nomeTime(t.cor))}${G.j?' · gol de <b>'+esc(nm(G.j))+'</b>':''}</div>
-    <div class="gl-g">${G.j?ids.filter(id=>id!==G.j).map(id=>bt(id,'gol-as')).join('')+`<button class="gl-p sem" data-act="gol-as" data-j="">Sem assistência</button>`:ids.map(id=>bt(id,'gol-quem')).join('')}</div>
+    <div class="gl-g">${G.j?ids.filter(id=>id!==G.j).map(id=>bt(id,'gol-as')).join('')+(G.ei==null?`<button class="gl-p sem" data-act="gol-as" data-j="">Sem assistência</button>`:''):ids.map(id=>bt(id,'gol-quem')).join('')}</div>
     <button class="btn block" data-act="gol-voltar">Cancelar</button></div>`)}
 function aplicarGol(G,as){const p=S.pel[G.pid],ed=!!G.ed,J0=ed?UI.ed.jogos:JSON.parse(JSON.stringify(p.jogos||[])),g=J0[G.gi];if(!g)return;
+  if(G.ei!=null){const e=(g.gols||[])[G.ei];UI.gl=null;if(!e||e.as||!as||e.j!==G.j){if(ed)sheetEditarPelada(G.pid);else closeSheet();return} // passe de um gol que já estava lançado
+    g.gols=g.gols.map((x,i)=>i===G.ei?{...x,as}:x);
+    if(ed){const st=UI.ed.st;st[as]={...(st[as]||{}),a:((st[as]||{}).a||0)+1};sheetEditarPelada(G.pid)}
+    else{patch('peladas/'+G.pid,{jogos:J0,stats:{[as]:{a:(((p.stats||{})[as]||{}).a||0)+1}}});closeSheet();toast('Assistência de '+nm(as)+' no gol de '+nm(G.j)+'.')}return}
   const k=G.s==='a'?'ga':'gb',o=G.s==='a'?'gb':'ga';g[k]=(g[k]||0)+1;if(g[o]==null)g[o]=0;g.gols=[...(g.gols||[]),{s:G.s,j:G.j,as:as||null}];
   if(ed){const st=UI.ed.st;st[G.j]={...(st[G.j]||{}),g:((st[G.j]||{}).g||0)+1};if(as)st[as]={...(st[as]||{}),a:((st[as]||{}).a||0)+1};UI.gl=null;sheetEditarPelada(G.pid)}
   else{const s0=p.stats||{},up={[G.j]:{g:((s0[G.j]||{}).g||0)+1}};if(as)up[as]={...(up[as]||{}),a:((s0[as]||{}).a||0)+1};patch('peladas/'+G.pid,{jogos:J0,stats:up});UI.gl=null;closeSheet();toast('Gol de '+nm(G.j)+(as?', assistência de '+nm(as):'')+'.')}}
@@ -1649,10 +1716,11 @@ function sheetMontar(pid){const p=S.pel[pid];if(!p)return;const l=lista(p,pid),g
   const pos=id=>J(id).pos==='GOL'?'GOL':posLinha(id),chip=id=>`<span class="chip p-${pos(id)}">${pos(id)}</span>`;
   const doTime=i=>M.ord.filter(id=>M.asg[id]===i&&gente.includes(id)),media=ids=>ids.length?ovr(sum(ids.map(notaAtual))/ids.length):'–';
   const livres=gente.filter(id=>M.asg[id]==null).sort((a,b)=>nm(a).localeCompare(nm(b)));
+  const tds=[...Array(M.T).keys()].map(doTime),usaF=!livres.length&&new Set(tds.map(a=>a.length)).size>1,fzm=forcas(tds),notaT=i=>usaF?`força <b>${ovr(fzm[i])}</b>`:`média <b>${media(tds[i])}</b>`;
   const at=M.at,cAt=CORES[at],claro=i=>[2,6].includes(i),vc=i=>`--cor:${claro(i)&&i===2?'#9AA09A':CORES[i].c};--fill:${CORES[i].c};--ink:${claro(i)?'#1a1a1a':'#fff'}`;
   openSheet('Montar os times',`<div class="stack"><label class="field"><span>Número de times</span><select data-act="mt-n">${[...Array(MAX_TIMES-1)].map((_,k)=>k+2).map(n=>`<option value="${n}" ${n===M.T?'selected':''}>${n} times</option>`).join('')}</select></label>
-    <div class="mt-tabs">${[...Array(M.T).keys()].map(i=>{const ids=doTime(i);return`<button class="mt-tab${i===at?' on':''}" data-act="mt-time" data-i="${i}" style="${vc(i)}"><i class="sw"></i><b>${esc(nomeTime(i))}</b><span class="num">${ids.length} · média ${media(ids)}</span></button>`}).join('')}</div>
-    <div class="mt-time" style="${vc(at)}"><div class="mt-th"><span><i class="sw"></i><b>${esc(nomeTime(at))}</b></span><span class="sub num">${doTime(at).length} jogador(es) · média <b>${media(doTime(at))}</b></span></div>
+    <div class="mt-tabs">${[...Array(M.T).keys()].map(i=>{const ids=doTime(i);return`<button class="mt-tab${i===at?' on':''}" data-act="mt-time" data-i="${i}" style="${vc(i)}"><i class="sw"></i><b>${esc(nomeTime(i))}</b><span class="num">${ids.length} · ${notaT(i).replace(/<\/?b>/g,'')}</span></button>`}).join('')}</div>
+    <div class="mt-time" style="${vc(at)}"><div class="mt-th"><span><i class="sw"></i><b>${esc(nomeTime(at))}</b></span><span class="sub num">${doTime(at).length} jogador(es) · ${notaT(at)}</span></div>
       ${doTime(at).map(id=>`<button class="mt-p" data-act="mt-tirar" data-j="${id}">${chip(id)}<span class="grow name">${esc(nm(id))}</span><span class="num sub">${ovr(notaAtual(id))}</span><span class="mt-x" aria-hidden="true">✕</span></button>`).join('')||`<div class="empty">Toque nos jogadores disponíveis para colocar no ${esc(nomeTime(at))}.</div>`}
       ${doTime(at).length?'<div class="sub" style="margin-top:4px">Toque em um jogador do time para tirar.</div>':''}</div>
     <div class="panel"><div class="panel-h"><h3>Disponíveis <span class="muted num">${livres.length}</span></h3><span class="sub">tocando, entra no <b>${esc(nomeTime(at))}</b></span></div>
@@ -1675,15 +1743,15 @@ function subTimes(pid,p,l,A){
   // formato do campeonato (aparece já antes de montar os times)
   sec.formato=painelFormato(pid,p);
   // 3. sortear
-  sec.sortear=`<div class="panel stack"><div class="row between"><div><b>${l.escalados.length} na linha · ${l.gks.length} goleiro(s)</b><div class="sub">${c.golSorteio?'Goleiros entram no sorteio':'Goleiros ficam fora do sorteio (extra)'} · equilibra por nota e posição${(c.restr||[]).length?' · respeita '+c.restr.length+' regra(s)':''}</div></div>
+  sec.sortear=`<div class="panel stack"><div class="row between"><div><b>${l.escalados.length} na linha · ${l.gks.length} goleiro(s)</b><div class="sub">${c.golSorteio?'Goleiros entram no sorteio':'Goleiros ficam fora do sorteio (extra)'} · aleatório, com times equilibrados${(c.restr||[]).length?' · respeita '+c.restr.length+' regra(s)':''}</div></div>
     <div class="row" style="width:100%;flex-wrap:nowrap"><select id="nt" data-p="${pid}" aria-label="Número de times" style="width:auto;flex:none">${Array.from({length:MAX_TIMES-1},(_,i)=>i+2).map(n=>`<option value="${n}" ${(p.nTimes||c.times)==n?'selected':''}>${n} times</option>`).join('')}</select>
     <button class="btn primary" style="flex:1" data-act="sortear" data-p="${pid}" ${l.escalados.length<2?'disabled':''}>${p.times?'Sortear de novo':'Sortear'}</button></div></div>
     <button class="btn block" data-act="montar" data-p="${pid}" ${l.escalados.length<2?'disabled':''}>✋ ${p.times?'Ajustar os times na mão':'Montar os times na mão'}</button>
     ${p.times?`<button class="btn sm danger" style="align-self:flex-start" data-act="apagar-sorteio" data-p="${pid}">Apagar sorteio</button><div class="sub" style="margin-top:-4px">Com o sorteio feito, os jogadores não podem trocar de posição. Apagando, a troca abre de novo.</div>`:'<div class="sub" style="margin-top:-4px">Até o sorteio, cada jogador pode trocar a própria posição.</div>'}</div>`;
   if(p.times){
     // 4. equilíbrio
-    const med=p.times.map(teamMedia),mx=Math.max(...med),mn=Math.min(...med);
-    sec.equil=`<div class="panel"><div class="row between"><b>Equilíbrio</b><span class="num small muted">diferença de ${ovr(mx-mn)} ponto${ovr(mx-mn)===1?'':'s'} na média</span></div><div class="meter" style="margin-top:8px"><i style="width:${Math.max(5,100-(mx-mn)*60)}%"></i></div><div class="sub" style="margin-top:6px">Toque em um jogador e depois em outro de outro time para trocar os dois.</div></div>`;
+    const med=forcasTimes(p.times),dz=timesDesiguais(p.times),mx=Math.max(...med),mn=Math.min(...med);
+    sec.equil=`<div class="panel"><div class="row between"><b>Equilíbrio</b><span class="num small muted">diferença de ${ovr(mx-mn)} ponto${ovr(mx-mn)===1?'':'s'} ${dz?'na força':'na média'}</span></div><div class="meter" style="margin-top:8px"><i style="width:${Math.max(5,100-(mx-mn)*60)}%"></i></div>${dz?'<div class="sub" style="margin-top:6px"><b>Tem time com mais jogadores.</b> A força é a soma das notas do time, e não a média: quem tem um a mais costuma ter notas menores, para compensar.</div>':''}<div class="sub" style="margin-top:6px"><b>Quer mexer?</b> Toque em um jogador para trocar, mudar de time ou tirar.</div>${(sm=>sm.length?`<div class="mx-sem"><b>Sem time:</b> ${sm.map(x=>`<button class="btn sm" data-act="swap" data-p="${pid}" data-j="${x}">${esc(nm(x))} +</button>`).join(' ')}</div>`:'')(semTime(pid,p))}</div>`;
     // 5. times
     sec.times=blocoTimes(pid,p,true);
     // 6. publicar
@@ -1693,12 +1761,25 @@ function subTimes(pid,p,l,A){
         <button class="btn block" style="margin-top:8px" data-act="msg" data-v="times">Mandar times no WhatsApp</button></div>`}
   return['semNota','regras','formato','sortear','equil','times','pub'].filter(k=>sec[k]).map((k,i)=>i?`<div style="${M}">${sec[k]}</div>`:sec[k]).join('')+(p.times?'':`<div class="empty">Os times aparecem aqui depois do sorteio.</div>`);
 }
-function blocoTimes(pid,p,A){let h='<div class="teams">';
+/* mexer nos times depois do sorteio: um toque no jogador abre tudo (trocar, mudar de time, tirar); quem ficou sem time pode entrar */
+function semTime(pid,p){const em=new Set((p.times||[]).flatMap(doTimeIds)),l=lista(p,pid);return[...l.escalados,...(cfg().golSorteio?l.gks:[])].filter(id=>S.jog[id]&&!em.has(id))}
+const ORD_POS={ZAG:0,LAT:1,VOL:2,MEI:3,ATA:4};
+function tirarDosTimes(times,id){times.forEach(t=>{if(t.gk===id)t.gk=null;t.ids=t.ids.filter(x=>x!==id)});return times}
+function porNoTime(times,ti,id){const t=times[ti];if(J(id).pos==='GOL'&&!t.gk&&cfg().golSorteio)t.gk=id;else t.ids=[...t.ids,id].sort((a,b)=>ORD_POS[posLinha(a)]-ORD_POS[posLinha(b)]);return times}
+const copiaTimes=p=>JSON.parse(JSON.stringify(p.times));
+function sheetMexer(pid,id){const p=S.pel[pid];if(!p||!p.times)return;const ti=p.times.findIndex(t=>doTimeIds(t).includes(id)),fora=ti<0,A=p.times;
+  const nt=i=>`<span class="sw" style="background:${CORES[A[i].cor].c}"></span>${esc(nomeTime(A[i].cor))}`,outros=A.map((t,i)=>i).filter(i=>i!==ti);
+  const eu=ovr(notaAtual(id));
+  openSheet(esc(nm(id)),`<div class="stack mexer"><div class="sub" style="margin:0">${fora?'Está sem time.':`Está no <b>${esc(nomeTime(A[ti].cor))}</b>.`} Nota <b class="num">${eu}</b>.</div>
+    <div><b>${fora?'Colocar no':'Mudar para o'}</b><div class="mx-times">${outros.map(i=>`<button class="btn" data-act="mx-mudar" data-p="${pid}" data-j="${id}" data-i="${i}">${nt(i)} <span class="sub num">${doTimeIds(A[i]).length}</span></button>`).join('')}</div></div>
+    ${fora?'':`<div><b>Ou trocar com</b>${outros.map(i=>`<div class="mx-t">${nt(i)}</div>${doTimeIds(A[i]).map(x=>`<button class="mt-p" data-act="mx-trocar" data-p="${pid}" data-j="${id}" data-x="${x}"><span class="chip p-${A[i].gk===x?'GOL':posLinha(x)}">${A[i].gk===x?'GOL':posLinha(x)}</span><span class="grow name">${esc(nm(x))}</span><span class="num sub">${ovr(notaAtual(x))}</span><span class="mt-mais" style="--cor:var(--pitch);--fill:var(--pitch-soft);--ink:var(--ink)">⇄</span></button>`).join('')}`).join('')}</div>
+    <button class="btn danger block" data-act="mx-tirar" data-p="${pid}" data-j="${id}">Tirar dos times</button>`}</div>`)}
+function blocoTimes(pid,p,A){let h='<div class="teams">';const fz=forcasTimes(p.times),dz=timesDesiguais(p.times);
   p.times.forEach((t,ti)=>{const co=CORES[t.cor];
-    h+=`<div class="team"><div class="team-h"><div class="row"><span class="sw" style="background:${co.c}"></span>${A?`<button class="tnome" data-act="time-nome" data-c="${t.cor}" aria-label="Mudar o nome do time">${esc(nomeTime(t.cor))} ✎</button>`:`<b>${esc(nomeTime(t.cor))}</b>`}</div><span class="nota num" style="font-size:20px">${A||[t.gk,...t.ids].filter(Boolean).every(podeVerAval)?ovr(teamMedia(t)):'—'}</span></div><ul>`;
+    h+=`<div class="team"><div class="team-h"><div class="row"><span class="sw" style="background:${co.c}"></span>${A?`<button class="tnome" data-act="time-nome" data-c="${t.cor}" aria-label="Mudar o nome do time">${esc(nomeTime(t.cor))} ✎</button>`:`<b>${esc(nomeTime(t.cor))}</b>`}</div><span class="row" style="gap:8px;flex-wrap:nowrap">${dz?`<span class="sub" style="white-space:nowrap">${doTimeIds(t).length} jogadores · força</span>`:''}<span class="nota num" style="font-size:20px">${A||[t.gk,...t.ids].filter(Boolean).every(podeVerAval)?ovr(fz[ti]):'—'}</span></span></div><ul>`;
     const ids=(t.gk?[['GOL',t.gk]]:[]).concat(t.ids.map(id=>[posLinha(id),id]));
     for(const[pos,id] of ids){const isSel=UI.sel&&UI.sel.id===id;
-      const inner=`<span class="chip p-${pos}" style="min-width:38px;justify-content:center">${pos}</span><span class="grow name">${esc(nm(id))}</span><span class="num muted small">${ovrTxt(id)}</span>`;
+      const inner=`<span class="chip p-${pos}" style="min-width:38px;justify-content:center">${pos}</span><span class="grow name">${esc(nm(id))}</span><span class="num muted small">${ovrTxt(id)}</span>${A?'<span class="mx-ic" aria-hidden="true">⇄</span>':''}`;
       h+=`<li class="${isSel?'sel':''}">${A?`<button data-act="swap" data-p="${pid}" data-t="${ti}" data-j="${id}">${inner}</button>`:inner}</li>`}
     h+='</ul></div>'});
   h+='</div>';
@@ -1727,9 +1808,12 @@ function tabelaNotas(pid,p,A,draft,semPasso){const st=draft||p.stats||{},pr=prem
       ${A&&!semPasso?`<div class="row" style="gap:6px">${step('g','Gols',s.g||0)}${step('a','Assist.',s.a||0)}</div>`:''}<span class="nota num" style="min-width:44px;text-align:right">${x.n!=null?fmtN(x.n):'—'}</span></div>`}).join('')}</div>`}
 /* destaques de uma pelada (prêmio, jogador e o número que deu o prêmio) */
 function destaquesDe(p,pid){const pr=premiosVis(p,pid),stt=p.stats||{},EMO={mvp:'🏆',art:'⚽',gar:'🅰️',def:'🛡️',gol:'🧤',per:'🐢'},TIT={mvp:'Craque',art:'Artilheiro',gar:'Garçom',def:'Xerife',gol:'Goleiro',per:'Pereba'};
-  const det=k=>{const id=pr[k],x=stt[id]||{};if(k==='art')return(x.g||0)+(x.g===1?' gol':' gols');if(k==='gar')return(x.a||0)+(x.a===1?' assist.':' assist.');const n=notaJogo(p,pid,id);return n!=null?'nota '+fmtN(n):''};
-  return[...PREMIOS_ARTE,'per'].filter(k=>pr[k]&&S.jog[pr[k]]).map(k=>({k,id:pr[k],e:EMO[k],t:TIT[k],d:det(k)}))}
-function destaquesMini(pid,p){const L=destaquesDe(p,pid);if(!L.length)return'';
+  const det=(k,id)=>{const x=stt[id]||{};if(k==='art')return(x.g||0)+(x.g===1?' gol':' gols');if(k==='gar')return(x.a||0)+(x.a===1?' assist.':' assist.');const n=notaJogo(p,pid,id);return n!=null?'nota '+fmtN(n):''};
+  return[...PREMIOS_ARTE,'per'].filter(k=>pr[k]&&S.jog[pr[k]]).flatMap(k=>ganhadores(p,pid,k).map(id=>({k,id,e:EMO[k],t:TIT[k],d:det(k,id)})))}
+function destaquesMini(pid,p){
+  if(!premiosSairam(p)){if(!jogaramV(p).length||semSinal(p))return'';const e=esperaPremios(p);
+    return`<div class="board dcq dcq-espera" style="margin-top:16px"><div class="dcq-t">⏳ Destaques · ${dShort(p.data)}</div><div class="dcq-n">${e.t}</div><div class="dcq-x">${e.x}</div></div>`}
+  const L=destaquesDe(p,pid);if(!L.length)return'';
   const foto=(id,cls)=>{const f=fotoDe(id),j=J(id);return`<span class="${cls} bg-${j.pos}" style="${fotoStyle(f)}">${f?'':esc(initials(nm(id)))}</span>`};
   // craque em destaque e os outros premiados em fila
   const c=L.find(x=>x.k==='mvp')||L[0],o=L.filter(x=>x!==c);
@@ -1740,7 +1824,7 @@ function sheetEquipes(pid){const p=S.pel[pid];if(!p)return;
   const vit=vitDe(p),cp=campeaoDe(p),f=formatoDe(p),mx=Math.max(0,...vit),camp=cp!=null?[cp]:f==='conv'&&mx>0?vit.map((v,i)=>v===mx?i:-1).filter(i=>i>=0):[],pr=premiosDe(p,pid);
   const pos=f!=='conv'&&(p.jogos||[]).some(g=>g.fase==='liga')?Object.fromEntries(classificacao(p).map((x,k)=>[x.t,k])):null;
   const ord=p.times.map((t,i)=>({t,i})).sort((a,b)=>(b.i===cp)-(a.i===cp)||(pos?pos[a.i]-pos[b.i]:0)||(vit[b.i]||0)-(vit[a.i]||0));
-  const tag=id=>(pr.mvp===id?' 🏆':'')+(pr.art===id?' ⚽':'')+(pr.gar===id?' 🅰️':'')+(pr.def===id?' 🛡️':'');
+  const gA=ganhadores(p,pid,'art'),gG=ganhadores(p,pid,'gar'),tag=id=>(pr.mvp===id?' 🏆':'')+(gA.includes(id)?' ⚽':'')+(gG.includes(id)?' 🅰️':'')+(pr.def===id?' 🛡️':'');
   const linha=(id,gk)=>`<div class="eq-j">${avHTML(id)}<span class="grow">${esc(nm(id))}${tag(id)}</span><span class="chip p-${gk?'GOL':posLinha(id)}">${gk?'GOL':posLinha(id)}</span></div>`;
   const gx=(p.goleiros||[]).filter(id=>S.jog[id]);
   openSheet('Equipes · '+dShort(p.data),`<div class="stack">${camp.length===1?`<div class="sub">Campeão: <b>${CORES[p.times[camp[0]].cor].e} ${esc(nomeTime(p.times[camp[0]].cor))}</b> com ${mx} vitória${mx>1?'s':''}.</div>`:camp.length>1?'<div class="sub">Empate no número de vitórias.</div>':`<div class="sub">${f==='conv'?'As vitórias desta pelada não foram lançadas.':'O campeão sai quando os jogos terminarem.'}</div>`}
@@ -1775,7 +1859,7 @@ function sheetNotasPelada(pid,edit){const p=S.pel[pid];if(!p)return;const A0=ADM
         <button class="btn block" data-act="copy">Copiar mensagem</button></div></div>`
     :`${cp!=null&&p.times[cp]?`<div class="res-camp">🏆 Campeão: <b>${CORES[p.times[cp].cor].e} ${esc(nomeTime(p.times[cp].cor))}</b></div>`:''}${destaquesDe(p,pid).length?`<div class="res-dq">${destaquesDe(p,pid).map(x=>`<span>${x.e} ${x.t}: <b>${esc(nm(x.id))}</b>${x.d?` <i>(${x.d})</i>`:''}</span>`).join('')}</div>`:''}`}
     <div class="sub">${statusVotacao(p,pid,ids)}</div>
-    ${p.aval||A0||Object.keys(stt).length?`<div class="panel"><div class="panel-h"><h3>${p.aval?'Notas da pelada':'Gols e assistências'}</h3>${p.aval?'<span class="sub">0 a 10</span>':''}</div>${tabelaNotas(pid,p,A,A?UI.rasc.st:null)}</div>`:''}
+    ${p.aval||A0||(premiosSairam(p)&&Object.keys(stt).length)?`<div class="panel"><div class="panel-h"><h3>${p.aval?'Notas da pelada':'Gols e assistências'}</h3>${p.aval?'<span class="sub">0 a 10</span>':''}</div>${tabelaNotas(pid,p,A,A?UI.rasc.st:null)}</div>`:''}
     ${A?`<div class="lado notas-acoes"><button class="btn" data-act="notas-pel" data-p="${pid}">Cancelar</button><button class="btn primary" data-act="notas-salvar" data-p="${pid}">Salvar</button></div><p class="sub" style="margin:0">Nada muda até você tocar em Salvar.</p>`:A0?`<button class="btn block" data-act="editar-pel" data-p="${pid}">✏️ Editar pelada</button>`:''}</div>`)}
 function subPos(pid,p,A){
   const ids=jogaram(p),st=p.stats||{},pr=premiosDe(p,pid),manual=p.premios||{};
@@ -1794,7 +1878,7 @@ function subPos(pid,p,A){
   const sugArt=ids.slice().sort((a,b)=>(st[b]?.g||0)-(st[a]?.g||0))[0],sugGar=ids.slice().sort((a,b)=>(st[b]?.a||0)-(st[a]?.a||0))[0];
   const gks=ids.filter(id=>J(id).pos==='GOL');
   const auto=k=>!manual[k]&&pr[k]?'<div class="sub">Pelos votos da galera</div>':(k==='mvp'||k==='per'||k==='def')&&!p.aval?'<div class="sub">Sai pelos votos quando a avaliação fechar</div>':'';
-  {const L=destaquesDe(p,pid);h+=A?`<div style="margin-top:12px">${painelDestaquesAdm(pid,p)||`<div class="panel"><h3>Destaques</h3><div class="sub">${!p.aval&&Date.now()<fimAval(p)?`O craque, o xerife e o goleiro saem quando a votação fechar (${quandoCurto(fimAval(p))}). Artilheiro e garçom saem dos gols lançados.`:'Lance os gols e as assistências para sair o artilheiro e o garçom.'}</div></div>`}</div>`
+  {const L=destaquesDe(p,pid);h+=A?`<div style="margin-top:12px">${painelDestaquesAdm(pid,p)||`<div class="panel"><h3>Destaques</h3><div class="sub">${!premiosSairam(p)?esperaPremios(p).t+'. '+esperaPremios(p).x:'Lance os gols e as assistências para sair o artilheiro e o garçom.'}</div></div>`}</div>`
     :L.length?`<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:8px">Destaques</h3><div class="res-dq">${L.map(x=>`<span>${x.e} ${x.t}: <b>${esc(nm(x.id))}</b></span>`).join('')}</div></div>`:''}
   {const LL=p.localId&&S.locais[p.localId];if(LL)h+=`<div class="panel" style="margin-top:12px"><div class="panel-h"><h3>Avalie o campo</h3><span class="sub">${esc(LL.nome)}</span></div>
     ${A?formAvalCampo(pid,p.avalCampo,'adm'):'<div class="sub">O administrador avalia aqui. Você avalia pelo cartão na aba Jogo depois da pelada.</div>'}
@@ -1812,10 +1896,12 @@ function sheetGol(pid){const p=S.pel[pid];if(!p)return;const ids=jogaram(p).slic
   const op=vz=>`<option value="">${vz}</option>`+ids.map(id=>`<option value="${id}">${esc(nm(id))}</option>`).join('');
   const gl=ids.filter(id=>(st[id]?.g||0)+(st[id]?.a||0)>0);
   const stp=(id,f,lbl)=>`<div class="stepbox"><div class="step"><button data-act="gol-step" data-p="${pid}" data-j="${id}" data-f="${f}" data-d="-1" aria-label="Menos ${lbl}">−</button><output class="num">${st[id]?.[f]||0}</output><button data-act="gol-step" data-p="${pid}" data-j="${id}" data-f="${f}" data-d="1" aria-label="Mais ${lbl}">+</button></div><span class="lbl">${lbl}</span></div>`;
+  const so=UI.golSo===pid; // só a assistência: o gol já foi lançado antes e o passe apareceu depois
   openSheet('Lançar gol',`<div class="stack">
-    <label class="field"><span>⚽ Quem fez o gol?</span><select id="gol-g">${op('Escolha o jogador')}</select></label>
-    <label class="field"><span>🅰️ Quem deu o passe? <i class="opc">opcional</i></span><select id="gol-a">${op('Ninguém / não sei')}</select></label>
-    <button class="btn primary block btn-grande" data-act="gol-salvar" data-p="${pid}">Salvar gol</button>
+    <div class="seg"><button type="button" data-act="gol-modo" data-p="${pid}" data-v="g" aria-pressed="${!so}">⚽ Gol</button><button type="button" data-act="gol-modo" data-p="${pid}" data-v="a" aria-pressed="${so}">🅰️ Só assistência</button></div>
+    ${so?`<div class="sub">O gol já foi lançado e faltou dizer quem deu o passe? Escolha aqui. Nenhum gol muda.</div>`:`<label class="field"><span>⚽ Quem fez o gol?</span><select id="gol-g">${op('Escolha o jogador')}</select></label>`}
+    <label class="field"><span>🅰️ Quem deu o passe?${so?'':' <i class="opc">opcional</i>'}</span><select id="gol-a">${op(so?'Escolha o jogador':'Ninguém / não sei')}</select></label>
+    <button class="btn primary block btn-grande" data-act="gol-salvar" data-p="${pid}">${so?'Salvar assistência':'Salvar gol'}</button>
     ${gl.length?`<div><h3 style="margin:6px 0 2px">Já lançados</h3><div class="sub" style="margin-bottom:4px">Lançou errado? Corrija aqui com − e +.</div><div class="list">${gl.map(id=>`<div class="item" style="flex-wrap:wrap">${avHTML(id)}<div class="grow name" style="min-width:90px">${esc(nm(id))}</div><div class="row" style="gap:6px">${stp(id,'g','Gols')}${stp(id,'a','Assist.')}</div></div>`).join('')}</div></div>`:''}</div>`)}
 /* cartão do jogador depois do término: avaliar a galera e lançar seus gols e assistências */
 function posJogoMeu(){const j=meuJogador();if(!j)return null;
@@ -1833,7 +1919,7 @@ function painelPosJogo(){const pp=posJogoMeu();if(!pp)return'';const[pid,p]=pp,j
   else h+=`<div class="row between"><span>✓ Você avaliou todo mundo.</span><button class="btn sm" data-act="voto-abrir" data-p="${pid}">Rever votos</button></div>`;
   const stp=(f,lbl)=>`<div class="stepbox"><div class="step"><button data-act="lanc-step" data-p="${pid}" data-f="${f}" data-d="-1" aria-label="Menos ${lbl}">−</button><output class="num">${rasc[f]||0}</output><button data-act="lanc-step" data-p="${pid}" data-f="${f}" data-d="1" aria-label="Mais ${lbl}">+</button></div><span class="lbl">${lbl}</span></div>`;
   const stTxt=stt==='ok'?'✅ Aprovado pelo administrador.':stt==='rec'?'❌ O administrador não aprovou. Confira e envie de novo.':stt==='pend'?'⏳ Enviado. Aguardando a aprovação de um administrador.':'Seus números só contam depois que um administrador aprovar.';
-  h+=`<div style="border-top:1px solid var(--line);padding-top:10px"><b>Seus números</b><div class="row" style="gap:12px;margin:8px 0">${stp('g','Gols')}${stp('a','Assist.')}<button class="btn primary" data-act="lanc-enviar" data-p="${pid}">${L?'Enviar de novo':'Enviar'}</button></div><div class="sub">${stTxt}</div></div>`;
+  h+=`<div style="border-top:1px solid var(--line);padding-top:10px"><b>Seus números</b><div class="sub">O total que você fez na pelada inteira${ap.g||ap.a?`. Hoje está: ${ap.g||0} gol${ap.g===1?'':'s'} e ${ap.a||0} assist.`:'.'}</div><div class="row" style="gap:12px;margin:8px 0">${stp('g','Gols')}${stp('a','Assist.')}<button class="btn primary" data-act="lanc-enviar" data-p="${pid}">${L?'Enviar de novo':'Enviar'}</button></div><div class="sub">${stTxt}</div></div>`;
   return h+'</div>'}
 /* pelada que o app encerrou sozinho, sem sinal de que aconteceu: o administrador responde (uma por vez, a mais nova primeiro) */
 function botoesAconteceu(pid){return`<div class="lado"><button class="btn" data-act="acont" data-p="${pid}" data-v="nao">Não</button><button class="btn primary" data-act="acont" data-p="${pid}" data-v="sim">Sim</button></div>`}
@@ -1843,8 +1929,8 @@ function cartaoAconteceu(){const L=duvidas();if(!L.length)return'';const[pid,p]=
 function sheetAconteceu(pid){const p=S.pel[pid];if(!p)return;const pagos=Object.values(p.diarias||{}).some(x=>stPag(x));
   openSheet('Essa pelada aconteceu?',`<div class="stack"><p style="margin:0"><b>${dLong(p.data)}</b>, ${esc(horarioTxt(p))}. O app encerrou sozinho.</p><p class="sub" style="margin:0">${semSinal(p)?'Hoje ela <b>não conta</b> como jogo nem cobra diária.':'Hoje ela <b>conta</b> como jogo.'}${pagos?' Quem já pagou continua no caixa.':''}</p>${botoesAconteceu(pid)}</div>`)}
 function painelAprovar(){const ps=lancPendentes();if(!ps.length)return'';
-  return`<div class="panel" style="margin-bottom:12px;border-color:var(--card)"><div class="panel-h"><h3>Gols e assistências para aprovar</h3><span class="cnt" style="font-size:12px;font-weight:700;background:var(--card);color:var(--card-ink);border-radius:10px;padding:2px 8px">${ps.length}</span></div><div class="list">
-    ${ps.map(x=>{const ap=(x.p.stats||{})[x.j]||{};return`<div class="item">${avHTML(x.j)}<div class="grow"><div class="name">${esc(nm(x.j))}</div><div class="sub">${dShort(x.p.data)} · ⚽ ${x.L.g||0} gol${x.L.g===1?'':'s'} · 🅰️ ${x.L.a||0} assist.${(ap.g||ap.a)?` <span class="muted">(hoje: ${ap.g||0} e ${ap.a||0})</span>`:''}</div></div>
+  return`<div class="panel" style="margin-bottom:12px;border-color:var(--card)"><div class="panel-h"><h3>Para aprovar</h3><span class="cnt" style="font-size:12px;font-weight:700;background:var(--card);color:var(--card-ink);border-radius:10px;padding:2px 8px">${ps.length}</span></div><div class="list">
+    ${ps.map(x=>{return`<div class="item">${avHTML(x.j)}<div class="grow"><div class="name">${esc(nm(x.j))}</div><div class="sub">${dShort(x.p.data)} · ⚽ ${x.L.g||0} gol${x.L.g===1?'':'s'} · 🅰️ ${x.L.a||0} assist.</div></div>
       <div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm primary" data-act="lanc-ok" data-p="${x.pid}" data-u="${x.u}">Aprovar</button><button class="btn sm" data-act="lanc-rec" data-p="${x.pid}" data-u="${x.u}" aria-label="Recusar">✕</button></div></div>`}).join('')}</div></div>`}
 function renderHist(A){
   const enc=encerradas();if(!enc.length)return'';
@@ -1852,7 +1938,7 @@ function renderHist(A){
   let h=destaquesMini(enc[0][0],enc[0][1])+`<div class="panel" style="margin-top:16px"><div class="panel-h"><h3>Últimas peladas</h3></div>`;
   for(const[pid,p] of show){const pr=premiosDe(p,pid);
     const vAb=A&&!p.aval&&Date.now()<fimAval(p);
-    h+=`<div class="hist"><div class="grow"><div class="row" style="gap:8px;align-items:center"><b class="num">${dShort(p.data)}</b>${vAb?`<button class="btn sm warn vt-chip" data-act="votacao-pel" data-p="${pid}">Votação aberta</button>`:''}${A?`<button class="btn sm ed-chip" data-act="editar-pel" data-p="${pid}">✏️ Editar</button>`:''}${A&&p.encAuto&&p.aconteceu!==true?`<button class="btn sm ed-chip" style="margin-left:0" data-act="acont-ver" data-p="${pid}">Aconteceu?</button>`:''}</div><div class="sub">${semSinal(p)?(p.aconteceu===false?'Não aconteceu':'Falta confirmar se aconteceu'):jogaram(p).length+' jogadores'}</div></div>${(()=>{const dq=A||PREMIOS_ARTE.some(k=>premiosVis(p,pid)[k]);return`<div class="row hist-bt" style="gap:6px;grid-template-columns:repeat(${dq?3:2},1fr)"><button class="btn sm" data-act="notas-pel" data-p="${pid}">Notas</button><button class="btn sm" data-act="equipes-pel" data-p="${pid}">Times</button>${dq?`<button class="btn sm dq-bt" data-act="destaques-pel" data-p="${pid}">⭐ Destaques</button>`:''}</div>`})()}</div>`}
+    h+=`<div class="hist"><div class="grow"><div class="row" style="gap:8px;align-items:center"><b class="num">${dShort(p.data)}</b>${vAb?`<button class="btn sm warn vt-chip" data-act="votacao-pel" data-p="${pid}">Votação aberta</button>`:''}${A?`<button class="btn sm ed-chip" data-act="editar-pel" data-p="${pid}">✏️ Editar</button>`:''}${A&&p.encAuto&&p.aconteceu!==true?`<button class="btn sm ed-chip" style="margin-left:0" data-act="acont-ver" data-p="${pid}">Aconteceu?</button>`:''}</div><div class="sub">${semSinal(p)?(p.aconteceu===false?'Não aconteceu':'Falta confirmar se aconteceu'):jogaram(p).length+' jogadores'}</div></div>${(()=>{const dq=A||PREMIOS_ARTE.some(k=>premiosVis(p,pid)[k]);return`<div class="row hist-bt" style="gap:6px;grid-template-columns:repeat(${dq?3:2},1fr)"><button class="btn sm" data-act="notas-pel" data-p="${pid}">Notas</button><button class="btn sm" data-act="equipes-pel" data-p="${pid}">Times</button>${dq?`<button class="btn sm dq-bt" data-act="destaques-pel" data-p="${pid}">⭐ Destaques</button>`:''}${vAb&&!semSinal(p)?`<button class="btn sm" style="grid-column:1/-1" data-act="gol-abrir" data-p="${pid}">⚽ Lançar gol ou assistência</button>`:''}</div>`})()}</div>`}
   if(enc.length>3)h+=`<button class="btn sm block" style="margin-top:8px" data-act="hist">${UI.showHist?'Mostrar menos':'Ver todas ('+enc.length+')'}</button>`;
   return h+'</div>';
 }
@@ -1872,6 +1958,7 @@ function euVou(pid,v,via){const doc=S.pres[myId];if(!doc)return null;const p=S.p
 function inicioPel(p){return new Date(`${p.data}T${horaIniDe(p)}:00-03:00`).getTime()}
 // chegou pelo link: confere a pelada, o prazo e o vínculo; depois registra (ou só mostra as opções, vindo da notificação do iPhone)
 function aplicarRespLink(){const R=RESP_LINK;if(!R||!ready||demo)return;if(R.sup){RESP_LINK=null;return sheetSuporteAdm()}
+  if(R.ver){RESP_LINK=null;return abrirDoAviso(R)}
   if(R.pagar){RESP_LINK=null;UI.tab='jogo';render();const L=minhasPendencias(); // veio da notificação de cobrança
     if(L.length===1)return sheetPix(L[0]);
     if(!L.length)return toast('Você não tem nada para pagar nesta pelada. Tudo em dia!');
@@ -1883,19 +1970,34 @@ function aplicarRespLink(){const R=RESP_LINK;if(!R||!ready||demo)return;if(R.sup
   const doc=S.pres[myId];
   if(!doc||!S.jog[doc.jogador]||J(doc.jogador).ativo===false)return sheetRespAviso('Ainda não dá para responder','Sua conta ainda não foi liberada pelo administrador desta pelada. Assim que ele liberar, você confirma presença por aqui.');
   if(R.r==='ver')return sheetRespPedir(R.p);
-  const r=euVou(R.p,R.r,'link');if(r)sheetResp(R.p,r)}
+  const r=euVou(R.p,R.r,'link');if(r)sheetRespOk(R.p,r)}
+// tocou num aviso do celular: vai direto para o assunto (recado, notas, times, votação, elenco ou a aba Jogo)
+function abrirDoAviso({ver,i}){
+  UI.tab=ver==='elenco'?'elenco':'jogo';UI.sub=ver==='times'?'times':'presenca';render();window.scrollTo(0,0);
+  if(ver==='recado')return recadoDe(i)?sheetRecado(i):sheetNotif();
+  if(ver==='notas'&&S.pel[i])return sheetNotasPelada(i);
+  if(ver==='votar'&&S.pel[i]){const h=painelVotacaoPos(i,S.pel[i]);if(h)return openSheet('Votação · '+dShort(S.pel[i].data),h)}
+  if(ver==='avaliar'&&avPendente())return abrirAvaliar()}
+function recadoDe(id){return((S.mural||{}).items||[]).find(m=>m.id===id)||null}
+function recadoTxt(t){return esc(t||'').replace(/\*([^*\n]+)\*/g,'<b>$1</b>')}
+function sheetRecado(id){const m=recadoDe(id);if(!m)return;document.getElementById('push').hidden=true;
+  openSheet(m.titulo||'Recado do administrador',`<div class="stack"><div class="sub">${esc(cfg().nome)} · ${quandoTxt(m.t)}</div><div class="recado" style="margin:0;font-size:15px">${recadoTxt(m.txt)}</div>
+    <p class="sub" style="margin:0">Este recado também fica no sino 🔔.</p><button class="btn primary block" data-act="close">Ok</button></div>`)}
 function sheetRespAviso(t,txt){openSheet(t,`<div class="stack"><p style="margin:0">${esc(txt)}</p><button class="btn primary block" data-act="close">Ok</button></div>`)}
 function sheetRespPedir(pid,topo){const p=S.pel[pid];if(!p)return closeSheet();const doc=S.pres[myId],s=doc&&respDe(p,pid)[doc.jogador]?.s;
   openSheet('Você vai?',`<div class="stack">${topo?`<p class="sub" style="margin:0">${esc(topo)}</p>`:''}<p style="margin:0"><b>${esc(dLong(p.data))}</b> das ${esc(horaIniDe(p))} às ${esc(horaFimDe(p))}${localDe(p)?' · '+esc(localDe(p).nome):''}</p>
     <div class="row" style="flex-wrap:nowrap;gap:10px"><button class="btn grow btn-grande ${s==='sim'?'primary':''}" data-act="resp-escolher" data-p="${pid}" data-v="sim">✓ Vou</button><button class="btn grow btn-grande ${s==='nao'?'danger':''}" data-act="resp-escolher" data-p="${pid}" data-v="nao">✕ Não vou</button></div>
     ${s?`<p class="sub" style="margin:0">Sua resposta agora: <b>${s==='sim'?'vou':'não vou'}</b>.</p>`:''}</div>`)}
-function sheetResp(pid,r){const p=S.pel[pid];if(!p)return closeSheet();const doc=S.pres[myId],l=lista(p,pid),j=doc&&doc.jogador;
-  let t=r.s==='nao'?'Ausência registrada':r.pedido?'Pedido enviado':'Presença confirmada',det='';
-  if(r.igual)t=r.s==='sim'?'Você já tinha confirmado':'Você já tinha avisado';
-  if(r.s==='sim'&&j){const i=l.escalados.indexOf(j);det=J(j).pos==='GOL'?'Confirmado no gol.':i>=0?`Você está na lista: ${i+1}º de ${l.vagas}.`:l.aguardando.includes(j)?(ehDiarista(j)?'Agora é aguardar a convocação dos diaristas.':'A lista está cheia: aguarde o administrador liberar.'):l.espera.includes(j)?`Você é o ${l.espera.indexOf(j)+1}º da espera.`:''}
-  openSheet(t,`<div class="stack" style="text-align:center"><div style="font-size:46px;line-height:1">${r.s==='nao'?'👋':r.pedido?'⏳':'✅'}</div>
-    <p style="margin:0"><b>${esc(dLong(p.data))}</b> às ${esc(horaIniDe(p))}</p>${det?`<p class="sub" style="margin:0">${esc(det)}</p>`:''}
-    <button class="btn primary block" data-act="close">Ok</button>${r.igual?'':'<button class="btn block" data-act="resp-desfazer">↩️ Desfazer</button>'}</div>`)}
+// depois de responder: agradece e fecha sozinha (mais devagar quando há algo para ler, como a fila); tocar em Desfazer segura a janela
+let RESP_T=null;
+function sheetRespOk(pid,r){const p=S.pel[pid];if(!p)return closeSheet();const doc=S.pres[myId],l=lista(p,pid),j=doc&&doc.jogador;
+  let det=r.s==='nao'?'Você avisou que não vai.':r.pedido?'Seu pedido foi enviado.':'Sua presença está confirmada.';
+  if(r.igual)det=r.s==='sim'?'Você já tinha confirmado presença.':'Você já tinha avisado que não vai.';
+  if(r.s==='sim'&&j){const i=l.escalados.indexOf(j);const x=J(j).pos==='GOL'?'Confirmado no gol.':i>=0?`Você está na lista: ${i+1}º de ${l.vagas}.`:l.aguardando.includes(j)?(ehDiarista(j)?'Agora é aguardar a convocação dos diaristas.':'A lista está cheia: aguarde o administrador liberar.'):l.espera.includes(j)?`Você é o ${l.espera.indexOf(j)+1}º da espera.`:'';if(x)det=i>=0||J(j).pos==='GOL'?x:det+' '+x}
+  openSheet('Resposta registrada',`<div class="stack resp-ok" style="text-align:center"><div style="font-size:46px;line-height:1">${r.s==='nao'?'👋':r.pedido?'⏳':'✅'}</div>
+    <p style="margin:0;font-size:18px"><b>Sua resposta foi registrada. Obrigado!</b></p><p style="margin:0">${esc(det)}</p><p class="sub" style="margin:0">${esc(dLong(p.data))} às ${esc(horaIniDe(p))}</p>
+    ${r.igual?'':'<button class="btn block" data-act="resp-desfazer">↩️ Desfazer</button>'}</div>`);
+  clearTimeout(RESP_T);RESP_T=setTimeout(()=>{if(document.querySelector('#sheet .resp-ok'))closeSheet()},r.pedido?6000:3500)}
 function linkResp(pid,v){const base=location.origin+location.pathname.replace(/index\.html$/,'');return`${base}?c=${encodeURIComponent((GRUPO&&GRUPO.codigo)||'')}&p=${encodeURIComponent(pid)}&r=${v}`}
 
 function painelJogador(pid,p,l){
@@ -2110,7 +2212,7 @@ const AVISOS_AUTO=[
   {g:'lista',k:'prazopix',e:'⌛',n:'Prazo do Pix do diarista',q:'30 min sem pagar: a vaga passa para o próximo da fila',p:'o diarista e o próximo',pa:1},
   {g:'lista',k:'presenca',e:'📋',n:'Movimento da lista',q:'quando alguém confirma, desiste ou pede vaga',p:'administradores'},
   {g:'jogo',k:'times',e:'🎲',n:'Times sorteados',q:'quando você publica os times',p:'cada jogador, com o seu time'},
-  {g:'jogo',k:'encerrar',e:'⏰',n:'Lembrete para encerrar a pelada',q:'1 hora depois do fim, se ninguém encerrou. 12 horas depois do fim o app encerra sozinho e, se não houver times, gols nem votos, pergunta se a pelada aconteceu',p:'administradores'},
+  {g:'jogo',k:'encerrar',e:'⏰',n:'Lembrete para encerrar a pelada',q:'Se ninguém encerrou: 1 hora, 12 horas e 3 dias depois do fim. O app nunca encerra sozinho',p:'administradores'},
   {g:'jogo',k:'gols',e:'⚽',n:'Gols para aprovar / aprovados',q:'quando um jogador lança gols e quando você aprova',p:'administradores e o jogador'},
   {g:'notas',k:'avaliar',e:'⭐',n:'Dar notas da pelada de hoje',q:'quando a pelada termina',p:'quem jogou'},
   {g:'notas',k:'resultado',e:'🏆',n:'Resultado e prêmios da pelada',q:'quando a votação da pelada fecha',p:'quem jogou'},
@@ -2352,8 +2454,8 @@ const TIPOS_CAMPO={esc:{n:'Tamanho',e:'👕',d:'Cada um escolhe uma das opções
 const TAM_PADRAO=['PP','P','M','G','GG','GGG'];
 let unsubResp=null;
 function ouvirResp(){if(unsubResp){try{unsubResp()}catch(e){}unsubResp=null}if(!db||demo)return;
-  if(isAdmin)unsubResp=db.collection('respExtras').onSnapshot(snap=>{const m={};snap.docs.forEach(x=>m[x.id]=x.data());S.resp=withPending('respExtras',m);render()},e=>console.warn(e));
-  else unsubResp=db.doc('respExtras/'+myId).onSnapshot(snap=>{S.resp={...(S.resp||{})};if(snap.exists)S.resp[myId]=snap.data();else delete S.resp[myId];render()},e=>console.warn(e))}
+  if(isAdmin)unsubResp=db.collection('respExtras').onSnapshot(snap=>{const m={};snap.docs.forEach(x=>m[x.id]=x.data());S.resp=withPending('respExtras',m);renderDados()},e=>console.warn(e));
+  else unsubResp=db.doc('respExtras/'+myId).onSnapshot(snap=>{S.resp={...(S.resp||{})};if(snap.exists)S.resp[myId]=snap.data();else delete S.resp[myId];renderDados()},e=>console.warn(e))}
 const uidEu=()=>myId||'demo';
 function extraDe(ref){const[m,xid]=String(ref).split('~');return((S.caixa[m]||{}).extras||{})[xid]||null}
 function respInfo(ref,jid){for(const[uid,d] of Object.entries(S.resp||{})){const r=d&&d[ref];if(r&&r.j===jid)return{uid,c:r.c||{}}}return{uid:null,c:{}}}
@@ -2425,7 +2527,7 @@ function painelMeusPag(){const L=minhasPendencias();if(!L.length)return'';const 
   const bt=x=>x.tipo==='x'&&camposFalta(x.ref,x.jid).length?`<button class="btn sm pag-bt" data-act="xr-abrir" data-r="${esc(x.ref)}" data-j="${x.jid}">Escolher</button>`:dono?`<div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm pag-bt" data-act="pix-pagar" data-t="${x.tipo}" data-r="${esc(x.ref)}" data-j="${x.jid}">Pix</button>${ADM()?`<button class="btn sm" data-act="dono-pago" data-t="${x.tipo}" data-r="${esc(x.ref)}">Marcar pago</button>`:''}</div>`:auto?`<button class="btn sm pag-bt" data-act="pix-pagar" data-t="${x.tipo}" data-r="${esc(x.ref)}" data-j="${x.jid}">Pagar com Pix</button>`:'';
   return`<div class="pag-alerta"><div class="pag-h"><span class="pag-ic">💰</span><b class="grow">Você tem ${BRL(tot)} para pagar</b></div>
     ${L.map(x=>`<div class="pag-it"><span class="grow name">${esc(x.desc)}${linhaCampos(x)}${x.ate?`<span class="pag-s" style="display:block;font-weight:700">⏳ pague até ${pad(new Date(x.ate).getHours())}:${pad(new Date(x.ate).getMinutes())} ou a vaga vai para o próximo</span>`:x.venc?`<span class="pag-s" style="display:block;font-weight:500">${x.venc<iso(new Date())?'⚠️ venceu '+dBR(x.venc):x.venc===iso(new Date())?'vence hoje':'vence '+dBR(x.venc)}</span>`:''}</span><span class="num">${BRL(x.v)}</span>${bt(x)}</div>`).join('')}
-    <div class="pag-s" style="margin-top:6px">${dono?`A conta do Mercado Pago que recebe é <b>sua</b>: o Pix tem que sair de <b>outra conta</b> (outro CPF). ${ADM()?'Ou marque como pago e acerte no caixa.':'Ou peça ao administrador para marcar como pago.'}`:auto?'Confirmado na hora, sem comprovante.':'O pagamento pelo app ainda não foi ligado. Avise o administrador.'}</div></div>`}
+    <div class="pag-s" style="margin-top:6px">${dono?`A conta do Mercado Pago que recebe é <b>sua</b>: o Pix tem que sair de <b>outra conta</b> (outro CPF). ${ADM()?'Ou marque como pago e acerte no caixa.':'Ou peça ao administrador para marcar como pago.'}`:auto?'Confirmado na hora, sem comprovante.':ADM()?'O pagamento pelo app ainda não foi ligado. Para ligar, vá em <b>Ajustes ⚙️ → Conectar Mercado Pago</b>.':'O pagamento pelo app ainda não foi ligado. Avise o administrador.'}</div></div>`}
 function sheetNaHora(){const m=mesAtual(),ids=ativos().sort((a,b)=>nm(a).localeCompare(nm(b))),L=ids.map(id=>[id,pendenciasDe(id)]).filter(([,x])=>x.length);
   openSheet('Cobrar na hora',`<div class="stack"><p class="sub" style="margin:0">Escolha quem vai pagar. Abre um QR Code só dele e o Caixa marca PAGO sozinho quando o Pix cair.</p>
     <div class="list">${L.map(([id,x])=>x.map(y=>`<button class="item" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line)" data-act="nahora" data-t="${y.tipo}" data-r="${esc(y.ref)}" data-j="${id}"><div class="grow"><div class="name">${esc(nm(id))}</div><div class="sub">${esc(y.desc)}</div></div><b class="num">${BRL(y.v)}</b></button>`).join('')).join('')||'<div class="empty">Ninguém devendo agora. 🙌</div>'}</div></div>`)}
@@ -2554,7 +2656,13 @@ function openSheet(title,body,foot=''){
 function closeSheet(){UI.supAberto=false;if(UI.trocaPend){UI.trocaPend=null;UI.sel=null;setTimeout(render,0)}document.getElementById('sheet').innerHTML='';F=null;UI.rasc=null;UI.ed=null;UI.mt=null;UI.xc=null}
 let F=null;
 
+// "Cobrar no app": quem deve e tem conta recebe só a própria cobrança; aqui o administrador vê quantos são
+function paraCobrar(){const com=comContaSet(),d=ativos().filter(j=>pendenciasDe(j).some(x=>!x.ate));return{no:d.filter(j=>com.has(j)),fora:d.filter(j=>!com.has(j))}}
+function botaoCobrarApp(ctx){const{no,fora}=paraCobrar(),av=ctx.aviso&&S.avisos[ctx.aviso],ult=(S.cob||{}).t||0,ja=Date.now()-ult<12*36e5||!!(av&&ctx.key&&(av.app||{})[ctx.key]);
+  const nota=(no.length?`No app, cada um recebe <b>só a própria cobrança</b>, em particular e sem o nome dos outros: ${esc(no.map(nm).join(', '))}.`:'Ninguém com conta no app está devendo.')+(fora.length?` Sem conta no app, cobre pelo WhatsApp: ${esc(fora.map(nm).join(', '))}.`:'');
+  return{btn:no.length?`<button class="btn primary block env-app" data-act="cobrar-app"${ctx.aviso?` data-a="${ctx.aviso}" data-key="${ctx.key}"`:''}${ja?' data-ja="1"':''}>${ja?`Cobrar no app de novo<span class="ja-app">✓ Já cobrado${ult&&Date.now()-ult<12*36e5?' '+quandoTxt(ult):''}</span>`:`Cobrar no app só quem deve (${no.length})`}</button>`:'',nota}}
 function sheetMsg(tipo,ctx={}){
+  const cob=tipo==='pagamento'&&ADM()?botaoCobrarApp(ctx):null;
   const text=msg(tipo,ctx);
   const titulo=tipo==='convite'?'Convite':tipo==='cobrarvoto'?'Cobrar votação':tipo==='javotaram'?'Quem já votou':tipo==='prestacao'?'Prestação de contas':tipo==='campeonato'?'Relatório do campeonato':tipo==='outro'?(ctx.titulo||'Outra mensagem'):AVISOS[tipo]?.n||'Mensagem';
   const livre=tipo==='outro'&&!ctx.titulo;
@@ -2562,21 +2670,21 @@ function sheetMsg(tipo,ctx={}){
   const fone=tel?(tel.length<=11?'55'+tel:tel):'';
   MSG_ORIG=text;
   openSheet(titulo,`${livre?`<label class="field"><span>Título</span><input type="text" id="msg-titulo" maxlength="60" placeholder="Ex.: Camisas novas"></label><label class="field" style="margin-top:8px"><span>Mensagem</span></label>`:`${ctx.oa&&S.avisos[ctx.oa]?(()=>{const av=S.avisos[ctx.oa];return`<div class="msg-qdo"><label class="field"><span>Toca toda</span><select data-act-ch="av-dia" data-a="${ctx.oa}">${DIAS.map((n,i)=>`<option value="${i}"${Number(av.dia)===i?' selected':''}>${n}</option>`).join('')}</select></label><label class="field"><span>Às</span><input type="time" data-act-ch="av-hora" data-a="${ctx.oa}" value="${esc(av.hora||'09:00')}"></label></div>`})():''}
-    <div class="row between" style="margin-bottom:6px;gap:6px"><span class="sub">Toque no texto para mudar</span><button class="btn sm" data-act="msg-reset">Restaurar texto</button></div>`}
+    <div class="row between" style="margin-bottom:6px;gap:6px"><span class="sub">${cob?'Texto para o WhatsApp':'Toque no texto para mudar'}</span><button class="btn sm" data-act="msg-reset">Restaurar texto</button></div>`}
     ${['convocacao','cobrar','lista'].includes(tipo)&&!atual()&&!livre?'<div class="banner" style="margin-bottom:8px"><span>Ainda não tem pelada marcada. Marque a pelada para a mensagem levar os links de ✅ Vou e ❌ Não vou.</span></div>':''}
     <textarea id="msg-text" rows="${livre?8:14}" class="num" aria-label="Texto da mensagem, editável"${livre?' placeholder="Escreva aqui o que quiser mandar para a galera."':''}>${esc(text)}</textarea>
     ${tipo==='prestacao'?`<button class="btn warn block" style="margin-top:10px" data-act="prest-pdf" data-m="${ctx.mes||mesAtual()}">📄 Baixar em PDF</button>`:''}
     ${tipo==='campeonato'&&ctx.pel?`<button class="btn warn block" style="margin-top:10px" data-act="camp-pdf" data-d="${ctx.pel.data}" data-p="${pidOf(ctx.pel)}">📄 Baixar em PDF</button>`:''}
     ${tipo==='convocacao'&&atual()?`<button class="btn warn block" style="margin-top:10px" data-act="convoc-arte" data-p="${atual()[0]}">🎨 Gerar arte de convocação</button>`:''}
     <div class="stack" style="margin-top:12px">
-      ${ADM()?(()=>{const av=ctx.aviso&&S.avisos[ctx.aviso],ja=!!ctx.rep||(av&&jaNoApp({a:av,key:ctx.key,when:new Date(ctx.key+'T'+(av.hora||'09:00'))}));
+      ${cob?`<p class="sub" style="margin:0">${cob.nota}</p>${cob.btn}`:ADM()?(()=>{const av=ctx.aviso&&S.avisos[ctx.aviso],ja=!!ctx.rep||(av&&jaNoApp({a:av,key:ctx.key,when:new Date(ctx.key+'T'+(av.hora||'09:00'))}));
         return`<button class="btn primary block env-app" data-act="enviar-app" data-titulo="${esc(titulo)}"${ctx.aviso?` data-a="${ctx.aviso}" data-key="${ctx.key}"`:''}${ja?' data-ja="1"':''}>${ja?'Enviar no app de novo<span class="ja-app">✓ Já enviado pelo app</span>':'Enviar no app para todos'}</button>`})():''}
       <a class="btn block" id="wa-link" target="_blank" rel="noopener" href="https://wa.me/${fone}?text=${encodeURIComponent(ctx.titulo&&tipo==='outro'?'*'+ctx.titulo+'*\n\n'+text:text)}">Abrir no WhatsApp${fone?' (direto para '+esc(nm(ctx.jid))+')':''}</a>
       <button class="btn block" data-act="copy">Copiar mensagem</button>
       ${ctx.aviso?`<button class="btn warn block" data-act="aviso-feito" data-a="${ctx.aviso}" data-key="${ctx.key}">Já mandei · excluir o alerta</button>`:''}
       ${ctx.rep?`<button class="btn warn block" data-act="rep-feito" data-p="${ctx.rep.p}" data-k="${ctx.rep.k}">Já mandei · excluir o alerta</button>`:''}
       ${livre&&ADM()?`<button class="btn block" data-act="outro-agenda">📅 Repetir toda semana (Agenda)</button>`:''}
-      <p class="sub" style="margin:0">"Enviar no app" chega como notificação para cada jogador. O WhatsApp é opcional: abre com o texto daqui, e você escolhe o grupo.</p></div>`);
+      <p class="sub" style="margin:0">${cob?'O WhatsApp leva o texto daqui, com o nome de todos que devem. Você escolhe para quem mandar.':'"Enviar no app" chega como notificação para cada jogador. O WhatsApp é opcional: abre com o texto daqui, e você escolhe o grupo.'}</p></div>`);
 }
 /* Suporte do Pelota FC: o administrador libera por 24 horas; tudo o que o suporte fizer fica registrado */
 function supLiberado(){const su=(GRUPO&&GRUPO.suporte)||{};return(su.ate||0)>Date.now()?su:null}
@@ -2825,7 +2933,7 @@ document.addEventListener('click',async e=>{
       window.suporteDuvida('enviar',{texto:t,tel}).then(()=>{toast('Dúvida enviada. O Pelota FC vai responder por aqui ou pelo WhatsApp.');setTimeout(sheetSuporteAdm,300)},e=>{b.disabled=false;toast((e&&e.message)||'Não deu certo.')});break}
     case'duv-resp':{const t=(document.getElementById('duv-r-'+d.v)||{}).value||'';if(!t.trim()){toast('Escreva a mensagem.');break}if(!doisToques(b,'Confirmar'))break;window.suporteDuvida('responder',{id:d.v,texto:t}).then(()=>{toast('Mensagem enviada.');setTimeout(sheetSuporteAdm,300)},e=>toast((e&&e.message)||'Não deu certo.'));break}
     case'eu-vou':{const r=euVou(d.p,d.v);if(r)toast(r.texto);break}
-    case'resp-escolher':{const r=euVou(d.p,d.v,'link');if(r)sheetResp(d.p,r);else closeSheet();break}
+    case'resp-escolher':{const r=euVou(d.p,d.v,'link');if(r)sheetRespOk(d.p,r);else closeSheet();break}
     case'resp-desfazer':{const u=UI.respAnt;if(!u)return;const doc=S.pres[myId];if(!doc)return;const pel={...(doc.pel||{})};if(u.ant)pel[u.pid]=u.ant;else delete pel[u.pid];
       put('presencas/'+myId,{...doc,pel});UI.respAnt=null;sheetRespPedir(u.pid,'Resposta desfeita. Quer responder de novo?');break}
     case'como-jogador':document.getElementById('push').hidden=true;PUSH_PRONTO=false;PUSH_VISTOS.clear();UI.comoJogador=!UI.comoJogador;UI.sub='presenca';closeSheet();render();window.scrollTo(0,0);break
@@ -2844,6 +2952,7 @@ document.addEventListener('click',async e=>{
     case'copiar-link':{const l=linkConvite();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Link copiado.'),()=>toast(l));break}
     case'membro-cad':{const m=S.membros[d.u]||{};
       sheetJog(null);F.nome=m.nome||'';F.apelido=m.apelido||'';F.tel=m.tel||'';F.pos=m.pos||'MEI';F.pos2=m.pos2||'';F.tipo=m.prefere==='diarista'?'diarista':'mensalista';F.foto=m.foto||null;F._uid=d.u;F._sug=sugestaoDe(d.u);if(F._sug)aplicarSugestao(F._sug);renderJogForm();break}
+    case'membro-desfazer':{const x=RECUSA[d.u];if(x){clearTimeout(x.t);delete RECUSA[d.u];render()}break}
     case'membro-vinc':{const m=S.membros[d.u]||{};const ops=Object.keys(S.jog).filter(id=>!Object.values(S.pres).some(x=>x.jogador===id)).sort((a,b)=>nm(a).localeCompare(nm(b)));
       openSheet('Vincular '+(m.apelido||m.nome||''),`<div class="stack"><p class="sub" style="margin:0">Escolha quem é essa pessoa no elenco. Depois disso, ela confirma presença pelo próprio celular.</p>
         <select id="vinc-sel"><option value="">Jogador do elenco</option>${ops.map(id=>`<option value="${id}">${esc(nm(id))}</option>`).join('')}</select>
@@ -2881,8 +2990,12 @@ document.addEventListener('click',async e=>{
       const tit=((document.getElementById('msg-titulo')||{}).value||'').trim()||d.titulo;
       const cur=['Convocação','Cobrar respostas','Lista de presença'].includes(d.titulo)&&atual();let txt2=txt;
       if(cur)txt2=txt.split('\n').filter(l=>!/[?&]c=[^&\s]+&p=/.test(l)&&!/^Responda com um toque/.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim()+'\n\nToque aqui para responder: ✅ Vou ou ❌ Não vou.';
-      const m=S.mural||{items:[]};put('mural/geral',{items:[{id:uid('m'),t:Date.now(),titulo:tit,txt:txt2,...(cur?{p:cur[0]}:{})}].concat(m.items||[]).slice(0,30)});
+      const m=S.mural||{items:[]},rid=uid('m');PUSH_VISTOS.add('m'+rid);setTimeout(marcarVisto,0);put('mural/geral',{items:[{id:rid,t:Date.now(),titulo:tit,txt:txt2,...(cur?{p:cur[0]}:{})}].concat(m.items||[]).slice(0,30)});
       closeSheet();toast('Enviado no app. Todos os jogadores recebem nas notificações.');break}
+    case'cobrar-app':{if(d.ja&&!doisToques(b,'Já foi cobrado. Toque de novo para repetir'))break;
+      const n=paraCobrar().no.length;if(!n){toast('Ninguém com conta no app está devendo.');break}
+      if(d.a&&d.key&&S.avisos[d.a]){const a=S.avisos[d.a];put('avisos/'+d.a,{...a,app:Object.fromEntries(Object.entries({...(a.app||{}),[d.key]:true}).sort().slice(-12))})}
+      put('mural/cobranca',{id:uid('c'),t:Date.now()});closeSheet();toast(`Cobrança enviada para ${n} jogador${n===1?'':'es'}, cada um só a dele.`);break}
     case'tab-jogo':UI.tab='jogo';closeSheet();render();break;
     case'locais':sheetLocais();break;
     case'msg-reset':{const t=document.getElementById('msg-text');t.value=MSG_ORIG;t.dispatchEvent(new Event('input',{bubbles:true}));toast('Texto original restaurado.');break}
@@ -2950,16 +3063,22 @@ document.addEventListener('click',async e=>{
       const goleiros=cfg().golSorteio?lista(S.pel[d.p],d.p).gks.filter(g=>!times.some(t=>t.gk===g)):lista(S.pel[d.p],d.p).gks;
       patch('peladas/'+d.p,{times,goleiros,nTimes:T,vit:times.map(()=>0),sorteadoEm:Date.now(),publicado:false});toast('Times sorteados. Só os administradores estão vendo.');break}
     case'pub-times':{const on=d.v==='1';patch('peladas/'+d.p,{publicado:on,publicadoEm:on?Date.now():null});toast(on?'Times publicados! A galera já pode ver.':'Times escondidos da galera.');break}
-    case'swap':{const p=S.pel[d.p],ti=Number(d.t);
-      if(!UI.sel){UI.sel={t:ti,id:d.j};render();break}
-      if(UI.sel.id===d.j||UI.sel.t===ti){UI.sel=UI.sel.id===d.j?null:{t:ti,id:d.j};render();break}
-      const times=JSON.parse(JSON.stringify(p.times));const A1=UI.sel,B1={t:ti,id:d.j};
+    case'swap':sheetMexer(d.p,d.j);break;
+    case'mx-mudar':{const p=S.pel[d.p];if(!p||!p.times)return;const de=p.times.findIndex(t=>doTimeIds(t).includes(d.j));
+      if(de>=0&&doTimeIds(p.times[de]).length<2){toast('O time não pode ficar vazio.');return}
+      const times=porNoTime(tirarDosTimes(copiaTimes(p),d.j),Number(d.i),d.j);closeSheet();patch('peladas/'+d.p,{times,...((p.goleiros||[]).includes(d.j)?{goleiros:p.goleiros.filter(x=>x!==d.j)}:{})});
+      toast(`${nm(d.j)} agora está no ${nomeTime(times[Number(d.i)].cor)}.`);break}
+    case'mx-tirar':{const p=S.pel[d.p];if(!p||!p.times)return;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Toque de novo para tirar';break}
+      if(p.times.some(t=>doTimeIds(t).includes(d.j)&&doTimeIds(t).length<2)){toast('O time não pode ficar vazio.');return}
+      const times=tirarDosTimes(copiaTimes(p),d.j);closeSheet();patch('peladas/'+d.p,{times});toast(`${nm(d.j)} ficou sem time. A presença dele continua.`);break}
+    case'mx-trocar':{const p=S.pel[d.p];if(!p||!p.times)return;const acha=id=>p.times.findIndex(t=>doTimeIds(t).includes(id));const A1={t:acha(d.j),id:d.j},B1={t:acha(d.x),id:d.x};if(A1.t<0||B1.t<0)return;
+      const times=copiaTimes(p);
       const place=(tm,from,to)=>{if(tm.gk===from)tm.gk=to;else tm.ids=tm.ids.map(x=>x===from?to:x)};
       place(times[A1.t],A1.id,B1.id);place(times[B1.t],B1.id,A1.id);
       const ta=p.times[A1.t],tb=p.times[B1.t],na=nomeTime(ta.cor),nb=nomeTime(tb.cor),ce=t=>(CORES[t.cor]||{}).e||'';
-      UI.trocaPend={pid:d.p,times};
+      const fa=forcasTimes(p.times),fd=forcasTimes(times);UI.trocaPend={pid:d.p,times};
       openSheet('Trocar jogadores?',`<div class="stack"><div class="troca-box"><div><b>${esc(nm(A1.id))}</b><span class="sub">${ce(ta)} ${esc(na)} → ${ce(tb)} ${esc(nb)}</span></div><div class="troca-x">⇄</div><div><b>${esc(nm(B1.id))}</b><span class="sub">${ce(tb)} ${esc(nb)} → ${ce(ta)} ${esc(na)}</span></div></div>
-        <p class="sub" style="margin:0">Média depois da troca: ${esc(na)} <b class="num">${ovr(teamMedia(times[A1.t]))}</b> (era ${ovr(teamMedia(ta))}) · ${esc(nb)} <b class="num">${ovr(teamMedia(times[B1.t]))}</b> (era ${ovr(teamMedia(tb))})</p>
+        <p class="sub" style="margin:0">${timesDesiguais(times)?'Força':'Média'} depois da troca: ${esc(na)} <b class="num">${ovr(fd[A1.t])}</b> (era ${ovr(fa[A1.t])}) · ${esc(nb)} <b class="num">${ovr(fd[B1.t])}</b> (era ${ovr(fa[B1.t])})</p>
         <div class="lado"><button class="btn" data-act="troca-nao">Cancelar</button><button class="btn primary" data-act="troca-sim">Trocar</button></div></div>`);break}
     case'troca-sim':{const T=UI.trocaPend;UI.trocaPend=null;UI.sel=null;closeSheet();if(T){patch('peladas/'+T.pid,{times:T.times});toast('Jogadores trocados.')}else render();break}
     case'troca-nao':{UI.trocaPend=null;UI.sel=null;closeSheet();render();break}
@@ -2971,13 +3090,17 @@ document.addEventListener('click',async e=>{
         <button class="btn block wa-op" data-act="msg" data-v="convocacao"><b>📣 Convocação</b><span>Chama todo mundo, com os links “Vou” e “Não vou”</span></button>
         <button class="btn block wa-op" data-act="msg" data-v="cobrar"><b>⏰ Cobrar respostas</b><span>${l.pend.length?l.pend.length+' ainda não responderam':'Todo mundo já respondeu'}</span></button>
         <button class="btn block wa-op" data-act="msg" data-v="lista"><b>📋 Lista de presença</b><span>Confirmados, goleiros e espera</span></button></div>`);break}
-    case'gol-abrir':sheetGol(d.p);break;
-    case'gol-salvar':{const p=S.pel[d.p],g=document.getElementById('gol-g').value,a=document.getElementById('gol-a').value;if(!p)return;
+    case'gol-abrir':UI.golSo=null;sheetGol(d.p);break;
+    case'gol-modo':UI.golSo=d.v==='a'?d.p:null;sheetGol(d.p);break;
+    case'gol-salvar':{const p=S.pel[d.p],a=document.getElementById('gol-a').value;if(!p)return;
+      if(UI.golSo===d.p){if(!a){toast('Escolha quem deu o passe.');return}UI.golSo=null;patch('peladas/'+d.p,{stats:{[a]:{a:((p.stats||{})[a]?.a||0)+1}}});toast('Assistência de '+nm(a)+' lançada.');setTimeout(()=>sheetGol(d.p),60);break}
+      const g=document.getElementById('gol-g').value;
       if(!g){toast('Escolha quem fez o gol.');return}if(a===g){toast('Quem deu o passe tem que ser outro jogador.');return}
       const st=p.stats||{},up={[g]:{g:(st[g]?.g||0)+1}};if(a)up[a]={a:(st[a]?.a||0)+1};
       patch('peladas/'+d.p,{stats:up});toast('Gol de '+nm(g)+(a?' com passe de '+nm(a):'')+' lançado.');setTimeout(()=>sheetGol(d.p),60);break}
     case'gol-step':{const p=S.pel[d.p],v=Math.max(0,((p.stats||{})[d.j]?.[d.f]||0)+Number(d.d));patch('peladas/'+d.p,{stats:{[d.j]:{[d.f]:v}}});setTimeout(()=>sheetGol(d.p),60);break}
     case'vit':{const p=S.pel[d.p],vit=(p.vit||p.times.map(()=>0)).slice();vit[d.i]=Math.max(0,(vit[d.i]||0)+Number(d.d));patch('peladas/'+d.p,{vit});break}
+    case'ir-encerrar':UI.sub='pos';UI.confirmEnd=true;render();setTimeout(()=>{const x=document.querySelector('#app .confirm [data-act="encerrar"]');if(x)x.scrollIntoView({block:'center',behavior:'smooth'})},60);break;
     case'confirm-end':UI.confirmEnd=d.v==='1';render();break;
     case'encerrar':{const p=S.pel[d.p],app=document.getElementById('app'),calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
       const fim=()=>{UI.confirmEnd=false;UI.sub='presenca';UI.recemEnc=d.p;patch('peladas/'+d.p,{status:'encerrada',jogaram:jogaram(p),encerradaEm:Date.now(),...(aberto(p)?{precoDiaria:baseDivisao(p)}:{})});
@@ -3062,11 +3185,6 @@ document.addEventListener('click',async e=>{
     case'ajuste':{const j=S.jog[d.j];if(!j)return;const k=mesAtual(),cur={...((j.ajustes||{})[k]||{})};
       const{st}=temporada(UI.ano),aj=d.f==='g'?st[d.j].ajG:st[d.j].ajA;if(Number(d.d)<0&&(aj||0)<=0)return;
       cur[d.f]=(cur[d.f]||0)+Number(d.d);const sh=document.querySelector('.sheet'),sc=sh?sh.scrollTop:0;patch('jogadores/'+d.j,{ajustes:{[k]:cur}});sheetVerJog(d.j);const sh2=document.querySelector('.sheet');if(sh2)sh2.scrollTop=sc;break}
-    case'membro-semnota':{const m=S.membros[d.u]||{};if(S.pres[d.u]&&S.jog[S.pres[d.u].jogador])return;
-      const id=uid('j'),pos=m.pos||'MEI',sg=sugestaoDe(d.u);let crit={};critKey(pos).forEach(([k])=>crit[k]=3);
-      if(sg){const F0=F;F={pos,crit:{}};aplicarSugestao(sg);crit=F.crit;F=F0}
-      put('jogadores/'+id,{nome:m.nome||m.apelido||'Sem nome',apelido:m.apelido||'',tel:m.tel||'',pos,pos2:'',tipo:m.prefere==='diarista'?'diarista':'mensalista',foto:m.foto||null,conv:'',crit,...(sg?{notaSugerida:Math.round(sg.ovr)}:{semNota:true}),ativo:true,criadoEm:Date.now()});
-      put('presencas/'+d.u,{...(S.pres[d.u]||{pel:{}}),jogador:id});toast(sg?`${m.apelido||m.nome||'Jogador'} entrou com a nota sugerida pelo Pelota (${Math.round(sg.ovr)}).`:`${m.apelido||m.nome||'Jogador'} entrou sem nota. Avalie antes do sorteio.`);break}
     case'av-prazo':{UI.avPrazo=Number(d.v);const sc=document.querySelector('.sheet').scrollTop;sheetAvAdmin();document.querySelector('.sheet').scrollTop=sc;break}
     case'av-semnota':{UI.avModo=null;UI.avSel=new Set(d.v.split(','));sheetAvAdmin();break}
     case'av-admin':UI.avModo=null;UI.avSel=null;sheetAvAdmin();break;
@@ -3107,8 +3225,9 @@ document.addEventListener('click',async e=>{
       if(!on){const ix=J0.indexOf(g),fs=['liga','r16','qf','sf','fin'],fi=fs.indexOf(g.fase);for(let i=J0.length-1;i>ix;i--)if(fs.indexOf(J0[i].fase)>fi&&J0[i].fase!==g.fase)J0.splice(i,1)}
       if(ed){const sh=document.querySelector('.sheet'),sc=sh?sh.scrollTop:0;sheetEditarPelada(UI.ed.pid);const sh2=document.querySelector('.sheet');if(sh2)sh2.scrollTop=sc}else patch('peladas/'+d.p,{jogos:J0});
       if(on&&g.fase!=='liga'&&(g.ga||0)===(g.gb||0)&&(g.pa==null||g.pb==null||g.pa===g.pb))toast('Empate: marque os pênaltis para definir quem passa.');break}
-    case'gol-add':UI.gl={pid:d.p,gi:Number(d.g),s:d.s,ed:d.ed==='1',j:null};sheetGol();break;
-    case'gol-quem':if(UI.gl){UI.gl.j=d.j;sheetGol()}break;
+    case'gol-add':UI.gl={pid:d.p,gi:Number(d.g),s:d.s,ed:d.ed==='1',j:null};sheetGolJogo();break;
+    case'gol-passe':{const ed=d.ed==='1',g=(ed?UI.ed.jogos:(S.pel[d.p]||{}).jogos||[])[Number(d.g)],e=g&&(g.gols||[])[Number(d.i)];if(!e)return;UI.gl={pid:d.p,gi:Number(d.g),s:e.s,ed,j:e.j,ei:Number(d.i)};sheetGolJogo();break}
+    case'gol-quem':if(UI.gl){UI.gl.j=d.j;sheetGolJogo()}break;
     case'gol-as':if(UI.gl&&UI.gl.j){const G=UI.gl;aplicarGol(G,d.j||null)}break;
     case'gol-voltar':{const G=UI.gl;UI.gl=null;if(G&&G.ed)sheetEditarPelada(G.pid);else closeSheet();break}
     case'gol-del':{const ed=d.ed==='1',p=S.pel[d.p],J0=ed?UI.ed.jogos:JSON.parse(JSON.stringify(p.jogos||[])),g=J0[Number(d.g)];if(!g||!g.gols)return;const e=g.gols[Number(d.i)];if(!e)return;
@@ -3240,7 +3359,7 @@ document.addEventListener('click',async e=>{
     case'diarias-todas':{const p=S.pel[d.p],c=cfg(),dt=dataLanc(p.data.slice(0,7)),up={};if(!aberto(p))for(const id of jogaram(p))if(pagaEm(p,id)&&valorDe(p,id)>0&&!stPag((p.diarias||{})[id]))up[id]={s:'pago',d:dt,v:valorDe(p,id)};patch('peladas/'+d.p,{diarias:up});toast(`${Object.keys(up).length} diária(s) pagas em ${dBR(dt)}.`);break}
     case'add-lanc':{const ds=document.getElementById('desp-d').value.trim(),v=Number(String(document.getElementById('desp-v').value).replace(',','.'));
       if(!ds||!v){toast('Coloque a descrição e o valor.');return}const cx=S.caixa[d.m]||{mens:{},desp:[]},f=d.t==='ent'?'ent':'desp',dt=dataLanc(d.m);
-      const rf=(document.getElementById('desp-ref')||{}).value||'';UI.despRef=rf;put('caixa/'+d.m,{...cx,[f]:[...(cx[f]||[]),{id:uid('d'),d:ds,v,dt,...(rf?{ref:rf}:{})}]});toast((d.t==='ent'?'Entrada':'Saída')+' lançada em '+dBR(dt)+'.');break}
+      const rf=(document.getElementById('desp-ref')||{}).value||'';UI.despRef=rf;document.getElementById('desp-d').value=document.getElementById('desp-v').value='';put('caixa/'+d.m,{...cx,[f]:[...(cx[f]||[]),{id:uid('d'),d:ds,v,dt,...(rf?{ref:rf}:{})}]});toast((d.t==='ent'?'Entrada':'Saída')+' lançada em '+dBR(dt)+'.');break}
     case'aj-novo':{const m=d.m,fim=Math.round((saldoAnterior(m)+caixaMes(m).saldo)*100)/100,[y,mm]=m.split('-').map(Number);UI.aj={m,base:fim};
       openSheet('Ajuste de saldo',`<div class="stack"><p class="sub" style="margin:0">Saldo em conta no fim de ${MESES[mm-1].toLowerCase()}/${y}, pelas contas do app: <b class="num">${BRL(fim)}</b>. Confira com o extrato do banco. O ajuste fica lançado em ${MESES[mm-1].toLowerCase()} e passa para os meses seguintes.</p>
         <label class="field"><span>Quanto tem de verdade em conta? (R$)</span><input type="number" id="aj-saldo" inputmode="decimal" step="0.01" value="${fim}"></label>
@@ -3305,7 +3424,7 @@ document.addEventListener('input',e=>{
   if(t.id==='msg-text'||t.id==='msg-titulo'){const a=document.getElementById('wa-link'),ti=((document.getElementById('msg-titulo')||{}).value||'').trim(),tx=(document.getElementById('msg-text')||{}).value||'';if(a)a.href=a.href.split('?')[0]+'?text='+encodeURIComponent(ti?'*'+ti+'*\n\n'+tx:tx)}
 });
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const sh=document.getElementById('sheet'),ob=document.getElementById('ob');if(sh&&sh.innerHTML)closeSheet();else if(ob&&!ob.hidden)obFechar()});
-setInterval(()=>{if(!document.getElementById('sheet').innerHTML&&document.activeElement?.tagName!=='INPUT')render()},60000);
+setInterval(()=>{if(!document.getElementById('sheet').innerHTML&&!campoEmUso())render()},60000);
 
 
 /* ---------- primeiro acesso (simulação, nada é salvo) ---------- */
@@ -3640,26 +3759,26 @@ window.iniciarPelada=function(ctx){
   S={config:null,jog:{},pel:{},caixa:{},avisos:{},feed:null,pres:{},locais:{},mural:null,membros:{},votos:{},avals:{}};
   demo=false;REAL=null;ready=false;loaded=0;db=ctx.db;myId=ctx.uid;isAdmin=!!ctx.isAdmin;dl=ctx.dl||null;GRUPO=ctx.grupo;GID=ctx.gid;RESP_LINK=ctx.resp||null;SUP=!!ctx.suporte;EU_CTX=ctx.eu||null;ATL_ULT='';NOTAS_ULT='';SUGEST=null;
   UI.tab='jogo';UI.sub='presenca';UI.npLoc=undefined;UI.comoJogador=false;PUSH_PRONTO=false;PUSH_VISTOS.clear();
-  closeSheet();render();window.scrollTo(0,0);
-  const N=11;const done=()=>{if(++loaded===N){ready=true;render();aplicarRespLink()}};
+  document.getElementById('app').innerHTML='';closeSheet();render();window.scrollTo(0,0);
+  const N=12;const done=()=>{if(++loaded===N){ready=true;render();aplicarRespLink()}};
   const onErr=e=>{console.warn(e);toast('Não foi possível carregar os dados. Verifique a internet.')};
-  const one=(path,key)=>{let first=true;db.doc(path).onSnapshot(snap=>{const tgt=demo?REAL:S;tgt[key]=snap.exists?snap.data():null;if(first){first=false;done()}else if(!demo)render()},e=>{onErr(e);if(first){first=false;done()}})};
+  const one=(path,key)=>{let first=true;db.doc(path).onSnapshot(snap=>{const tgt=demo?REAL:S;tgt[key]=snap.exists?snap.data():null;if(first){first=false;done()}else if(!demo)renderDados()},e=>{onErr(e);if(first){first=false;done()}})};
   const live=(name,key)=>{let first=true;db.collection(name).onSnapshot(snap=>{
     const m={};snap.docs.forEach(x=>m[x.id]=x.data());const tgt=demo?REAL:S;tgt[key]=withPending(name,m);
-    if(first){first=false;done()}else if(!demo)render()},e=>{onErr(e);if(first){first=false;done()}})};
-  one('eventos/feed','feed');one('config/geral','config');one('mural/geral','mural');
+    if(first){first=false;done()}else if(!demo)renderDados()},e=>{onErr(e);if(first){first=false;done()}})};
+  one('eventos/feed','feed');one('config/geral','config');one('mural/geral','mural');one('mural/cobranca','cob');
   live('jogadores','jog');live('peladas','pel');live('caixa','caixa');live('avisos','avisos');live('presencas','pres');live('locais','locais');live('membros','membros');live('avaliacoes','avals');
   ouvirVotos();ouvirSugestoes();ouvirResp();
 };
 // votos: o administrador lê todos (para apurar quando a avaliação fecha); o jogador lê só os dele
 let unsubVotos=null;
 function ouvirVotos(){if(unsubVotos){try{unsubVotos()}catch(e){}unsubVotos=null}if(!db||demo)return;S.votosOk=false;
-  const fim=()=>{S.votosOk=true;render()};
+  const fim=()=>{S.votosOk=true;renderDados()};
   if(isAdmin)unsubVotos=db.collection('votos').onSnapshot(snap=>{const m={};snap.docs.forEach(x=>m[x.id]=x.data());S.votos=withPending('votos',m);fim()},e=>console.warn(e));
   else unsubVotos=db.doc('votos/'+myId).onSnapshot(snap=>{S.votos={...(S.votos||{}),[myId]:snap.exists?snap.data():undefined};if(!snap.exists)delete S.votos[myId];fim()},e=>console.warn(e))}
-window.pararPelada=function(){if(db&&db.unsubs)db.unsubs.splice(0).forEach(u=>{try{u()}catch(e){}});db=null;ready=false;demo=false;REAL=null};
-window.atualizarDuvidas=function(){if(!ready)return;render();};
-window.atualizarGrupo=function(g){GRUPO=g;const adm=SUP||!!(g&&(g.admins||[]).includes(myId));if(adm!==isAdmin){isAdmin=adm;ouvirVotos();ouvirResp();ouvirSugestoes();if(!adm&&['avisos','caixa'].includes(UI.tab))UI.tab='jogo'}render();renderAdmins()};
+window.pararPelada=function(){if(db&&!demo)recusaTodas();if(db&&db.unsubs)db.unsubs.splice(0).forEach(u=>{try{u()}catch(e){}});db=null;ready=false;demo=false;REAL=null};
+window.atualizarDuvidas=function(){if(!ready)return;renderDados();};
+window.atualizarGrupo=function(g){GRUPO=g;const adm=SUP||!!(g&&(g.admins||[]).includes(myId));if(adm!==isAdmin){isAdmin=adm;ouvirVotos();ouvirResp();ouvirSugestoes();if(!adm&&['avisos','caixa'].includes(UI.tab))UI.tab='jogo'}renderDados();renderAdmins()};
 window.abrirDemo=function(){window.pararPelada();SUP=false;S={config:null,jog:{},pel:{},caixa:{},avisos:{},feed:null,pres:{},locais:{},mural:null,membros:{},votos:{},avals:{}};myId=null;isAdmin=true;GRUPO={codigo:'DEMO01',admins:[]};ready=true;startDemo()};
 /* ---------- PDF da prestação de contas (gerador próprio, sem biblioteca) ---------- */
 const PDF_W={r:[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584],
@@ -3774,7 +3893,7 @@ function pdfCampeonato(pid){const p=S.pel[pid];if(!p)return null;const c=cfg(),T
       lin.forEach((t,k)=>{const ti=i+k,x0=M+k*(CW+GAP);let y=P.y;P.ret(x0,y,CW,h,{stroke:LINHA});P.ret(x0,y,CW,17,{fill:CLARO});ponto(x0+7,y+12,ti,7);P.txt(nT(ti),x0+18,y+12,{sz:9,b:true,w:CW-24});y+=20;
         [t.gk,...t.ids].filter(id=>id&&S.jog[id]).forEach(id=>{P.txt(nm(id)+(id===t.gk?' (G)':''),x0+8,y+9,{sz:8.5,w:CW-14});y+=LH})});P.y+=h+GAP}}
   // destaques e resumo
-  const dq=[['mvp','Craque'],['art','Artilheiro'],['gar','Garçom'],['def','Xerife'],['gol','Melhor goleiro']].filter(([k])=>pr[k]).map(([k,n])=>[n,nm(pr[k])]);
+  const dq=[['mvp','Craque'],['art','Artilheiro'],['gar','Garçom'],['def','Xerife'],['gol','Melhor goleiro']].filter(([k])=>pr[k]).map(([k,n])=>{const g=ganhadores(p,pid,k);return[g.length>1?plPremio(k,2):n,listaE(g.map(nm))]});
   const fe=J.filter(g=>!g.bye&&feito(g)),gols=sum(fe.map(g=>(g.ga||0)+(g.gb||0)));
   const res=[['Jogos disputados',`${fe.length} de ${J.filter(g=>!g.bye).length}`],['Gols',String(gols)],['Média por jogo',fe.length?(gols/fe.length).toFixed(1).replace('.',','):'-']];
   secao(dq.length?'DESTAQUES E RESUMO':'RESUMO');{const GAP=12,TW=dq.length?(LW-GAP)/2:LW,RH=16,n=Math.max(dq.length,res.length);

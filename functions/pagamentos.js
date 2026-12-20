@@ -30,6 +30,16 @@ function isoRecife(ms) { const d = new Date(ms - 3 * 3600e3); return d.toISOStri
 function stPag(x) { if (!x) return null; if (x === true) return { s: 'pago' }; return x.s ? x : null; }
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
+// por que o Mercado Pago recusou a conexão: uma palavra só, sem dado de ninguém, para o app explicar e para o Painel do dono → Erros
+function motivoOAuth(status, j) {
+  const t = `${(j && j.error) || ''} ${(j && j.message) || ''}`.toLowerCase();
+  if (/code_verifier|code verifier|pkce|code_challenge/.test(t)) return 'pkce';
+  if (/redirect/.test(t)) return 'endereco';
+  if (/invalid_client|client_secret|client_id|unauthorized_client/.test(t)) return 'credencial';
+  if (/invalid_grant/.test(t)) return 'codigo';
+  return 'outro' + (Number(status) || '');
+}
+
 module.exports = db => {
   const erro = (m, http) => Object.assign(new Error(m), { http });
   async function plataforma() {
@@ -39,7 +49,7 @@ module.exports = db => {
   async function trocaOAuth(corpo) {
     const r = await fetch(MP + '/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(corpo) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.access_token) { logger.error('mp oauth', r.status, j.message || j.error); throw erro('O Mercado Pago não liberou a conta.', 502); }
+    if (!r.ok || !j.access_token) { logger.error('mp oauth', r.status, j.message || j.error); throw Object.assign(erro('O Mercado Pago não liberou a conta.', 502), { motivo: motivoOAuth(r.status, j) }); }
     return { token: j.access_token, refresh: j.refresh_token || null, expira: Date.now() + (Number(j.expires_in) || 15552000) * 1000, mpUser: j.user_id != null ? String(j.user_id) : null };
   }
   // chave da conta do grupo; renova sozinha quando está perto de vencer (vale ~6 meses)
@@ -216,21 +226,24 @@ module.exports = db => {
 
   // o Mercado Pago volta para cá depois que o administrador autoriza
   const mpRetorno = onRequest({ maxInstances: 5 }, async (req, res) => {
-    const volta = r => res.redirect(302, URL_APP + '?mp=' + r);
+    const volta = (r, m) => res.redirect(302, URL_APP + '?mp=' + r + (m ? '&mpe=' + m : ''));
     try {
       const code = String(req.query.code || ''), estado = String(req.query.state || '');
-      if (!code || !/^[a-f0-9]{36}$/.test(estado)) return volta('erro');
+      if (!code) { logger.warn('mp volta sem código', String(req.query.error || '').slice(0, 60)); return volta('erro', 'negou'); }
+      if (!/^[a-f0-9]{36}$/.test(estado)) return volta('erro', 'estado');
       const eRef = db.doc(`servidor/mp/estados/${estado}`), e = (await eRef.get()).data();
-      await eRef.delete().catch(() => { });
-      if (!e || Date.now() - e.criadoEm > 30 * 60e3) return volta('erro');
+      if (e && e.ok) return volta('ok'); // o navegador abriu o mesmo endereço duas vezes: já tinha dado certo
+      if (!e) return volta('erro', 'estado');
+      if (Date.now() - e.criadoEm > 30 * 60e3) { await eRef.delete().catch(() => { }); return volta('erro', 'demorou'); }
       const P = await plataforma();
       const n = await trocaOAuth({ client_id: P.id, client_secret: P.segredo, grant_type: 'authorization_code', code, redirect_uri: URL_RETORNO });
       await db.doc(`grupos/${e.gid}/segredos/mp`).set({ ...n, via: 'oauth', em: Date.now(), por: e.uid });
       const conta = await dadosConta(n.token, e.gid);
       await db.doc(`grupos/${e.gid}/config/geral`).set({ mpConectadoEm: Date.now(), mpTaxaApp: P.comissao, mpTeste: false, mpDono: null, mpDonoJid: null, mpConta: conta || null }, { merge: true });
+      await eRef.set({ ok: true }, { merge: true }).catch(() => { });
       logger.info('mp conectado', e.gid, n.mpUser);
       volta('ok');
-    } catch (err) { logger.error(err); volta('erro'); }
+    } catch (err) { logger.error(err); volta('erro', err.motivo || 'interno'); }
   });
 
   /* Comissão do app (1%) de cada grupo nos Pix aprovados no mês, com os dados do organizador (tomador da nota).
@@ -257,3 +270,4 @@ module.exports = db => {
 
   return { criarPix, mpWebhook, mpConectar, mpRetorno, interno: { comissoesDoMes, usuario } };
 };
+module.exports.motivoOAuth = motivoOAuth;

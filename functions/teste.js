@@ -160,20 +160,74 @@ t('encerrada sozinha sem sinal: não avisa resultado nem cobra; com sinal ou com
   for (const x of [{ times: [{ ids: ['jA'] }] }, { stats: { jA: { g: 1 } } }, { aval: { jA: { m: 4, n: 2 } } }, { aconteceu: true }, { encAuto: false }]) assert.strictEqual(R.semSinal({ ...p, ...x }), false);
   assert.strictEqual(R.semSinal({ ...p, aval: {}, stats: { jA: { g: 0 } } }), true); assert.strictEqual(R.semSinal({ ...p, times: [{ ids: ['jA'] }], aconteceu: false }), true);
   const man = { data: '2026-10-10', jogaram: ['jA'] }; assert.strictEqual(R.pelAtualizada(man, { ...man, aval: {}, avalEm: 9 }, 'p1', ctx).length, 0); // votação sem nenhum voto
-  const q = R.perguntaAconteceu(p, 'p1', ctx); assert.strictEqual(q.length, 1); assert.match(q[0].titulo, /aconteceu/);
 });
 t('recado do app com pelada leva os botões Vou / Não vou', () => {
   const av = R.muralAtualizado({ items: [] }, { items: [{ id: 'm1', titulo: 'Convocação', txt: 'Bora!', p: 'p1' }, { id: 'm2', titulo: 'Oi', txt: 'Recado' }] }, ctx);
   assert.deepStrictEqual(av[0].rsvp, { g: ctx.gid, p: 'p1' }); assert.ok(!av[1].rsvp);
 });
-t('pelada esquecida: lembra 1 h depois do fim, encerra 12 h depois e a tela inicial só vê o que está marcado', () => {
+t('pelada aberta depois do fim: lembra 1 h, 12 h e 3 dias depois, nunca encerra sozinha, e a tela inicial só vê o que está marcado', () => {
   const p = { data: '2026-10-10', hora: '18:00', horaFim: '19:00', status: 'aberta' }, fim = Date.parse('2026-10-10T19:00:00-03:00');
-  assert.ok(!R.lembEncerrar(p, ctx.cfg, fim + 30 * 60e3)); assert.ok(R.lembEncerrar(p, ctx.cfg, fim + 61 * 60e3)); assert.ok(!R.lembEncerrar({ ...p, lembEnc: 1 }, ctx.cfg, fim + 2 * 36e5));
-  assert.ok(!R.encerrarJa(p, ctx.cfg, fim + 11 * 36e5)); assert.ok(R.encerrarJa(p, ctx.cfg, fim + 12 * 36e5)); assert.ok(!R.encerrarJa({ ...p, status: 'encerrada' }, ctx.cfg, fim + 99 * 36e5));
-  assert.ok(R.encerrarJa({ data: '2026-10-09', hora: '16:00', horaFim: '17:00', status: 'aberta' }, ctx.cfg, Date.parse('2026-11-30T20:00:00-03:00')));
-  const av = R.avisoEncerrar(p, 'p1', ctx); assert.deepStrictEqual(av[0].para, ['uA']); assert.match(av[0].texto, /sáb 10\/10 já acabou.*encerra sozinho dom 11\/10 às 07:00/);
+  const H = 36e5, L = (x, h) => R.lembEncerrar({ ...p, ...x }, ctx.cfg, fim + h * H);
+  assert.deepStrictEqual([L({}, .5), L({}, 1.1), L({ lembEnc: 1 }, 2), L({ lembEnc: 1 }, 12.1), L({ lembEnc: 1, lembEncN: 2 }, 20), L({ lembEnc: 1, lembEncN: 2 }, 73), L({ lembEnc: 1, lembEncN: 3 }, 999), L({ status: 'encerrada' }, 99)], [0, 1, 0, 2, 0, 3, 0, 0]);
+  assert.ok(!R.encerrarJa); assert.ok(!/encAuto: true \}\)/.test(require('fs').readFileSync(__dirname + '/index.js', 'utf8').replace(/semSinal.*/g, '')));
+  const av = R.avisoEncerrar(p, 'p1', ctx); assert.deepStrictEqual(av[0].para, ['uA']); assert.match(av[0].texto, /sáb 10\/10 já acabou/); assert.ok(!/sozinh/.test(av[0].texto));
   const r = R.abertasResumo({ b: { data: '2026-10-17', hora: '08:00', status: 'aberta' }, a: p, c: { data: '2026-10-01', status: 'encerrada' } }, ctx.cfg);
   assert.deepStrictEqual(r.map(x => x.p), ['a', 'b']); assert.strictEqual(r[0].f, fim);
+});
+t('aniversário: quem está em dois grupos com a pessoa recebe um aviso só', () => {
+  const M = { niver: '12-18', apelido: 'Zeca' }, hoje = '2026-12-18';
+  const lote = (gid, nome, membros, cfg = {}) => { const c = { cfg: { nome, ...cfg }, membros }; return { gid, cfg: c.cfg, avisos: R.aniversarios(c, hoje) }; };
+  const A = lote('g1', 'Pelada A', { uZ: M, u1: {}, u2: {} }), B = lote('g2', 'Pelada B', { uZ: M, u1: {}, u3: {} });
+  const r = R.juntarAniversarios([A, B]), de = u => r.filter(x => x.aviso.para.includes(u));
+  for (const u of ['u1', 'u2', 'u3']) assert.strictEqual(de(u).length, 1, u);
+  assert.strictEqual(de('u1')[0].aviso.texto, 'Pelada A e Pelada B: mande os parabéns para Zeca. 🎉');
+  assert.strictEqual(de('u2')[0].aviso.texto, 'Pelada A: mande os parabéns para Zeca. 🎉');
+  assert.strictEqual(de('u3')[0].aviso.texto, 'Pelada B: mande os parabéns para Zeca. 🎉');
+  // dois aniversariantes no mesmo dia continuam sendo dois avisos
+  assert.strictEqual(R.juntarAniversarios([lote('g1', 'Pelada A', { uZ: M, uY: { niver: '12-18', apelido: 'Beto' }, u1: {} })]).filter(x => x.aviso.para.includes('u1')).length, 2);
+  // texto próprio de um dos grupos continua valendo, com os dois nomes
+  const C = lote('g3', 'Pelada C', { uZ: M, u1: {} }, { textos: { niver: { t: 'Parabéns, [nome]!', x: 'Galera da [grupo]' } } });
+  const q = R.juntarAniversarios([A, C]).find(x => x.aviso.para.includes('u1')), f = require('./modelos').aplicar(q.aviso, q.cfg.textos);
+  assert.strictEqual(f.titulo, 'Parabéns, Zeca!'); assert.strictEqual(f.texto, 'Galera da Pelada A e Pelada C');
+  // três grupos, ordem e nomes
+  assert.match(R.juntarAniversarios([A, B, C]).find(x => x.aviso.para.includes('u1')).aviso.texto, /^Pelada A, Pelada B e Pelada C:/);
+});
+t('tocar no aviso abre o assunto certo', () => {
+  assert.strictEqual(R.destinoAviso('mural-mabc', 'g1'), '?abrir=grupo&g=g1&v=recado&i=mabc');
+  assert.strictEqual(R.destinoAviso('notas-p1', 'g1'), '?abrir=grupo&g=g1&v=notas&i=p1');
+  assert.strictEqual(R.destinoAviso('times-p1', 'g1'), '?abrir=grupo&g=g1&v=times');
+  assert.strictEqual(R.destinoAviso('niver-u-2026-12-18', 'g1'), ''); assert.strictEqual(R.destinoAviso('mural-m1', undefined), '');
+  const m = R.muralAtualizado({ items: [] }, { items: [{ id: 'm9', titulo: 'Cobrança', txt: 'oi' }] }, { ...ctx, gid: 'g1' })[0];
+  assert.match(R.destinoAviso(m.tag, 'g1'), /v=recado&i=m9$/);
+});
+t('app da loja e site no mesmo tipo de celular: um aviso só', () => {
+  const web = [{ ua: 'Mozilla/5.0 (iPhone; CPU)' }, { ua: 'Mozilla/5.0 (Linux; Android 14)' }, { ua: 'Mozilla/5.0 (Windows NT 10.0)' }];
+  assert.deepStrictEqual(R.semRepetir(web, ['Mozilla/5.0 (iPhone; X)']).length, 2);
+  assert.deepStrictEqual(R.semRepetir(web, []).length, 3); assert.deepStrictEqual(R.semRepetir(web, [undefined]).length, 3);
+});
+t('cobrar no app: só quem deve recebe, e só a própria cobrança', () => {
+  const C = { ...ctx, gid: 'g1', cfg: { ...ctx.cfg, usarCaixa: true, mensal: 80, vencMens: 10, mpConectadoEm: 1 }, pel: {},
+    jog: { jA: { nome: 'Admin Um', apelido: 'Adm', tipo: 'mensalista' }, jB: { nome: 'João Silva', apelido: 'Joãozinho', tipo: 'mensalista' }, jC: { nome: 'Carlos Lima', tipo: 'diarista' }, jD: { nome: 'Sem Conta', tipo: 'mensalista' } },
+    caixa: { '2026-12': { mens: { jA: { s: 'pago' } }, extras: { x1: { nome: 'Churrasco', v: 20, venc: '2026-12-26', quem: ['jB', 'jC'] } } } } };
+  const r = R.cobrancaPedida(null, { id: 'c1', t: 1 }, C, '2026-12-20'), de = u => r.find(x => x.para[0] === u);
+  assert.deepStrictEqual(r.map(x => x.para).sort(), [['uB'], ['uC']]); // quem pagou (uA) não recebe
+  assert.match(de('uB').texto, /Total de R\$ 100,00[^]*Mensalidade de dezembro: R\$ 80,00\n[^]*Churrasco: R\$ 20,00, vence em 26\/12\nToque para pagar com Pix/);
+  assert.strictEqual(de('uC').texto, 'Churrasco: R$ 20,00, vence em 26/12. Toque para pagar com Pix.'); assert.strictEqual(de('uC').pagar, 'g1');
+  for (const x of r) assert.ok(!/Joãozinho|João|Carlos|Adm|Sem Conta/.test(x.titulo + x.texto), 'sem nome de ninguém');
+  assert.strictEqual(R.cobrancaPedida({ id: 'c1' }, { id: 'c1' }, C, '2026-12-20').length, 0);
+  assert.match(R.cobrancaPedida(null, { id: 'c2' }, { ...C, cfg: { ...C.cfg, mpConectadoEm: 0 } }, '2026-12-20')[0].texto, /Combine o pagamento/);
+});
+t('nenhuma função do app com nome repetido (a segunda apagava a primeira, sem erro)', () => {
+  for (const f of ['core.js', 'app.js']) {
+    const ns = [...require('fs').readFileSync(require('path').join(__dirname, '../app', f), 'utf8').matchAll(/^(?:async )?function ([\w$]+)/gm)].map(m => m[1]);
+    assert.deepStrictEqual(ns.filter((x, i) => ns.indexOf(x) !== i), [], f);
+  }
+});
+t('Mercado Pago: o motivo da recusa vira uma palavra', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, 'pagamentos.js'), 'utf8'), i = src.indexOf('function motivoOAuth'), m = new Function(src.slice(i, src.indexOf('\nmodule.exports = db')) + ';return motivoOAuth')();
+  assert.strictEqual(m(400, { error: 'invalid_client', message: 'invalid client_id or client_secret' }), 'credencial');
+  assert.strictEqual(m(400, { error: 'invalid_grant', message: 'code_verifier is required' }), 'pkce');
+  assert.strictEqual(m(400, { error: 'invalid_grant' }), 'codigo'); assert.strictEqual(m(500, {}), 'outro500');
 });
 console.log(`\n${n} testes passaram.`);
 

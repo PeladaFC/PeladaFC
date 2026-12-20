@@ -11,7 +11,10 @@ function jogou(p, jog) {
   return (p.times || []).flatMap(t => (t.gk ? [t.gk] : []).concat(t.ids || [])).concat((p.goleiros || []).filter(id => jog[id]));
 }
 function nota(p, j) { const a = p.aval && p.aval[j]; if (a && a.n >= MIN_VOTOS) return a.m * 2; const n = ((p.stats || {})[j] || {}).n; return typeof n === 'number' ? n : null; }
+// antes de a votação fechar não sai prêmio nenhum (quando ela fecha, a carta é refeita); sem apuração, vale depois de 3 dias
+const saiu = p => !!p.aval || Date.now() - Date.parse(p.data + 'T12:00:00-03:00') > 3 * 864e5;
 function premios(p, jog) {
+  if (!saiu(p)) return Object.fromEntries(PREM.map(k => [k, []]));
   const nm = id => String((jog[id] || {}).apelido || (jog[id] || {}).nome || ''), pr = { ...(p.premios || {}) }, st = p.stats || {}, ids = jogou(p, jog).filter(id => jog[id]);
   const rk = ids.map(id => ({ id, n: nota(p, id), v: ((p.aval || {})[id] || {}).n || 0 })).sort((x, y) => (y.n ?? -1) - (x.n ?? -1) || y.v - x.v || nm(x.id).localeCompare(nm(y.id))).filter(x => x.n != null);
   if (p.aval && rk.length >= 2) { if (!pr.mvp) pr.mvp = rk[0].id; if (!pr.per) pr.per = rk[rk.length - 1].id; }
@@ -19,14 +22,18 @@ function premios(p, jog) {
   if (!pr.art) pr.art = top('g'); if (!pr.gar) pr.gar = top('a');
   if (!pr.def && p.aval) { const d = rk.find(x => XERIFE.includes((jog[x.id] || {}).pos)); if (d) pr.def = d.id; }
   if (!pr.gol && p.aval) { const d = rk.find(x => (jog[x.id] || {}).pos === 'GOL'); if (d) pr.gol = d.id; }
-  return pr;
+  // artilheiro e garçom divididos entre os empatados, até 3 (igual a ganhadores() no app)
+  const varios = {}; for (const k of PREM) varios[k] = pr[k] ? [pr[k]] : [];
+  for (const [k, f] of [['art', 'g'], ['gar', 'a']]) { if ((p.premios || {})[k] || !pr[k]) continue; const mx = (st[pr[k]] || {})[f] || 0;
+    varios[k] = ids.filter(id => ((st[id] || {})[f] || 0) === mx && mx > 0).sort((a, b) => (nota(p, b) ?? 0) - (nota(p, a) ?? 0) || nm(a).localeCompare(nm(b))).slice(0, 3); }
+  return varios;
 }
 function somar(pel, jog, jid, ano) {
   const s = { j: 0, g: 0, a: 0, mvp: 0, premios: 0 };
   for (const x of pel) { if (ano && !x.p.data.startsWith(ano)) continue;
     if (x.ids.includes(jid)) s.j++;
     const t = (x.p.stats || {})[jid] || {}; s.g += t.g || 0; s.a += t.a || 0;
-    for (const k of PREM) if (x.pr[k] === jid) { if (k === 'mvp') s.mvp++; else if (k !== 'per') s.premios++; } }
+    for (const k of PREM) if (x.pr[k].includes(jid)) { if (k === 'mvp') s.mvp++; else if (k !== 'per') s.premios++; } }
   // gols de fora das peladas só somam (desconto antigo não tira o que foi lançado numa pelada)
   let g = 0, a = 0; for (const [m, aj] of Object.entries((jog[jid] || {}).ajustes || {})) if (!ano || m.startsWith(ano)) { g += aj.g || 0; a += aj.a || 0; }
   s.g += Math.max(0, g); s.a += Math.max(0, a);

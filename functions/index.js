@@ -97,14 +97,15 @@ async function enviarPara(uids, aviso) {
   let ok = 0, mortos = 0;
   await Promise.all(lista.map(async uid => {
     const payload = payloadDe(uid);
-    const subs = await db.collection(`users/${uid}/push`).get();
-    await Promise.all(subs.docs.map(async d => {
-      const s = d.data();
-      if (s.fcm) { const r = await enviarFcm(s.fcm, JSON.parse(payload)); if (r === 'ok') ok++; else if (r === 'morto') { mortos++; await d.ref.delete().catch(() => {}); } return; }
-      if (!s.endpoint) return;
+    const subs = (await db.collection(`users/${uid}/push`).get()).docs.map(d => ({ ref: d.ref, ...d.data() })), entregues = [];
+    // primeiro o app da loja; o site só recebe se for outro tipo de aparelho (senão o aviso chegava em dobro)
+    await Promise.all(subs.filter(s => s.fcm).map(async s => {
+      const r = await enviarFcm(s.fcm, JSON.parse(payload)); if (r === 'ok') { ok++; entregues.push(s.ua); } else if (r === 'morto') { mortos++; await s.ref.delete().catch(() => {}); }
+    }));
+    await Promise.all(R.semRepetir(subs.filter(s => !s.fcm && s.endpoint), entregues).map(async s => {
       try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, { TTL: 86400, urgency: 'high' }); ok++; }
       catch (e) {
-        if (e.statusCode === 404 || e.statusCode === 410) { mortos++; await d.ref.delete().catch(() => {}); }
+        if (e.statusCode === 404 || e.statusCode === 410) { mortos++; await s.ref.delete().catch(() => {}); }
         else logger.warn('falha ao enviar', uid, e.statusCode, e.body);
       }
     }));
@@ -132,7 +133,10 @@ function tipoAviso(a) { if (a.tipo) return a.tipo; const t = String(a.tag || '')
 const MODELOS = require('./modelos');
 async function enviarTodos(avisos, ctx) {
   const off = (ctx && ctx.cfg && ctx.cfg.pushOff) || {}, textos = (ctx && ctx.cfg && ctx.cfg.textos) || null;
-  for (const a of avisos) if (a && a.para && a.para.length && !off[tipoAviso(a)]) await enviarPara(a.para, MODELOS.aplicar(a, textos));
+  for (const a of avisos) if (a && a.para && a.para.length && !off[tipoAviso(a)]) {
+    const dest = !a.url && ctx && R.destinoAviso(a.tag, ctx.gid); // tocar no aviso abre direto o assunto, dentro do grupo
+    await enviarPara(a.para, { ...MODELOS.aplicar(a, textos), ...(dest ? { url: URL_APP + dest } : {}) });
+  }
 }
 
 /* ---------- "Vou" / "Não vou" direto da notificação (Android) ----------
@@ -237,6 +241,11 @@ exports.pushMembroNovo = onDocumentCreated('grupos/{gid}/membros/{uid}', async e
 exports.pushMural = onDocumentWritten('grupos/{gid}/mural/{doc}', async ev => {
   const a = ev.data.before.exists ? ev.data.before.data() : null, b = ev.data.after.exists ? ev.data.after.data() : null;
   if (!b) return;
+  if (ev.params.doc === 'cobranca') { // "Cobrar no app": cada devedor recebe só a própria cobrança
+    if (a && a.id === b.id) return;
+    const cx = await contexto(ev.params.gid, { pres: true, jog: true, pel: true, caixa: true, membros: true });
+    return enviarTodos(R.cobrancaPedida(a, b, cx, new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10)), cx);
+  }
   const ctx = await contexto(ev.params.gid, { membros: true });
   await enviarTodos(R.muralAtualizado(a, b, ctx), ctx);
 });
@@ -294,13 +303,10 @@ async function cuidarAbertas(g, agora) {
   const pel = {}; let ctx = null;
   for (const d of ps.docs) {
     const p = d.data();
-    if (R.encerrarJa(p, cfg, agora)) { await d.ref.update({ status: 'encerrada', encerradaEm: agora, encAuto: true });
-      if (R.semSinal({ ...p, encAuto: true })) { const vs = await g.ref.collection('votos').get(); // voto também é sinal de que aconteceu
-        if (!vs.docs.some(x => Object.keys((x.get('v') || {})[d.id] || {}).length)) { if (!ctx) ctx = await contexto(g.id); await enviarTodos(R.perguntaAconteceu(p, d.id, ctx), ctx); } }
-      continue; } // quem jogou e a divisão o app do administrador completa
     pel[d.id] = p;
-    if (R.lembEncerrar(p, cfg, agora)) {
-      await d.ref.update({ lembEnc: agora }); // marca antes de enviar: nunca avisa duas vezes
+    const nl = R.lembEncerrar(p, cfg, agora);
+    if (nl) {
+      await d.ref.update({ lembEnc: agora, lembEncN: nl }); // marca antes de enviar: nunca avisa duas vezes
       if (!ctx) ctx = await contexto(g.id);
       await enviarTodos(R.avisoEncerrar(p, d.id, ctx), ctx);
     }
@@ -313,7 +319,7 @@ async function cuidarAbertas(g, agora) {
 exports.pushPrazoMensalistas = onSchedule({ schedule: 'every 15 minutes', timeZone: 'America/Recife', maxInstances: 1 }, async () => {
   const agora = Date.now(), hoje = new Date(agora - 3 * 36e5).toISOString().slice(0, 10);
   const grupos = await db.collection('grupos').select('marcadas').get();
-  // pelada esquecida aberta: lembra os administradores 1 h depois do fim e encerra sozinha 12 h depois do fim;
+  // pelada esquecida aberta: só lembra os administradores (1 h, 12 h e 3 dias depois do fim); quem encerra é sempre uma pessoa;
   // e mantém no grupo a lista das peladas marcadas (a tela inicial só mostra o 📅 quando o administrador marcou)
   for (const g of grupos.docs) {
     try { await cuidarAbertas(g, agora); } catch (e) { logger.warn('peladas abertas', g.id, e.message); }
@@ -329,9 +335,16 @@ exports.pushPrazoMensalistas = onSchedule({ schedule: 'every 15 minutes', timeZo
   if (local.getUTCHours() >= 8) {
     const ref = db.collection('sistema').doc('rotinas');
     const vez = await db.runTransaction(async tx => { const s = await tx.get(ref); if (s.exists && s.data().niver === hoje) return false; tx.set(ref, { niver: hoje }, { merge: true }); return true; });
-    if (vez) for (const g of grupos.docs) {
-      try { const ctx = await contexto(g.id, { pres: true, jog: true, membros: true }); await enviarTodos(R.aniversarios(ctx, hoje), ctx); }
-      catch (e) { logger.warn('aniversarios', g.id, e.message); }
+    if (vez) {
+      const lotes = [];
+      for (const g of grupos.docs) {
+        try { const ctx = await contexto(g.id, { membros: true }), avisos = R.aniversarios(ctx, hoje); if (avisos.length && !(ctx.cfg.pushOff || {}).aniversario) lotes.push({ gid: g.id, avisos, cfg: ctx.cfg }); }
+        catch (e) { logger.warn('aniversarios', g.id, e.message); }
+      }
+      // quem está em dois grupos com o aniversariante recebe um aviso só
+      for (const { aviso, cfg } of R.juntarAniversarios(lotes)) {
+        try { await enviarTodos([aviso], { cfg }); } catch (e) { logger.warn('aniversarios', e.message); }
+      }
     }
   }
 });

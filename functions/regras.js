@@ -115,6 +115,18 @@ function membroNovo(m, uid, ctx) {
   const para = admins(ctx).filter(x => x !== uid); if (!para.length) return [];
   return [{ para, titulo: `👋 ${nomePelada(ctx)}`, texto: `${m.apelido || m.nome || 'Alguém'} entrou pelo convite e espera sua autorização.`, tag: 'membro-' + uid, m: 'membro', v: { nome: m.apelido || m.nome || 'Alguém', grupo: nomePelada(ctx) } }];
 }
+// Para onde o app vai quando a pessoa toca no aviso (o começo da tag diz o assunto). '' = só abre o app.
+const DESTINOS = [['mural-', 'recado'], ['notas-', 'notas'], ['times-', 'times'], ['membro-', 'elenco'], ['rodada', 'avaliar'], ['aval-', 'votar'],
+  ['cobp-', 'jogo'], ['conv-', 'jogo'], ['lib-', 'jogo'], ['exp-', 'jogo'], ['pres-', 'jogo'], ['lanc-', 'jogo'], ['enc-', 'jogo'], ['acont-', 'jogo']];
+function destinoAviso(tag, gid) {
+  const t = String(tag || ''), x = gid && DESTINOS.find(([pre]) => t.startsWith(pre)); if (!x) return '';
+  const i = ['recado', 'notas', 'votar'].includes(x[1]) ? t.slice(x[0].length) : '';
+  return `?abrir=grupo&g=${encodeURIComponent(gid)}&v=${x[1]}${i ? '&i=' + encodeURIComponent(i) : ''}`;
+}
+// Quem tem o app da loja e também o ícone antigo do site no mesmo tipo de celular recebia tudo em dobro:
+// se o aviso chegou pelo app da loja, não vai de novo pelo site. ua = navegador guardado na inscrição.
+const sistemaDe = ua => /iphone|ipad/i.test(ua || '') ? 'ios' : /android/i.test(ua || '') ? 'android' : '';
+function semRepetir(web, uasEntregues) { const s = new Set(uasEntregues.map(sistemaDe).filter(Boolean)); return web.filter(x => !s.has(sistemaDe(x.ua))); }
 function muralAtualizado(a, b, ctx) {
   const vistos = new Set(((a && a.items) || []).map(x => x.id)), out = [];
   // tira o negrito do WhatsApp (*assim*) e junta as linhas: a notificação do celular mostra o texto puro
@@ -214,6 +226,20 @@ function avisosCobranca(ctx, hoje) {
   }
   return out;
 }
+// "Cobrar no app": o administrador pede e cada devedor recebe só a própria cobrança, sem o nome de mais ninguém (mural/cobranca).
+// mensalidade: só a do mês atual, que é a que a tela de pagamento do app mostra
+function cobrancaPedida(a, b, ctx, hoje) {
+  if (!b || !b.id || (a && a.id === b.id)) return [];
+  const g = nomePelada(ctx), porU = {}, out = [], mp = mpOn(ctx.cfg);
+  for (const c of devidas(ctx, hoje)) { if (c.tipo === 'm' && c.ini.slice(0, 7) !== hoje.slice(0, 7)) continue;
+    const u = uidDoJogador(ctx, c.jid); if (u) (porU[u] = porU[u] || []).push(c); }
+  for (const [u, cs] of Object.entries(porU)) {
+    const it = cs.map(c => `${c.desc}: ${BRL(c.v)}${c.venc >= hoje ? `, vence ${c.venc === hoje ? 'hoje' : 'em ' + dBR(c.venc)}` : ''}`), tot = cs.reduce((s, c) => s + c.v, 0);
+    const texto = (cs.length === 1 ? it[0] + '.' : `Total de ${BRL(tot)}.\n${it.map(x => '• ' + x).join('\n')}\n`) + (cs.length === 1 ? ' ' : '') + (mp ? 'Toque para pagar com Pix.' : 'Combine o pagamento com o administrador.') + linhaDono(ctx, u);
+    out.push({ para: [u], titulo: `💰 Pagamento em aberto · ${g}`, texto, tag: 'cobp-' + b.id, tipo: 'cobrar-agora', ...(mp ? { pagar: ctx.gid } : {}) });
+  }
+  return out;
+}
 // cobrança extra nova: avisa quem está na lista
 function extrasNovas(a, b, ctx) {
   const out = [], g = nomePelada(ctx), ea = (a && a.extras) || {};
@@ -236,7 +262,7 @@ function cobrancaEvento(p, pid, jid, uid, ctx) {
 // início da pelada em ms (Recife, UTC-3)
 function inicioMs(p, cfg) { return new Date(`${p.data}T${horaIni(p, cfg)}:00-03:00`).getTime(); }
 // mesma conta da lista do app: a pessoa que confirma agora entra na lista ou vai para a espera?
-// Aniversário: no dia, às 10h, avisa todo o grupo (a data fica só como dia e mês no perfil de quem quis informar)
+// Aniversário: no dia, às 8h, avisa todo o grupo (a data fica só como dia e mês no perfil de quem quis informar)
 function aniversarios(ctx, hoje) {
   const md = String(hoje).slice(5, 10), out = [];
   for (const [u, m] of Object.entries(ctx.membros || {})) {
@@ -245,6 +271,25 @@ function aniversarios(ctx, hoje) {
     out.push({ para, titulo: `🎂 Hoje é aniversário de ${nome}!`, texto: `${nomePelada(ctx)}: mande os parabéns para ${nome}. 🎉`, tag: 'niver-' + u + '-' + hoje, m: 'niver', v: { nome, grupo: nomePelada(ctx) } });
   }
   return out;
+}
+// Quem está em mais de um grupo com o aniversariante recebe UM aviso só, com o nome dos grupos juntos.
+// lotes = [{ gid, avisos, cfg }] (um por grupo, já sem os que desligaram o aviso); texto próprio: vale o do primeiro grupo que tiver.
+function juntarAniversarios(lotes) {
+  const porPessoa = {};
+  for (const l of lotes) for (const a of l.avisos) for (const u of new Set(a.para)) {
+    const k = a.tag + '|' + u; (porPessoa[k] = porPessoa[k] || { u, itens: [] }).itens.push({ l, a });
+  }
+  const out = {};
+  for (const { u, itens } of Object.values(porPessoa)) {
+    const k = itens[0].a.tag + '|' + itens.map(i => i.l.gid).join(',');
+    if (!out[k]) {
+      const gs = [...new Set(itens.map(i => i.a.v.grupo))], grupo = gs.length > 1 ? gs.slice(0, -1).join(', ') + ' e ' + gs[gs.length - 1] : gs[0];
+      const a = itens[0].a, nome = a.v.nome, dono = itens.find(i => i.l.cfg && i.l.cfg.textos && i.l.cfg.textos.niver) || itens[0];
+      out[k] = { aviso: { ...a, para: [], texto: `${grupo}: mande os parabéns para ${nome}. 🎉`, v: { nome, grupo } }, cfg: dono.l.cfg || {} };
+    }
+    out[k].aviso.para.push(u);
+  }
+  return Object.values(out);
 }
 function listaCheiaPara(p, pid, ctx, jid) {
   const cfg = ctx.cfg || {}, jog = ctx.jog || {}, J = id => jog[id] || {};
@@ -260,19 +305,15 @@ function listaCheiaPara(p, pid, ctx, jid) {
   return elig.length >= vagas;
 }
 const ehDiaristaSrv = (ctx, jid) => !(ctx.cfg || {}).evento && ((ctx.jog || {})[jid] || {}).tipo === 'diarista';
-// Pelada esquecida aberta: 1 hora depois do fim lembra os administradores; 12 horas depois do fim o app encerra sozinho
-const H_LEMB_ENC = 1, H_AUTO_ENC = 12;
-function lembEncerrar(p, cfg, agora) { if (!p || !p.data || p.status === 'encerrada' || p.lembEnc) return false; const f = fimDe(p, cfg); return agora >= f + H_LEMB_ENC * 36e5 && agora < f + H_AUTO_ENC * 36e5; }
-function encerrarJa(p, cfg, agora) { return !!(p && p.data && p.status !== 'encerrada' && agora >= fimDe(p, cfg) + H_AUTO_ENC * 36e5); }
+// Pelada aberta depois do fim: só um administrador encerra (pedido do dono, 20/12/2026). O app lembra 1 hora, 12 horas e 3 dias depois do fim.
+const H_LEMB_ENC = [1, 12, 72];
+const nLembEnc = p => Number(p.lembEncN) || (p.lembEnc ? 1 : 0);
+// devolve o número do lembrete que está na hora (1, 2 ou 3) ou 0; se passou de dois, manda só o último
+function lembEncerrar(p, cfg, agora) { if (!p || !p.data || p.status === 'encerrada') return 0; const f = fimDe(p, cfg), n = H_LEMB_ENC.filter(h => agora >= f + h * 36e5).length; return n > nLembEnc(p) ? n : 0; }
 function avisoEncerrar(p, pid, ctx) {
   const para = admins(ctx); if (!para.length) return [];
-  const ate = quandoMs(fimDe(p, ctx.cfg) + H_AUTO_ENC * 36e5);
-  return [{ para, titulo: `⏰ Encerre a pelada · ${nomePelada(ctx)}`, texto: `A pelada de ${dShort(p.data)} já acabou. Confira a presença e encerre para liberar a próxima. Se ninguém encerrar, o app encerra sozinho ${ate}.`, tag: 'enc-' + pid, m: 'enc', v: { grupo: nomePelada(ctx), data: dShort(p.data), ate } }];
-}
-function perguntaAconteceu(p, pid, ctx) {
-  const para = admins(ctx); if (!para.length) return [];
-  return [{ para, titulo: `❓ Essa pelada aconteceu? · ${nomePelada(ctx)}`, texto: `Ninguém encerrou a pelada de ${dShort(p.data)}. Abra o app e responda Sim ou Não. Até lá, ela não conta como jogo nem cobra diária.`, tag: 'acont-' + pid, m: 'acont', v: { grupo: nomePelada(ctx), data: dShort(p.data) } }];
+  return [{ para, titulo: `⏰ Encerre a pelada · ${nomePelada(ctx)}`, texto: `A pelada de ${dShort(p.data)} já acabou. Lance os gols que faltam e encerre para liberar a próxima.`, tag: 'enc-' + pid, m: 'enc', v: { grupo: nomePelada(ctx), data: dShort(p.data), ate: 'quando um administrador encerrar' } }];
 }
 // peladas marcadas (ainda não encerradas), para a tela inicial mostrar só o que o administrador marcou
 function abertasResumo(pel, cfg) { return Object.entries(pel || {}).filter(([, p]) => p && p.data && p.status !== 'encerrada').sort((a, b) => a[1].data.localeCompare(b[1].data) || String(horaIni(a[1], cfg)).localeCompare(String(horaIni(b[1], cfg)))).slice(0, 4).map(([id, p]) => ({ p: id, d: p.data, h: horaIni(p, cfg), f: fimDe(p, cfg) })); }
-module.exports = { semSinal, perguntaAconteceu, lembEncerrar, encerrarJa, avisoEncerrar, abertasResumo, H_AUTO_ENC, aniversarios, inicioMs, listaCheiaPara, ehDiaristaSrv, horaIni, nomePelada, aPagar, vencidosConv, avisosVencidos, cobrancaConvocado, devidas, avisosCobranca, extrasNovas, cobrancaEvento, prazoMensChegando, lembreteMens, rodadaNova, dShort, fimDe, janelaH, pelCriada, pelMudouAlgo, pelAtualizada, presAtualizada, membroNovo, muralAtualizado, avalAbriu, avisoAval, participantes, uidsDe };
+module.exports = { cobrancaPedida, destinoAviso, semRepetir, semSinal, lembEncerrar, avisoEncerrar, abertasResumo, aniversarios, juntarAniversarios, inicioMs, listaCheiaPara, ehDiaristaSrv, horaIni, nomePelada, aPagar, vencidosConv, avisosVencidos, cobrancaConvocado, devidas, avisosCobranca, extrasNovas, cobrancaEvento, prazoMensChegando, lembreteMens, rodadaNova, dShort, fimDe, janelaH, pelCriada, pelMudouAlgo, pelAtualizada, presAtualizada, membroNovo, muralAtualizado, avalAbriu, avisoAval, participantes, uidsDe };
