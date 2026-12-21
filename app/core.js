@@ -1568,7 +1568,7 @@ function tJogo(A){
           ${UI.npQpAberta?`<div id="np-qp">${htmlQuemPaga(ativos().filter(id=>pa||J(id).tipo==='diarista').sort((a,b)=>nm(a).localeCompare(nm(b))),UI.npDesc||{},Number(String(UI.npValor??padrao).replace(',','.'))||0,'npd')}</div>`:''}
           ${pa&&UI.npModo==='total'?'':'<div class="sub" style="margin-top:4px">O total é calculado depois que a galera confirmar.</div>'}`
           :`<div class="sub" style="margin-top:6px">${pa?'Ninguém paga nada por esta pelada.':'Nesta pelada o diarista também não paga.'}</div>`}</div>`})()}
-      <button class="btn primary block btn-grande" data-act="nova-pel">Abrir lista de presença</button></div>`}
+      <button class="btn primary marcar block btn-grande" data-act="nova-pel">Marcar pelada e abrir lista</button></div>`}
     return h+(A?painelAvAdmin():'')+renderHist(A);
   }
   const[pid,p]=cur,l=lista(p);
