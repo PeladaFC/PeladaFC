@@ -4,7 +4,9 @@
    Os jogadores que estão em mais de um grupo servem de ponte para descobrir a generosidade de cada grupo.
    Grupo sem ponte fica com generosidade 0 (nada a corrigir). */
 'use strict';
-const LAMBDA = 0.5;    // puxa a generosidade para 0 quando há poucas pontes
+const LAMBDA = 0.5;    // freio: puxa a generosidade para 0 quando há poucas pontes
+// freio por grupo (Felipe, 20/12/2026): forte com 1 ponte, mais fraco com 2, quase solto com 3 ou mais
+const freio = np => (np >= 3 ? 0.1 : np === 2 ? 0.3 : LAMBDA);
 const ITER = 40;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -17,9 +19,10 @@ function calibrar(obs) {
   const porG = {}; for (const o of obs) (porG[o.g] = porG[o.g] || []).push(o);
   const media = (L, f) => { let t = 0, w = 0; for (const o of L) { t += f(o) * o.w; w += o.w; } return w ? t / w : 0; };
   for (const k in porU) nivel[k] = media(porU[k], o => o.ovr);
+  const np = {}; for (const g in porG) np[g] = new Set(porG[g].filter(o => porU[chave(o)].length >= 2).map(chave)).size;
   for (let it = 0; it < ITER; it++) {
     // só quem joga em mais de um grupo informa a generosidade (quem está num grupo só não diz nada sobre a régua)
-    for (const g in porG) { let t = 0, w = 0; for (const o of porG[g]) { if (porU[chave(o)].length < 2) continue; t += (o.ovr - nivel[chave(o)]) * o.w; w += o.w; } gen[g] = t / (w + LAMBDA); }
+    for (const g in porG) { let t = 0, w = 0; for (const o of porG[g]) { if (porU[chave(o)].length < 2) continue; t += (o.ovr - nivel[chave(o)]) * o.w; w += o.w; } gen[g] = t / (w + freio(np[g])); }
     for (const k in porU) nivel[k] = media(porU[k], o => o.ovr - gen[o.g]);
   }
   return { nivel, gen, porU };
