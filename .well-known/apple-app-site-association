@@ -1,9 +1,12 @@
 {
   "applinks": {
     "details": [{
-      "appIDs": ["PREENCHER_TEAM_ID.br.com.pelotafc.app"],
-      "components": [{ "/": "/app/*", "comment": "links do app: convite, presença (Vou / Não vou), parceiro" }]
+      "appIDs": ["B3Y5PUTGW8.br.com.pelotafc.app"],
+      "components": [
+        { "/": "/app", "comment": "app" },
+        { "/": "/app/*", "comment": "links do app: convite (?c=), presença Vou / Não vou (?p=), parceiro, volta do Mercado Pago" }
+      ]
     }]
   },
-  "webcredentials": { "apps": ["PREENCHER_TEAM_ID.br.com.pelotafc.app"] }
+  "webcredentials": { "apps": ["B3Y5PUTGW8.br.com.pelotafc.app"] }
 }

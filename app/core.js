@@ -1460,10 +1460,13 @@ const PAUSA_ACTS=new Set(['np-abrir','nova-pel','sortear']);
 function tarjaPlano(){const f=planoAgora();
   const dono=GRUPO&&GRUPO.dono===myId;
   if(f.fase==='livre'&&f.antigo&&dono&&f.ate&&f.ate-Date.now()<30*864e5&&!((GRUPO.plano||{}).ate>Date.now())){const d=new Date(f.ate);
-    return`<div class="banner plano-aviso"><span><b>Grátis até ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}.</b> Depois, para continuar marcando peladas e sorteando os times, o grupo custa R$ 19,90 por mês.</span><button class="btn primary" data-act="assinar">Assinar</button></div>`}
+    return`<div class="banner plano-aviso"><span><b>Grátis até ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}.</b> Depois, para continuar marcando peladas e sorteando os times, o grupo custa R$ 19,90 por mês.${assinRodape()}</span><button class="btn primary" data-act="assinar">Assinar</button></div>`}
   if(f.fase!=='limitado')return'';
   const usado=!!(GRUPO&&GRUPO.gratisUsado);
-  return`<div class="banner plano-pausa"><span><b>Grupo pausado.</b> ${dono?`Assine por R$ 19,90 por mês para voltar a marcar peladas e sortear os times.${f.antigo?' Os 3 meses grátis deste grupo terminaram.':usado?' Os 30 dias grátis deste grupo já foram usados.':''}`:ADM()?'O dono do grupo precisa assinar para voltar a marcar peladas e sortear.':'O grupo volta quando o administrador renovar.'}</span>${dono?'<button class="btn primary" data-act="assinar">Assinar</button>':''}</div>`}
+  return`<div class="banner plano-pausa"><span><b>Grupo pausado.</b> ${dono?`Assine por R$ ${window.PRECO_LOJA?window.PRECO_LOJA():'19,90'} por mês para voltar a marcar peladas e sortear os times.${f.antigo?' Os 3 meses grátis deste grupo terminaram.':usado?' O período grátis deste grupo já foi usado.':''}`:ADM()?'O dono do grupo precisa assinar para voltar a marcar peladas e sortear.':'O grupo volta quando o administrador renovar.'}${dono?assinRodape():''}</span>${dono?'<button class="btn primary" data-act="assinar">Assinar</button>':''}</div>`}
+// o que a Apple pede perto do botão de assinar: renovação automática, onde cancelar, Termos, Privacidade e "Restaurar"
+function assinRodape(){const loja=window.lojaDaAssinatura?window.lojaDaAssinatura():'loja';
+  return`<span class="plano-leg">Assinatura mensal com renovação automática, cobrada pela ${loja}; cancele quando quiser nos ajustes da loja. <a href="/termos.html" target="_blank" rel="noopener">Termos</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a>${window.naApple&&window.naApple()?' · <a href="#" data-act="restaurar">Restaurar assinatura</a>':''}</span>`}
 function renderNav(){
   const tabs=[['jogo','Jogo'],['elenco','Elenco'],['avisos','Avisos'],['ranking','Ranking'],['caixa','Caixa']].filter(([k])=>(ADM()||!['avisos','caixa'].includes(k))&&!(k==='caixa'&&!CX()));
   if(!tabs.some(([k])=>k===UI.tab))UI.tab='jogo';
@@ -2877,6 +2880,7 @@ document.addEventListener('click',async e=>{
   const A=ADM();
   if(PAUSA_ACTS.has(act)&&planoAgora().fase==='limitado'){toast(GRUPO&&GRUPO.dono===myId?'Grupo pausado. Toque em Assinar, no topo.':'Grupo pausado: o dono do grupo precisa assinar.');return}
   if(act==='assinar'){if(window.assinarGrupo)window.assinarGrupo(GID,b);return}
+  if(act==='restaurar'){if(e&&e.preventDefault)e.preventDefault();if(window.restaurarAssinatura)window.restaurarAssinatura(GID,b);return}
   switch(act){
     case'tab':UI.tab=d.v;UI.sel=null;UI.recemPag={};try{localStorage.setItem('pelada.tab',d.v)}catch(_){};render();window.scrollTo(0,0);if(demo&&!UI.comoJogador)dicaDemo(d.v);break;
     case'sub':{if(demo&&!UI.comoJogador)dicaDemo(d.v);UI.sub=d.v;UI.sel=null;UI.confirmEnd=false;const s0=document.querySelector('.subtabs'),y0=s0?s0.getBoundingClientRect().top+window.scrollY-12:0,colado=s0&&window.scrollY>y0;render();

@@ -12,7 +12,8 @@
         "teste.js",
         "teste-nfse.mjs",
         "teste-emails.js",
-        "teste-estat.js"
+        "teste-estat.js",
+        "teste-apple.js"
       ]
     }
   ],

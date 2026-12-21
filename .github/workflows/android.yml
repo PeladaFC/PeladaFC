@@ -77,14 +77,14 @@ jobs:
         run: |
           npm install --no-audit --no-fund --loglevel=error
           npx cap add android
-          python3 preparar.py "${{ github.run_number }}" "1.0.${{ github.run_number }}" "${{ steps.seg.outputs.gs }}"
+          python3 preparar.py "${{ github.run_number }}" "1.1.${{ github.run_number }}" "${{ steps.seg.outputs.gs }}"
           npx cap sync android
 
       - name: Montar o app
         working-directory: loja/android
         run: |
           chmod +x gradlew
-          V="1.0.${{ github.run_number }}"; mkdir -p "$GITHUB_WORKSPACE/saida/play" "$GITHUB_WORKSPACE/saida/celular"
+          V="1.1.${{ github.run_number }}"; mkdir -p "$GITHUB_WORKSPACE/saida/play" "$GITHUB_WORKSPACE/saida/celular"
           if [ -n "${{ steps.seg.outputs.chave }}" ]; then
             ./gradlew --no-daemon bundleRelease assembleRelease \
               -Pandroid.injected.signing.store.file="${{ steps.seg.outputs.chave }}" \
@@ -105,7 +105,7 @@ jobs:
         if: env.TIPO == 'assinado'
         uses: actions/upload-artifact@v4
         with:
-          name: PelotaFC-1.0.${{ github.run_number }}-google-play
+          name: PelotaFC-1.1.${{ github.run_number }}-google-play
           path: saida/play/
           retention-days: 30
 
@@ -129,18 +129,18 @@ jobs:
           NOTAS: ${{ github.event.head_commit.message }}
         run: |
           N=$(printf '%s' "${NOTAS:-Versão de teste do Pelota FC.}" | head -n1 | cut -c1-480)
-          python3 loja/enviar-play.py "saida/play/PelotaFC-1.0.${{ github.run_number }}.aab" "$N"
+          python3 loja/enviar-play.py "saida/play/PelotaFC-1.1.${{ github.run_number }}.aab" "$N"
 
       - name: Guardar o app para instalar no celular (.apk)
         uses: actions/upload-artifact@v4
         with:
-          name: PelotaFC-1.0.${{ github.run_number }}-celular
+          name: PelotaFC-1.1.${{ github.run_number }}-celular
           path: saida/celular/
           retention-days: 30
 
       - name: Resumo
         run: |
-          V="1.0.${{ github.run_number }}"
+          V="1.1.${{ github.run_number }}"
           if [ "$TIPO" = "assinado" ]; then
             echo "✅ App Android $V montado e assinado (pacote br.com.pelotafc.app, versão ${{ github.run_number }})." >> "$GITHUB_STEP_SUMMARY"
             echo "Em Artifacts: PelotaFC-$V-google-play (vai para o Play Console) e PelotaFC-$V-celular (instalar direto)." >> "$GITHUB_STEP_SUMMARY"

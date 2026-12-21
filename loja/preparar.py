@@ -68,6 +68,19 @@ if 'windowSoftInputMode' in s:
 else:
     s, n = re.subn(r'(<activity\b(?:(?!>).)*?android:name="\.?MainActivity")', r'\1\n            android:windowSoftInputMode="adjustResize"', s, count=1, flags=re.S)
     if not n: print('aviso: não achei a MainActivity no AndroidManifest.xml')
+# links do site abrem o app (versão 1.1): App Links verificados pelo /.well-known/assetlinks.json do pelotafc.com.br
+if 'android:host="pelotafc.com.br"' not in s:
+    filtro = ('\n            <intent-filter android:autoVerify="true">'
+              '\n                <action android:name="android.intent.action.VIEW" />'
+              '\n                <category android:name="android.intent.category.DEFAULT" />'
+              '\n                <category android:name="android.intent.category.BROWSABLE" />'
+              '\n                <data android:scheme="https" />'
+              '\n                <data android:host="pelotafc.com.br" />'
+              '\n                <data android:path="/app" />'
+              '\n                <data android:pathPrefix="/app/" />'
+              '\n            </intent-filter>')
+    s, n = re.subn(r'(<activity\b(?:(?!</activity>).)*?android:name="(?:[\w.]*\.)?MainActivity"(?:(?!</activity>).)*?)(\s*</activity>)', lambda m: m.group(1) + filtro + m.group(2), s, count=1, flags=re.S)
+    if not n: sys.exit('Não achei a MainActivity para pôr os links do site')
 gravar(man, s)
 
 # 4) número da versão (o Google Play exige um número maior a cada envio)

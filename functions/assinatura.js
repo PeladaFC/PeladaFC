@@ -16,12 +16,27 @@
 
    Google Play: produto "grupo_mensal", plano base "mensal", oferta "gratis-30" (30 dias, cliente novo).
    A conta de serviço padrão do Firebase precisa estar convidada no Play Console com "Ver informações
-   financeiras" e "Gerenciar pedidos e assinaturas". */
+   financeiras" e "Gerenciar pedidos e assinaturas".
+
+   Apple (versão 1.1, 21/12/2026): produto "grupo_mensal" (grupo "Assinatura do grupo", R$ 19,90, 1º mês grátis).
+   Sem chave nova: o iPhone manda a compra assinada pela Apple (JWS do StoreKit 2) e o servidor confere a
+   assinatura digital até o certificado raiz da Apple (Apple Root CA - G3). As renovações, cancelamentos e
+   reembolsos chegam pelos "Avisos do servidor da App Store" (função appleAvisos; o endereço é posto na
+   App Store Connect → app → Informações do app). O app do dono também reenvia a compra ao abrir (sincronizar).
+   A Apple dá o 1º mês grátis sozinha a quem nunca assinou: grupo antigo que assina pelo iPhone ganha esse mês (decisão
+   do Felipe, 21/12/2026: aceitar, sem produto extra).
+
+   Dono com vários grupos (decisão do Felipe, 21/12/2026, caminho A): cada conta Google/Apple só tem UMA assinatura de
+   cada produto ativa. Por isso há produtos iguais em série: grupo_mensal (1º grupo), grupo_mensal_2, grupo_mensal_3…
+   No Google, cada um com o plano base "mensal" e a oferta "gratis-30"; na Apple, cada um no SEU grupo de assinaturas
+   ("Assinatura do grupo", "Assinatura do grupo 2"…), senão a Apple trata como troca de plano. O app compra o 1º livre. */
 'use strict';
 const crypto = require('crypto');
 
 const PACOTE = 'br.com.pelotafc.app';
 const PRODUTO = 'grupo_mensal';
+const ehProduto = id => /^grupo_mensal(_[2-9]|_1\d)?$/.test(String(id || '')); // grupo_mensal, grupo_mensal_2 … _19
+const RAIZ_APPLE = '63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:9B:3F:5F:A7:BE:7C:4F:5C:75:6F:30:17:B3:A8:C4:88:C3:65:3E:91:79'; // Apple Root CA - G3
 const DIA = 864e5;
 const GRATIS_ANTIGO = 90 * DIA; // grupos formados antes de ligar a cobrança: 3 meses grátis contados do dia de ligar (decisão do Felipe, 06/12/2026)
 const grupoAntigo = (g, c) => !g.criadoEm || !c.inicio || g.criadoEm < c.inicio;
@@ -37,6 +52,38 @@ function faseGrupo(g, cob, agora) {
   const p = g.plano || {};
   if ((p.ate || 0) > agora && p.st !== 'revogada') return { fase: p.teste ? 'teste' : 'ativo', ate: p.ate, renova: p.renova !== false, antigo };
   return { fase: 'limitado', ate: p.ate || null, st: p.st || null, antigo };
+}
+
+// ---- Apple: confere a assinatura digital da Apple (JWS com a corrente de certificados x5c) ----
+function lerJWS(jws, agora, raiz) {
+  const partes = String(jws || '').split('.');
+  if (partes.length !== 3) throw Object.assign(new Error('Compra da Apple inválida.'), { http: 400 });
+  const b64 = x => Buffer.from(x.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  const cab = JSON.parse(b64(partes[0]).toString('utf8'));
+  if (cab.alg !== 'ES256' || !Array.isArray(cab.x5c) || cab.x5c.length < 2) throw Object.assign(new Error('Compra da Apple inválida.'), { http: 400 });
+  const certs = cab.x5c.map(c => new crypto.X509Certificate(Buffer.from(c, 'base64')));
+  const hoje = agora || new Date();
+  for (let i = 0; i < certs.length; i++) {
+    const c = certs[i];
+    if (!(new Date(c.validFrom) <= hoje && hoje <= new Date(c.validTo))) throw Object.assign(new Error('Certificado da Apple vencido.'), { http: 400 });
+    if (i < certs.length - 1 && !(c.checkIssued(certs[i + 1]) && c.verify(certs[i + 1].publicKey))) throw Object.assign(new Error('Compra não assinada pela Apple.'), { http: 400 });
+  }
+  if (certs[certs.length - 1].fingerprint256 !== (raiz || RAIZ_APPLE)) throw Object.assign(new Error('Compra não assinada pela Apple.'), { http: 400 });
+  const ok = crypto.verify('sha256', Buffer.from(partes[0] + '.' + partes[1]), { key: certs[0].publicKey, dsaEncoding: 'ieee-p1363' }, b64(partes[2]));
+  if (!ok) throw Object.assign(new Error('Compra não assinada pela Apple.'), { http: 400 });
+  return JSON.parse(b64(partes[1]).toString('utf8'));
+}
+// transação (e, se vier, renovação e status do aviso) → plano do grupo
+function planoApple(tx, ren, status, agora) {
+  agora = agora || Date.now(); ren = ren || {};
+  let ate = Number(tx.expiresDate) || 0;
+  if (status === 4 && ren.gracePeriodExpiresDate) ate = Math.max(ate, Number(ren.gracePeriodExpiresDate));
+  const revogada = !!tx.revocationDate || status === 5;
+  const renova = ren.autoRenewStatus === undefined ? true : ren.autoRenewStatus === 1;
+  const valendo = !revogada && ate > agora;
+  const teste = tx.offerType === 1 && (tx.offerDiscountType === 'FREE_TRIAL' || Number(tx.price) === 0);
+  const st = revogada ? 'revogada' : !valendo ? 'vencida' : status === 4 ? 'atraso' : renova ? 'ok' : 'cancelada';
+  return { loja: 'apple', produto: tx.productId, st, ate, teste: valendo && teste, renova: valendo && renova, em: agora, ...(tx.environment === 'Sandbox' ? { sandbox: true } : {}) };
 }
 
 module.exports = db => {
@@ -62,7 +109,7 @@ module.exports = db => {
   // lê a assinatura na loja e traduz para o plano do grupo
   async function lerGoogle(token) {
     const s = await play('purchases/subscriptionsv2/tokens/' + encodeURIComponent(token));
-    const li = (s.lineItems || []).find(l => l.productId === PRODUTO);
+    const li = (s.lineItems || []).find(l => ehProduto(l.productId));
     if (!li) throw erro('Esta compra não é a assinatura do grupo.');
     const ate = Date.parse(li.expiryTime || '') || 0;
     const estado = String(s.subscriptionState || '').replace('SUBSCRIPTION_STATE_', '');
@@ -71,28 +118,80 @@ module.exports = db => {
     // "teste" só enquanto a fase grátis não terminou (a loja manda a oferta; no 1º mês pago ela continua no item)
     const teste = /gratis/i.test(oferta) && !!s.startTime && Date.now() < Date.parse(s.startTime) + 31 * DIA;
     if (s.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') {
-      try { await play(`purchases/subscriptions/${PRODUTO}/tokens/${encodeURIComponent(token)}:acknowledge`, 'POST'); } catch (e) { logger.warn('confirmar compra', e.message); }
+      try { await play(`purchases/subscriptions/${li.productId}/tokens/${encodeURIComponent(token)}:acknowledge`, 'POST'); } catch (e) { logger.warn('confirmar compra', e.message); }
     }
-    return { loja: 'google', st: valendo ? (estado === 'CANCELED' ? 'cancelada' : estado === 'IN_GRACE_PERIOD' ? 'atraso' : 'ok') : (estado.toLowerCase() || 'vencida'), ate, teste, renova: estado === 'ACTIVE' || estado === 'IN_GRACE_PERIOD', em: Date.now() };
+    return { loja: 'google', produto: li.productId, st: valendo ? (estado === 'CANCELED' ? 'cancelada' : estado === 'IN_GRACE_PERIOD' ? 'atraso' : 'ok') : (estado.toLowerCase() || 'vencida'), ate, teste, renova: estado === 'ACTIVE' || estado === 'IN_GRACE_PERIOD', em: Date.now() };
   }
 
-  async function registrar(uid, gid, token) {
-    if (!gid || !token) throw erro('Faltou o grupo ou a compra.');
+  // lê a compra da Apple enviada pelo iPhone
+  function lerApple(jws) {
+    const tx = lerJWS(jws);
+    if (tx.bundleId !== PACOTE || !ehProduto(tx.productId)) throw erro('Esta compra não é a assinatura do grupo.');
+    if (!tx.originalTransactionId) throw erro('Compra da Apple inválida.');
+    return tx;
+  }
+
+  async function registrar(uid, gid, compra) {
+    const c = typeof compra === 'string' ? { loja: 'google', token: compra } : (compra || {});
+    const apple = c.loja === 'apple';
+    if (!gid || !(apple ? c.jws : c.token)) throw erro('Faltou o grupo ou a compra.');
     const gs = await db.doc('grupos/' + gid).get();
     if (!gs.exists) throw erro('Grupo não encontrado.', 404);
     const g = gs.data();
     if (g.dono !== uid) throw erro('Só o dono do grupo assina.', 403);
-    const ref = db.doc('servidor/assinaturas/tokens/' + hash(token)), ja = await ref.get();
-    if (ja.exists && ja.data().gid !== gid) throw erro('Esta assinatura já é de outro grupo.', 409);
-    const plano = await lerGoogle(token);
-    const h = hash(token);
-    if (plano.teste && !g.gratisUsado && grupoAntigo(g, (await db.doc('appConfig/cobranca').get()).data() || {}))
+    const tx = apple ? lerApple(c.jws) : null;
+    const chave = apple ? 'apple:' + tx.originalTransactionId : c.token;
+    const h = hash(chave);
+    const ref = db.doc('servidor/assinaturas/tokens/' + h), ja = await ref.get();
+    if (ja.exists && ja.data().gid !== gid) throw erro(apple ? 'Esta assinatura da sua Conta Apple já está ligada a outro grupo. A Apple permite só uma assinatura do grupo por Conta Apple.' : 'Esta assinatura já é de outro grupo.', 409);
+    const plano = apple ? planoApple(tx) : await lerGoogle(c.token);
+    const antigo = grupoAntigo(g, (await db.doc('appConfig/cobranca').get()).data() || {});
+    // Google: dá para comprar sem o grátis, então recusa o grátis indevido. Apple: a loja aplica o 1º mês grátis sozinha
+    // a quem nunca assinou; recusar deixaria o dono sem saída. Aceita e anota (decisão do Felipe, 21/12/2026).
+    if (!apple && plano.teste && !g.gratisUsado && antigo)
       throw erro('Este grupo já teve os 3 meses grátis. Cancele esta assinatura na loja e assine de novo pelo app, sem o período grátis.', 409);
-    if (plano.teste && g.gratisUsado && g.gratisUsado.h !== h)
+    if (!apple && plano.teste && g.gratisUsado && g.gratisUsado.h !== h)
       throw erro('Este grupo já usou os 30 dias grátis. Cancele esta assinatura na Google Play e assine de novo pelo app, sem o período grátis.', 409);
-    await ref.set({ gid, uid, loja: 'google', produto: PRODUTO, token, em: Date.now() }, { merge: true });
+    // 30 dias grátis só no 1º grupo de cada pessoa (decisão do Felipe, 21/12/2026): marca em servidor/assinaturas/pessoas/{uid}
+    const pRef = db.doc('servidor/assinaturas/pessoas/' + uid), pes = (await pRef.get()).data() || {};
+    if (!apple && plano.teste && pes.gratis && pes.gratis !== h)
+      throw erro('Você já usou os 30 dias grátis no seu primeiro grupo. Cancele esta assinatura na Google Play e assine de novo pelo app, sem o período grátis.', 409);
+    if (apple && plano.teste && (antigo || (g.gratisUsado && g.gratisUsado.h !== h) || (pes.gratis && pes.gratis !== h))) logger.warn('apple: grátis da loja sem direito', gid);
+    if (plano.teste && !pes.gratis) await pRef.set({ gratis: h, gid, em: Date.now() }, { merge: true });
+    await ref.set(apple ? { gid, uid, loja: 'apple', produto: tx.productId, orig: tx.originalTransactionId, em: Date.now() } : { gid, uid, loja: 'google', produto: plano.produto || PRODUTO, token: c.token, em: Date.now() }, { merge: true });
     await db.doc('grupos/' + gid).update({ plano: { ...plano, por: uid }, ...(plano.teste && !g.gratisUsado ? { gratisUsado: { h, por: uid, em: Date.now() } } : {}) });
     return plano;
+  }
+
+  // iPhone: o app manda as compras da Conta Apple; atualiza as que já são deste grupo (ou liga a 1ª, se o grupo não tem)
+  async function sincronizarApple(uid, gid, lista) {
+    const g = (await db.doc('grupos/' + gid).get()).data();
+    if (!g || g.dono !== uid) throw erro('Só o dono do grupo.', 403);
+    let melhor = null;
+    for (const jws of (lista || []).slice(0, 20)) {
+      let tx; try { tx = lerApple(jws); } catch (e) { continue; }
+      const d = (await db.doc('servidor/assinaturas/tokens/' + hash('apple:' + tx.originalTransactionId)).get()).data();
+      if (d && d.gid !== gid) continue;
+      if (!melhor || Number(tx.expiresDate) > Number(melhor.tx.expiresDate)) melhor = { tx, jws };
+    }
+    if (!melhor) return null;
+    return registrar(uid, gid, { loja: 'apple', jws: melhor.jws });
+  }
+
+  // avisos da Apple (renovou, cancelou, venceu, reembolsou…): só atualiza o grupo que já tem essa compra
+  async function avisoApple(signedPayload) {
+    const n = lerJWS(signedPayload), d = n.data || {};
+    if (n.notificationType === 'TEST') return 'teste';
+    if (d.bundleId && d.bundleId !== PACOTE) return 'outro app';
+    if (!d.signedTransactionInfo) return 'sem transação';
+    const tx = lerJWS(d.signedTransactionInfo);
+    if (!ehProduto(tx.productId)) return 'outro produto';
+    const ren = d.signedRenewalInfo ? lerJWS(d.signedRenewalInfo) : null;
+    const ref = db.doc('servidor/assinaturas/tokens/' + hash('apple:' + tx.originalTransactionId)), t = (await ref.get()).data();
+    if (!t) { logger.warn('apple: aviso de compra ainda não ligada a grupo', n.notificationType); return 'sem grupo'; }
+    const plano = planoApple(tx, ren, d.status);
+    await db.doc('grupos/' + t.gid).update({ plano: { ...plano, por: t.uid } });
+    return n.notificationType + (n.subtype ? '/' + n.subtype : '');
   }
 
   // confere de novo na loja as assinaturas que vencem logo (rotina diária e quando o app pede)
@@ -100,6 +199,7 @@ module.exports = db => {
     const q = await db.collection('servidor/assinaturas/tokens').where('gid', '==', gid).get();
     if (q.empty) return null;
     const d = q.docs.map(x => x.data()).sort((a, b) => (b.em || 0) - (a.em || 0))[0];
+    if (d.loja === 'apple') return null; // Apple: atualiza pelos avisos do servidor da App Store e quando o app do dono abre
     const plano = await lerGoogle(d.token);
     await db.doc('grupos/' + gid).update({ plano: { ...plano, por: d.uid } });
     return plano;
@@ -116,7 +216,9 @@ module.exports = db => {
       const t = String(req.get('Authorization') || '').replace(/^Bearer /, '');
       let u; try { u = await admin.auth().verifyIdToken(t); } catch (e) { throw erro('Entre na sua conta de novo.', 401); }
       const b = req.body || {};
-      if (b.acao === 'registrar') return res.json({ ok: true, plano: await registrar(u.uid, b.gid, b.token) });
+      if (b.acao === 'registrar') return res.json({ ok: true, plano: await registrar(u.uid, b.gid, b.loja === 'apple' ? { loja: 'apple', jws: b.jws } : b.token) });
+      if (b.acao === 'situacao') return res.json({ ok: true, gratisUsado: !!((await db.doc('servidor/assinaturas/pessoas/' + u.uid).get()).data() || {}).gratis });
+      if (b.acao === 'sincronizar') return res.json({ ok: true, plano: await sincronizarApple(u.uid, b.gid, b.lista) });
       if (b.acao === 'atualizar') {
         const g = (await db.doc('grupos/' + b.gid).get()).data();
         if (!g || !(g.admins || []).includes(u.uid)) throw erro('Só quem administra o grupo.', 403);
@@ -126,6 +228,15 @@ module.exports = db => {
     } catch (e) { if (!e.http || e.http >= 500) logger.error('assinatura', e.message); res.status(e.http || 500).json({ erro: e.http ? e.message : 'Não deu certo agora. Tente de novo.' }); }
   });
 
-  return { assinatura, interno: { tarefaDiaria } };
+  // endereço dos "Avisos do servidor da App Store" (versão 2), posto na App Store Connect
+  const appleAvisos = onRequest({ maxInstances: 2 }, async (req, res) => {
+    if (req.method !== 'POST') return res.status(405).send('');
+    try { const r = await avisoApple((req.body || {}).signedPayload); logger.info('apple aviso', r); res.status(200).send('ok'); }
+    catch (e) { logger.error('apple aviso', e.message); res.status(e.http && e.http < 500 ? 200 : 500).send(''); } // aviso inválido: 200 para a Apple não insistir
+  });
+
+  return { assinatura, appleAvisos, interno: { tarefaDiaria } };
 };
 module.exports.faseGrupo = faseGrupo;
+module.exports.planoApple = planoApple;
+module.exports.lerJWS = lerJWS;

@@ -3,6 +3,10 @@
   "target": {
     "namespace": "android_app",
     "package_name": "br.com.pelotafc.app",
-    "sha256_cert_fingerprints": ["PREENCHER_COM_A_IMPRESSAO_DIGITAL_SHA256_DA_PLAY_CONSOLE"]
+    "sha256_cert_fingerprints": [
+      "79:A2:6F:3D:09:5E:5C:51:38:C6:37:A4:F3:1E:0C:21:53:3F:B6:C5:D3:80:BB:F3:EB:F4:CC:30:17:58:EC:7C",
+      "63:7C:FC:E5:D9:9C:F9:90:B5:1A:FE:9F:E7:D5:0A:D2:7C:AE:5D:BC:B9:DF:F6:7E:3F:76:C7:3F:2A:7E:15:4A",
+      "4B:78:29:9D:75:CA:D6:41:FC:19:FC:F3:E4:34:04:A0:57:4D:E0:32:4C:44:A3:7A:49:BE:4C:88:7F:D4:6F:D4"
+    ]
   }
 }]

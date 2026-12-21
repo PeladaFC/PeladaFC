@@ -34,7 +34,9 @@ d.update({
 plistlib.dump(d, open(ip, 'wb'))
 
 # 3) avisos no celular: permissão de push (produção) e ligação com o Firebase
-plistlib.dump({'aps-environment': 'production'}, open(os.path.join(APP, 'App.entitlements'), 'wb'))
+# links do site abrem o app (versão 1.1): Universal Links, conferidos pelo /.well-known/apple-app-site-association
+plistlib.dump({'aps-environment': 'production', 'com.apple.developer.associated-domains': ['applinks:pelotafc.com.br']},
+              open(os.path.join(APP, 'App.entitlements'), 'wb'))
 if gs and os.path.getsize(gs) > 0:
     shutil.copy(gs, os.path.join(APP, 'GoogleService-Info.plist'))
 
