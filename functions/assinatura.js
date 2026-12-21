@@ -43,7 +43,13 @@ const grupoAntigo = (g, c) => !g.criadoEm || !c.inicio || g.criadoEm < c.inicio;
 // Contas de teste (decisão do Felipe, 21/12/2026): com a cobrança desligada para todos, só as contas em
 // appConfig/cobranca.testes { uid: desde } já veem a assinatura (dono do app e conta de revisão das lojas).
 // Para elas vale como se a cobrança tivesse sido ligada no dia em que entraram na lista.
-const cobDe = (c, uid) => { c = c || {}; if (c.ligada) return c; const d = c.testes && uid && c.testes[uid]; return d ? { ligada: true, inicio: Number(d) || Date.now(), teste: true } : c; };
+// App 1.1 das lojas (decisão do Felipe, 21/12/2026): quem usa o app 1.1 ou mais novo já vê a cobrança, como se ela tivesse
+// sido ligada em 21/12/2026 (COB_V11). O app manda a versão (ver) em cada chamada. Mesma regra em app/app.js.
+const COB_V11 = Date.UTC(2026, 11, 21, 21); // 21/12/2026, 18h (Recife)
+const verMin = (v, m) => { const a = String(v || '').split('.').map(Number), b = String(m).split('.').map(Number); if (!String(v || '') || isNaN(a[0])) return false;
+  for (let i = 0; i < b.length; i++) { const x = a[i] || 0; if (x !== b[i]) return x > b[i]; } return true; };
+const cobDe = (c, uid, ver) => { c = c || {}; if (c.ligada) return c; const d = c.testes && uid && c.testes[uid]; if (d) return { ligada: true, inicio: Number(d) || Date.now(), teste: true };
+  return verMin(ver, '1.1') ? { ligada: true, inicio: COB_V11, v11: true } : c; };
 
 // ---- regra pura (o app tem a mesma, em app/core.js: faseGrupo) ----
 // livre = sem cobrança (desligada ou grupo antigo) · teste / ativo = assinatura em dia · limitado = sem assinatura
@@ -135,7 +141,7 @@ module.exports = db => {
     return tx;
   }
 
-  async function registrar(uid, gid, compra) {
+  async function registrar(uid, gid, compra, ver) {
     const c = typeof compra === 'string' ? { loja: 'google', token: compra } : (compra || {});
     const apple = c.loja === 'apple';
     if (!gid || !(apple ? c.jws : c.token)) throw erro('Faltou o grupo ou a compra.');
@@ -149,7 +155,7 @@ module.exports = db => {
     const ref = db.doc('servidor/assinaturas/tokens/' + h), ja = await ref.get();
     if (ja.exists && ja.data().gid !== gid) throw erro(apple ? 'Esta assinatura da sua Conta Apple já está ligada a outro grupo. A Apple permite só uma assinatura do grupo por Conta Apple.' : 'Esta assinatura já é de outro grupo.', 409);
     const plano = apple ? planoApple(tx) : await lerGoogle(c.token);
-    const antigo = grupoAntigo(g, cobDe((await db.doc('appConfig/cobranca').get()).data() || {}, uid));
+    const antigo = grupoAntigo(g, cobDe((await db.doc('appConfig/cobranca').get()).data() || {}, uid, ver));
     // Google: dá para comprar sem o grátis, então recusa o grátis indevido. Apple: a loja aplica o 1º mês grátis sozinha
     // a quem nunca assinou; recusar deixaria o dono sem saída. Aceita e anota (decisão do Felipe, 21/12/2026).
     if (!apple && plano.teste && !g.gratisUsado && antigo)
@@ -209,11 +215,9 @@ module.exports = db => {
     return plano;
   }
   async function tarefaDiaria() {
-    const cob = (await db.doc('appConfig/cobranca').get()).data() || {};
-    const testes = Object.keys(cob.testes || {});
-    if (!cob.ligada && !testes.length) return;
+    // Confere todo grupo com assinatura perto de vencer (contas de teste e quem já assinou pelo app 1.1, mesmo com a cobrança desligada para todos).
     const q = await db.collection('grupos').where('plano.ate', '<', Date.now() + 2 * DIA).get();
-    for (const g of q.docs) { if (!cob.ligada && !testes.includes(g.get('dono'))) continue; try { await atualizarGrupo(g.id); } catch (e) { logger.warn('assinatura', g.id, e.message); } }
+    for (const g of q.docs) { try { await atualizarGrupo(g.id); } catch (e) { logger.warn('assinatura', g.id, e.message); } }
   }
 
   const assinatura = onRequest({ cors: true, maxInstances: 3 }, async (req, res) => {
@@ -221,7 +225,7 @@ module.exports = db => {
       const t = String(req.get('Authorization') || '').replace(/^Bearer /, '');
       let u; try { u = await admin.auth().verifyIdToken(t); } catch (e) { throw erro('Entre na sua conta de novo.', 401); }
       const b = req.body || {};
-      if (b.acao === 'registrar') return res.json({ ok: true, plano: await registrar(u.uid, b.gid, b.loja === 'apple' ? { loja: 'apple', jws: b.jws } : b.token) });
+      if (b.acao === 'registrar') return res.json({ ok: true, plano: await registrar(u.uid, b.gid, b.loja === 'apple' ? { loja: 'apple', jws: b.jws } : b.token, b.ver) });
       if (b.acao === 'situacao') return res.json({ ok: true, gratisUsado: !!((await db.doc('servidor/assinaturas/pessoas/' + u.uid).get()).data() || {}).gratis });
       if (b.acao === 'sincronizar') return res.json({ ok: true, plano: await sincronizarApple(u.uid, b.gid, b.lista) });
       if (b.acao === 'atualizar') {
@@ -244,5 +248,6 @@ module.exports = db => {
 };
 module.exports.faseGrupo = faseGrupo;
 module.exports.cobDe = cobDe;
+module.exports.verMin = verMin;
 module.exports.planoApple = planoApple;
 module.exports.lerJWS = lerJWS;

@@ -1806,13 +1806,21 @@ let COB_EM = 0, COB_RAW = { ligada: false };
 // Contas de teste (21/12/2026): com a cobrança desligada para todos, só as contas em appConfig/cobranca.testes { uid: desde }
 // (o dono do app e a conta de revisão das lojas) já veem a assinatura, como se ela tivesse sido ligada naquele dia.
 // Mesma regra no servidor (functions/assinatura.js: cobDe).
-const cobDe = (c, uid) => { c = c || {}; if (c.ligada) return c; const d = c.testes && uid && c.testes[uid]; return d ? { ligada: true, inicio: Number(d) || Date.now(), teste: true } : c; };
+// App 1.1 das lojas (decisão do Felipe, 21/12/2026): quem usa o app 1.1 ou mais novo já vê a cobrança, como se ela
+// tivesse sido ligada em 21/12/2026 (COB_V11); quem usa o 1.0 ou o site continua grátis até ligar para todos.
+// Assim os avaliadores das lojas veem a tela de assinar com qualquer conta. Mesma regra no servidor (cobDe).
+const COB_V11 = Date.UTC(2026, 11, 21, 21); // 21/12/2026, 18h (Recife)
+const verMin = (v, m) => { const a = String(v || '').split('.').map(Number), b = String(m).split('.').map(Number); if (!a[0] && a[0] !== 0 || isNaN(a[0])) return false;
+  for (let i = 0; i < b.length; i++) { const x = a[i] || 0; if (x !== b[i]) return x > b[i]; } return true; };
+const cobDe = (c, uid, ver) => { c = c || {}; if (c.ligada) return c; const d = c.testes && uid && c.testes[uid]; if (d) return { ligada: true, inicio: Number(d) || Date.now(), teste: true };
+  return verMin(ver, '1.1') ? { ligada: true, inicio: COB_V11, v11: true } : c; };
+let APP_VER = ''; // versão do app da loja (Capacitor App.getInfo); vazio no site
 async function carregarCobranca(forcar) {
   if (MOCK) { const q = new URLSearchParams(location.search);
     if (q.get('cobteste') && !(COB_RAW.testes && EU && COB_RAW.testes[EU.uid])) COB_RAW = { ligada: false, testes: EU ? { [EU.uid]: Date.now() - 6e4 } : {} };
-    window.COBRANCA = q.get('cobranca') ? { ligada: true, inicio: Date.now() - 6e4 } : q.get('cobteste') ? cobDe(COB_RAW, EU && EU.uid) : (window.COBRANCA || { ligada: false }); return window.COBRANCA; }
-  if (!forcar && Date.now() - COB_EM < 10 * 6e4) return (window.COBRANCA = cobDe(COB_RAW, EU && EU.uid));
-  try { COB_RAW = (await B.get('appConfig/cobranca')) || { ligada: false }; window.COBRANCA = cobDe(COB_RAW, EU && EU.uid); COB_EM = Date.now(); } catch (e) { console.warn(e); }
+    window.COBRANCA = q.get('cobranca') ? { ligada: true, inicio: Date.now() - 6e4 } : cobDe(COB_RAW, EU && EU.uid, APP_VER); return window.COBRANCA; }
+  if (!forcar && Date.now() - COB_EM < 10 * 6e4) return (window.COBRANCA = cobDe(COB_RAW, EU && EU.uid, APP_VER));
+  try { COB_RAW = (await B.get('appConfig/cobranca')) || { ligada: false }; window.COBRANCA = cobDe(COB_RAW, EU && EU.uid, APP_VER); COB_EM = Date.now(); } catch (e) { console.warn(e); }
   return window.COBRANCA;
 }
 const lojaCompra = () => NATIVO() && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases;
@@ -1866,7 +1874,7 @@ async function gratisJaUsado() {
 }
 async function chamarAssin(corpo) {
   const t = await B.token();
-  const r = await fetch(URL_ASSIN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(corpo) });
+  const r = await fetch(URL_ASSIN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ ...corpo, ver: APP_VER || undefined }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.erro || 'Não deu certo agora. Tente de novo.');
   return j;
@@ -1930,7 +1938,7 @@ function cobrancaDonoHTML() { const c = COB_RAW || {}, T = UIp.cobTestes;
     <span class="sub">${c.ligada ? `Ligada em ${new Date(c.inicio).toLocaleDateString('pt-BR')}. Grupos formados antes disso têm 3 meses grátis (até ${new Date(c.inicio + 90 * 864e5).toLocaleDateString('pt-BR')}) e depois assinam sem os 30 dias grátis; os novos assinam por R$ 19,90/mês, com 30 dias grátis da loja.` : 'Hoje tudo é grátis. Ao ligar, os grupos que já existem ganham 3 meses grátis contados desse dia (o dono vê o aviso no último mês) e os novos passam a assinar por R$ 19,90/mês, com 30 dias grátis da loja. Ligue só depois de criar a assinatura no Play Console e de o app do iPhone estar na loja.'}</span>
     <button class="btn${c.ligada ? '' : ' primary'}" data-sh="dono-cobranca">${c.ligada ? 'Desligar a cobrança' : 'Ligar a cobrança'}</button>
     ${c.ligada ? '' : `<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px"><b>Contas de teste</b>
-      <span class="sub">Só estas contas já veem a assinatura (para testar a compra e para a revisão das lojas). Para os outros, continua tudo grátis.</span>
+      <span class="sub">Só estas contas já veem a assinatura (para testar a compra). Quem usa o app 1.1 também já vê, com qualquer conta (inclusive os avaliadores das lojas). No app 1.0 e no site, continua tudo grátis.</span>
       ${!T ? '<span class="sub">Carregando…</span>' : T.length ? T.map(t => `<div class="row between" style="gap:8px"><span style="overflow-wrap:anywhere">${escH(t.email)}</span><button class="btn sm" data-sh="dono-cobteste-tirar" data-uid="${escH(t.uid)}">Tirar</button></div>`).join('') : '<span class="sub">Nenhuma conta de teste.</span>'}
       <div class="row" style="gap:8px"><input id="cobteste-email" type="email" inputmode="email" autocomplete="off" placeholder="E-mail da conta no Pelota" style="flex:1;min-width:0"><button class="btn" data-sh="dono-cobteste-por">Adicionar</button></div></div>`}</div>`; }
 async function carregarCobTestes(r) { try { UIp.cobTestes = (r || await notasServidor('cob-testes')).testes || []; } catch (e) { UIp.cobTestes = []; aviso(e.message || 'Não deu para ver as contas de teste.'); } if (TELA === 'dono') render(); }
@@ -1941,7 +1949,10 @@ function lojaDonoHTML() { const L = window.LOJA_CFG || {};
     <label class="field" style="margin:0"><span>Link do Pelota FC na App Store</span><input id="loja-apple" type="url" inputmode="url" placeholder="https://apps.apple.com/br/app/..." value="${escH(L.apple || '')}"></label>
     ${L.apple ? '' : '<span class="sub">Vazio = usa o link oficial do Pelota FC na App Store.</span>'}
     <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn" style="flex:1" data-sh="dono-loja-link">Salvar o link</button>
-    <button class="btn${L.soApp ? '' : ' primary'}" style="flex:1" data-sh="dono-loja">${L.soApp ? 'Desligar' : 'Ligar'}</button></div></div>`; }
+    <button class="btn${L.soApp ? '' : ' primary'}" style="flex:1" data-sh="dono-loja">${L.soApp ? 'Desligar' : 'Ligar'}</button></div></div>
+  <div class="panel" style="padding:14px;display:grid;gap:8px"><div class="row between"><b style="font-size:18px">Obrigar a atualizar</b><b class="${L.minVer ? '' : 'sub'}">${L.minVer ? 'Ligado' : 'Desligado'}</b></div>
+    <span class="sub">${L.minVer ? `Quem está no app mais velho que a versão ${escH(L.minVer)} vê só a tela "Atualize o Pelota FC", com o botão da loja.` : 'Ao ligar, quem estiver no app 1.0 vê só a tela "Atualize o Pelota FC", com o botão da loja. Ligue só depois de a versão 1.1 estar no ar na Google Play e na App Store.'}</span>
+    <button class="btn${L.minVer ? '' : ' primary'}" data-sh="dono-minver">${L.minVer ? 'Desligar' : 'Ligar'}</button></div>`; }
 
 function telaDono() { const P = UIp.painel || {}, D = P.dados;
   if (P.carregando && !D) return '<h2>Painel do dono</h2><p class="lead">Contando usuários, grupos e jogadores…</p>';
@@ -2461,10 +2472,15 @@ document.addEventListener('click', async e => {
     try { await carregarCobTestes(await notasServidor('cob-teste', tirar ? { tirar: true, uid: b.dataset.uid } : { email }));
       await carregarCobranca(true); aviso(tirar ? 'Conta tirada dos testes.' : 'Conta de teste adicionada.'); } catch (e) { aviso(e.message || 'Não deu certo agora.'); }
     b.disabled = false; return; }
+  if (a === 'dono-minver') { const L = window.LOJA_CFG || {};
+    if (!doisToques(b, L.minVer ? 'Toque de novo para desligar' : 'Toque de novo para ligar')) return;
+    const novo = { ...L, minVer: L.minVer ? '' : '1.1', minVerEm: Date.now() };
+    try { if (!MOCK) await B.set('appConfig/loja', novo); window.LOJA_CFG = novo; render(); aviso(novo.minVer ? 'Ligado: quem está no app 1.0 precisa atualizar.' : 'Desligado: ninguém é obrigado a atualizar.'); } catch (e) { aviso(msgErro(e)); }
+    return; }
   if (a === 'dono-cobranca') { const c = COB_RAW || {};
     if (!doisToques(b, c.ligada ? 'Toque de novo para desligar' : 'Toque de novo para ligar')) return;
     const novo = c.ligada ? { ...c, ligada: false, inicio: c.inicio || null, desligadaEm: Date.now() } : { ...c, ligada: true, inicio: Date.now() };
-    try { if (MOCK) { COB_RAW = novo; window.COBRANCA = cobDe(novo, EU && EU.uid); } else { await B.set('appConfig/cobranca', novo); await carregarCobranca(true); } render(); aviso(novo.ligada ? 'Cobrança ligada.' : 'Cobrança desligada.'); } catch (e) { aviso(msgErro(e)); }
+    try { if (MOCK) { COB_RAW = novo; window.COBRANCA = cobDe(novo, EU && EU.uid, APP_VER); } else { await B.set('appConfig/cobranca', novo); await carregarCobranca(true); } render(); aviso(novo.ligada ? 'Cobrança ligada.' : 'Cobrança desligada.'); } catch (e) { aviso(msgErro(e)); }
     return; }
   if (a === 'fg-voltar' && FG && FG.p > 5) { const g = FG.gid; FG = null; if (g) abrirGrupo(g); else ir('minhas'); return; } // grupo já formado: voltar = entrar nele
   if (a === 'fg-voltar') { if (FG && FG.p === 4 && FG.escCmp) { FG.escCmp = null; fgIr(4); } else if (!FG || FG.p === 1) { FG = null; ir('minhas'); } else { if (FG.p <= 3) fgLer(); fgIr(FG.p - 1); } }
@@ -2599,13 +2615,30 @@ function telaSoLoja(L) {
     <p class="sub" style="text-align:center;margin:0"><a style="color:inherit" href="/">Conhecer o Pelota FC</a> · <a style="color:inherit" href="/privacidade.html">Privacidade</a> · <a style="color:inherit" href="/termos.html">Termos</a></p></div>`;
 }
 
+/* Obrigar a atualizar (decisão do Felipe, 21/12/2026): com appConfig/loja.minVer (ex.: "1.1"), o app da loja mais velho
+   que isso mostra só esta tela, com o botão da loja. Liga/desliga: Painel do dono → Visão geral → "Obrigar a atualizar".
+   Prévia: ?mock=1&atualize=1 */
+function telaAtualize(L) {
+  const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  const url = ios ? (L.apple || APPLE_URL) : (L.play || PLAY_URL);
+  window.SO_LOJA = true; mostrarCasca(true); $('shell').dataset.tela = 'atualize';
+  $('shell').innerHTML = `<div class="ob-in" style="display:grid;gap:14px;align-content:start;min-height:0;height:auto"><div class="ob-hero"><div class="ob-logo">Pelota<br><span>FC</span></div>
+    <p>Saiu uma versão nova do Pelota FC. Atualize o app na loja para continuar usando. Seus grupos e seus dados continuam iguais.</p></div>
+    <a class="btn block primary" href="${escH(url)}" rel="noopener">${ios ? 'Atualizar na App Store' : 'Atualizar na Google Play'}</a>
+    <p class="sub" style="text-align:center;margin:0">Depois de atualizar, abra o Pelota FC de novo.</p></div>`;
+}
+
 /* ================= Início ================= */
 (async () => {
   mostrarCasca(true); render();
   try { B = MOCK ? backendMock() : await backendReal(); }
   catch (e) { console.error(e); $('shell').innerHTML = `<div class="ob-in"><div class="ob-hero"><div class="ob-logo">Pelota<br><span>FC</span></div><p>Não foi possível conectar. Verifique a internet e abra o app de novo.</p></div></div>`; return; }
-  if (MOCK) { if (new URLSearchParams(BUSCA_INICIAL).has('soapp')) { window.LOJA_CFG = { soApp: true }; telaSoLoja(window.LOJA_CFG); return; } }
+  try { const A = NATIVO() && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (A) APP_VER = String((await A.getInfo()).version || ''); } catch (e) { console.warn(e); }
+  if (MOCK) { const q0 = new URLSearchParams(BUSCA_INICIAL); APP_VER = q0.get('appver') || '';
+    if (q0.has('atualize')) { telaAtualize({}); return; }
+    if (q0.has('soapp')) { window.LOJA_CFG = { soApp: true }; telaSoLoja(window.LOJA_CFG); return; } }
   else { try { window.LOJA_CFG = (await B.get('appConfig/loja')) || {}; } catch (e) { window.LOJA_CFG = {}; }
+    if (window.LOJA_CFG.minVer && NATIVO() && APP_VER && !verMin(APP_VER, window.LOJA_CFG.minVer)) { telaAtualize(window.LOJA_CFG); return; }
     if (window.LOJA_CFG.soApp && !NATIVO()) { telaSoLoja(window.LOJA_CFG); return; } }
   B.onAuth(async u => {
     const antes = EU && EU.uid;
