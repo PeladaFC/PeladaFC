@@ -40,6 +40,10 @@ const RAIZ_APPLE = '63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:9B:3F:5F:A7:BE:7C:4F:5C:75:
 const DIA = 864e5;
 const GRATIS_ANTIGO = 90 * DIA; // grupos formados antes de ligar a cobrança: 3 meses grátis contados do dia de ligar (decisão do Felipe, 06/12/2026)
 const grupoAntigo = (g, c) => !g.criadoEm || !c.inicio || g.criadoEm < c.inicio;
+// Contas de teste (decisão do Felipe, 21/12/2026): com a cobrança desligada para todos, só as contas em
+// appConfig/cobranca.testes { uid: desde } já veem a assinatura (dono do app e conta de revisão das lojas).
+// Para elas vale como se a cobrança tivesse sido ligada no dia em que entraram na lista.
+const cobDe = (c, uid) => { c = c || {}; if (c.ligada) return c; const d = c.testes && uid && c.testes[uid]; return d ? { ligada: true, inicio: Number(d) || Date.now(), teste: true } : c; };
 
 // ---- regra pura (o app tem a mesma, em app/core.js: faseGrupo) ----
 // livre = sem cobrança (desligada ou grupo antigo) · teste / ativo = assinatura em dia · limitado = sem assinatura
@@ -145,7 +149,7 @@ module.exports = db => {
     const ref = db.doc('servidor/assinaturas/tokens/' + h), ja = await ref.get();
     if (ja.exists && ja.data().gid !== gid) throw erro(apple ? 'Esta assinatura da sua Conta Apple já está ligada a outro grupo. A Apple permite só uma assinatura do grupo por Conta Apple.' : 'Esta assinatura já é de outro grupo.', 409);
     const plano = apple ? planoApple(tx) : await lerGoogle(c.token);
-    const antigo = grupoAntigo(g, (await db.doc('appConfig/cobranca').get()).data() || {});
+    const antigo = grupoAntigo(g, cobDe((await db.doc('appConfig/cobranca').get()).data() || {}, uid));
     // Google: dá para comprar sem o grátis, então recusa o grátis indevido. Apple: a loja aplica o 1º mês grátis sozinha
     // a quem nunca assinou; recusar deixaria o dono sem saída. Aceita e anota (decisão do Felipe, 21/12/2026).
     if (!apple && plano.teste && !g.gratisUsado && antigo)
@@ -206,9 +210,10 @@ module.exports = db => {
   }
   async function tarefaDiaria() {
     const cob = (await db.doc('appConfig/cobranca').get()).data() || {};
-    if (!cob.ligada) return;
+    const testes = Object.keys(cob.testes || {});
+    if (!cob.ligada && !testes.length) return;
     const q = await db.collection('grupos').where('plano.ate', '<', Date.now() + 2 * DIA).get();
-    for (const g of q.docs) { try { await atualizarGrupo(g.id); } catch (e) { logger.warn('assinatura', g.id, e.message); } }
+    for (const g of q.docs) { if (!cob.ligada && !testes.includes(g.get('dono'))) continue; try { await atualizarGrupo(g.id); } catch (e) { logger.warn('assinatura', g.id, e.message); } }
   }
 
   const assinatura = onRequest({ cors: true, maxInstances: 3 }, async (req, res) => {
@@ -238,5 +243,6 @@ module.exports = db => {
   return { assinatura, appleAvisos, interno: { tarefaDiaria } };
 };
 module.exports.faseGrupo = faseGrupo;
+module.exports.cobDe = cobDe;
 module.exports.planoApple = planoApple;
 module.exports.lerJWS = lerJWS;

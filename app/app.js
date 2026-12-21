@@ -1115,6 +1115,9 @@ const URL_NOTAS = 'https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net
 async function notasServidor(acao, extra) {
   if (MOCK) {
     if (acao === 'acesso' || acao === 'grupo-teste') return { ok: true };
+    if (acao === 'cob-testes' || acao === 'cob-teste') { UIp.cobMock = UIp.cobMock || [{ uid: 'u-rev', email: 'revisao@exemplo.com', desde: Date.now() }];
+      if (acao === 'cob-teste') { if (extra.tirar) UIp.cobMock = UIp.cobMock.filter(t => t.uid !== extra.uid); else UIp.cobMock.push({ uid: 'u' + Date.now(), email: extra.email.toLowerCase(), desde: Date.now() }); }
+      return { testes: UIp.cobMock.slice() }; }
     if (acao === 'emitir') { (UIp.nfMock || []).forEach(l => { if (l.doc) l.nota = { status: 'ok', chave: '26116062211222333000181000000000000126091234567890', ambiente: 'restrita' }; }); return { ok: 1 }; }
     if (acao === 'pdf') throw new Error('Na demonstração não há PDF.');
     if (acao === 'nf-config') { UIp.nfcMock = UIp.nfcMock || { cfg: { ligado: false, ambiente: 'restrita', cnpj: '', cTribNac: '', serie: '900' }, cert: { tem: false }, falta: ['CNPJ da empresa', 'código do serviço (cTribNac)', 'percentual de tributos do Simples', 'certificado digital A1'] }; return JSON.parse(JSON.stringify(UIp.nfcMock)); }
@@ -1799,11 +1802,17 @@ const REG_ORDEM = ['Nordeste', 'Sudeste', 'Sul', 'Centro-Oeste', 'Norte', 'Sem c
    - Pela loja: produto "grupo_mensal", plano base "mensal", oferta "gratis-30". No site não há compra. */
 const URL_ASSIN = 'https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net/assinatura';
 window.COBRANCA = { ligada: false };
-let COB_EM = 0;
+let COB_EM = 0, COB_RAW = { ligada: false };
+// Contas de teste (21/12/2026): com a cobrança desligada para todos, só as contas em appConfig/cobranca.testes { uid: desde }
+// (o dono do app e a conta de revisão das lojas) já veem a assinatura, como se ela tivesse sido ligada naquele dia.
+// Mesma regra no servidor (functions/assinatura.js: cobDe).
+const cobDe = (c, uid) => { c = c || {}; if (c.ligada) return c; const d = c.testes && uid && c.testes[uid]; return d ? { ligada: true, inicio: Number(d) || Date.now(), teste: true } : c; };
 async function carregarCobranca(forcar) {
-  if (MOCK) { window.COBRANCA = new URLSearchParams(location.search).get('cobranca') ? { ligada: true, inicio: Date.now() - 6e4 } : (window.COBRANCA || { ligada: false }); return window.COBRANCA; }
-  if (!forcar && Date.now() - COB_EM < 10 * 6e4) return window.COBRANCA;
-  try { window.COBRANCA = (await B.get('appConfig/cobranca')) || { ligada: false }; COB_EM = Date.now(); } catch (e) { console.warn(e); }
+  if (MOCK) { const q = new URLSearchParams(location.search);
+    if (q.get('cobteste') && !(COB_RAW.testes && EU && COB_RAW.testes[EU.uid])) COB_RAW = { ligada: false, testes: EU ? { [EU.uid]: Date.now() - 6e4 } : {} };
+    window.COBRANCA = q.get('cobranca') ? { ligada: true, inicio: Date.now() - 6e4 } : q.get('cobteste') ? cobDe(COB_RAW, EU && EU.uid) : (window.COBRANCA || { ligada: false }); return window.COBRANCA; }
+  if (!forcar && Date.now() - COB_EM < 10 * 6e4) return (window.COBRANCA = cobDe(COB_RAW, EU && EU.uid));
+  try { COB_RAW = (await B.get('appConfig/cobranca')) || { ligada: false }; window.COBRANCA = cobDe(COB_RAW, EU && EU.uid); COB_EM = Date.now(); } catch (e) { console.warn(e); }
   return window.COBRANCA;
 }
 const lojaCompra = () => NATIVO() && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases;
@@ -1915,10 +1924,16 @@ window.lojaDaAssinatura = NOME_LOJA;
 window.PRECO_LOJA = PRECO_LOJA;
 window.naApple = () => naApple() || (MOCK && /iPhone|iPad/.test(navigator.userAgent));
 
-function cobrancaDonoHTML() { const c = window.COBRANCA || {};
+function cobrancaDonoHTML() { const c = COB_RAW || {}, T = UIp.cobTestes;
+  if (!c.ligada && !T && !UIp.cobTestesPedido) { UIp.cobTestesPedido = 1; setTimeout(() => carregarCobTestes(), 0); }
   return `<div class="panel" style="padding:14px;display:grid;gap:8px"><div class="row between"><b style="font-size:18px">Cobrança dos grupos</b><b class="${c.ligada ? '' : 'sub'}">${c.ligada ? 'Ligada' : 'Desligada'}</b></div>
     <span class="sub">${c.ligada ? `Ligada em ${new Date(c.inicio).toLocaleDateString('pt-BR')}. Grupos formados antes disso têm 3 meses grátis (até ${new Date(c.inicio + 90 * 864e5).toLocaleDateString('pt-BR')}) e depois assinam sem os 30 dias grátis; os novos assinam por R$ 19,90/mês, com 30 dias grátis da loja.` : 'Hoje tudo é grátis. Ao ligar, os grupos que já existem ganham 3 meses grátis contados desse dia (o dono vê o aviso no último mês) e os novos passam a assinar por R$ 19,90/mês, com 30 dias grátis da loja. Ligue só depois de criar a assinatura no Play Console e de o app do iPhone estar na loja.'}</span>
-    <button class="btn${c.ligada ? '' : ' primary'}" data-sh="dono-cobranca">${c.ligada ? 'Desligar a cobrança' : 'Ligar a cobrança'}</button></div>`; }
+    <button class="btn${c.ligada ? '' : ' primary'}" data-sh="dono-cobranca">${c.ligada ? 'Desligar a cobrança' : 'Ligar a cobrança'}</button>
+    ${c.ligada ? '' : `<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px"><b>Contas de teste</b>
+      <span class="sub">Só estas contas já veem a assinatura (para testar a compra e para a revisão das lojas). Para os outros, continua tudo grátis.</span>
+      ${!T ? '<span class="sub">Carregando…</span>' : T.length ? T.map(t => `<div class="row between" style="gap:8px"><span style="overflow-wrap:anywhere">${escH(t.email)}</span><button class="btn sm" data-sh="dono-cobteste-tirar" data-uid="${escH(t.uid)}">Tirar</button></div>`).join('') : '<span class="sub">Nenhuma conta de teste.</span>'}
+      <div class="row" style="gap:8px"><input id="cobteste-email" type="email" inputmode="email" autocomplete="off" placeholder="E-mail da conta no Pelota" style="flex:1;min-width:0"><button class="btn" data-sh="dono-cobteste-por">Adicionar</button></div></div>`}</div>`; }
+async function carregarCobTestes(r) { try { UIp.cobTestes = (r || await notasServidor('cob-testes')).testes || []; } catch (e) { UIp.cobTestes = []; aviso(e.message || 'Não deu para ver as contas de teste.'); } if (TELA === 'dono') render(); }
 
 function lojaDonoHTML() { const L = window.LOJA_CFG || {};
   return `<div class="panel" style="padding:14px;display:grid;gap:8px"><div class="row between"><b style="font-size:18px">App só pelas lojas</b><b class="${L.soApp ? '' : 'sub'}">${L.soApp ? 'Ligado' : 'Desligado'}</b></div>
@@ -2438,10 +2453,18 @@ document.addEventListener('click', async e => {
     try { if (!MOCK) await B.set('appConfig/loja', novo); window.LOJA_CFG = novo; render();
       aviso(a === 'dono-loja-link' ? 'Link salvo.' : novo.soApp ? 'Ligado: o app só abre pelas lojas.' : 'Desligado: o app volta a abrir pelo navegador.'); } catch (e) { aviso(msgErro(e)); }
     return; }
-  if (a === 'dono-cobranca') { const c = window.COBRANCA || {};
+  if (a === 'dono-cobteste-por' || a === 'dono-cobteste-tirar') { const tirar = a === 'dono-cobteste-tirar';
+    if (tirar && !doisToques(b, 'Toque de novo para tirar')) return;
+    const email = tirar ? '' : String(($('cobteste-email') || {}).value || '').trim();
+    if (!tirar && !email) { aviso('Escreva o e-mail da conta.'); return; }
+    b.disabled = true;
+    try { await carregarCobTestes(await notasServidor('cob-teste', tirar ? { tirar: true, uid: b.dataset.uid } : { email }));
+      await carregarCobranca(true); aviso(tirar ? 'Conta tirada dos testes.' : 'Conta de teste adicionada.'); } catch (e) { aviso(e.message || 'Não deu certo agora.'); }
+    b.disabled = false; return; }
+  if (a === 'dono-cobranca') { const c = COB_RAW || {};
     if (!doisToques(b, c.ligada ? 'Toque de novo para desligar' : 'Toque de novo para ligar')) return;
-    const novo = c.ligada ? { ligada: false, inicio: c.inicio || null, desligadaEm: Date.now() } : { ligada: true, inicio: Date.now() };
-    try { if (MOCK) window.COBRANCA = novo; else { await B.set('appConfig/cobranca', novo); await carregarCobranca(true); } render(); aviso(novo.ligada ? 'Cobrança ligada.' : 'Cobrança desligada.'); } catch (e) { aviso(msgErro(e)); }
+    const novo = c.ligada ? { ...c, ligada: false, inicio: c.inicio || null, desligadaEm: Date.now() } : { ...c, ligada: true, inicio: Date.now() };
+    try { if (MOCK) { COB_RAW = novo; window.COBRANCA = cobDe(novo, EU && EU.uid); } else { await B.set('appConfig/cobranca', novo); await carregarCobranca(true); } render(); aviso(novo.ligada ? 'Cobrança ligada.' : 'Cobrança desligada.'); } catch (e) { aviso(msgErro(e)); }
     return; }
   if (a === 'fg-voltar' && FG && FG.p > 5) { const g = FG.gid; FG = null; if (g) abrirGrupo(g); else ir('minhas'); return; } // grupo já formado: voltar = entrar nele
   if (a === 'fg-voltar') { if (FG && FG.p === 4 && FG.escCmp) { FG.escCmp = null; fgIr(4); } else if (!FG || FG.p === 1) { FG = null; ir('minhas'); } else { if (FG.p <= 3) fgLer(); fgIr(FG.p - 1); } }

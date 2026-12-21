@@ -307,6 +307,25 @@ module.exports = (db, PAG) => {
         const gid = String(b.gid || ''); if (!/^[\w-]{1,60}$/.test(gid)) return res.status(400).json({ erro: 'Pedido inválido.' });
         await db.doc('servidor/plataforma').set({ testes: { [gid]: !!b.teste } }, { merge: true }); return res.json({ ok: true });
       }
+      // contas de teste da cobrança (21/12/2026): o dono escreve o e-mail; guardamos só o uid em appConfig/cobranca
+      // (que todos leem) e o e-mail em servidor/plataforma (que só o servidor lê)
+      if (b.acao === 'cob-testes' || b.acao === 'cob-teste') {
+        const ref = db.doc('appConfig/cobranca'), pl = db.doc('servidor/plataforma');
+        if (b.acao === 'cob-teste') {
+          if (b.tirar) { const uid = String(b.uid || ''); if (!/^[\w-]{1,128}$/.test(uid)) return res.status(400).json({ erro: 'Pedido inválido.' });
+            await ref.set({ testes: { [uid]: admin.firestore.FieldValue.delete() } }, { merge: true });
+            await pl.set({ cobTestes: { [uid]: admin.firestore.FieldValue.delete() } }, { merge: true });
+          } else {
+            const email = String(b.email || '').trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ erro: 'Escreva um e-mail válido.' });
+            let u; try { u = await admin.auth().getUserByEmail(email); } catch (e) { return res.status(404).json({ erro: 'Não achei conta do Pelota com esse e-mail.' }); }
+            await ref.set({ testes: { [u.uid]: Date.now() } }, { merge: true });
+            await pl.set({ cobTestes: { [u.uid]: email } }, { merge: true });
+          }
+        }
+        const t = ((await ref.get()).data() || {}).testes || {}, em = ((await pl.get()).data() || {}).cobTestes || {};
+        return res.json({ testes: Object.keys(t).map(uid => ({ uid, email: em[uid] || '(sem e-mail)', desde: t[uid] })) });
+      }
       // configuração da nota fiscal pelo app (só a empresa): substitui o configurar-nfse.sh no Cloud Shell
       if (b.acao === 'nf-config') return res.json(await configNf());
       if (b.acao === 'nf-salvar') return res.json(await salvarConfigNf(b.cfg || {}, b.cert || null));
