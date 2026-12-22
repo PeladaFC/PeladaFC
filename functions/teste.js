@@ -242,6 +242,12 @@ t('Mercado Pago: o motivo da recusa vira uma palavra', () => {
   assert.strictEqual(m(400, { error: 'invalid_grant', message: 'code_verifier is required' }), 'pkce');
   assert.strictEqual(m(400, { error: 'invalid_grant' }), 'codigo'); assert.strictEqual(m(500, {}), 'outro500');
 });
+t('Quem saiu do grupo não recebe avisos dele', () => {
+  const R2 = require('./regras.js'), M = new Set(['u1', 'u2']);
+  assert.deepStrictEqual(R2.soMembros(['u1', 'u3', 'u2'], M), ['u1', 'u2']);
+  assert.deepStrictEqual(R2.soMembros(['u3'], M), []);
+  assert.ok(require('fs').readFileSync(require('path').join(__dirname, 'index.js'), 'utf8').includes('R.soMembros(a.para, M)'));
+});
 console.log(`\n${n} testes passaram.`);
 
 // ---- assinatura do grupo: fase (livre / teste / ativo / limitado) ----

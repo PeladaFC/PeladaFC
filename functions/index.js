@@ -131,11 +131,21 @@ const TIPO_TAG = [['pel-', 'pelada'], ['mens15-', 'prazo15'], ['conv-', 'convoca
 function tipoAviso(a) { if (a.tipo) return a.tipo; const t = String(a.tag || ''); const x = TIPO_TAG.find(([pre]) => t.startsWith(pre)); return x ? x[1] : ''; }
 // textos próprios do grupo (Avisos → Automáticos → Editar) trocam o texto padrão; as [etiquetas] viram os dados na hora
 const MODELOS = require('./modelos');
+// Só quem ainda é membro do grupo recebe (22/12/2026): quem saiu do grupo continuava ligado a um nome do elenco
+// (presencas/{uid}.jogador) e recebia cobranças e outros avisos daquele grupo.
+async function membrosDe(ctx) {
+  if (!ctx || !ctx.gid) return null;
+  if (ctx.membros && Object.keys(ctx.membros).length) return new Set(Object.keys(ctx.membros));
+  try { const m = await db.collection(`grupos/${ctx.gid}/membros`).get(); return new Set(m.docs.map(d => d.id)); } catch (e) { console.warn('membros', e); return null; }
+}
 async function enviarTodos(avisos, ctx) {
   const off = (ctx && ctx.cfg && ctx.cfg.pushOff) || {}, textos = (ctx && ctx.cfg && ctx.cfg.textos) || null;
-  for (const a of avisos) if (a && a.para && a.para.length && !off[tipoAviso(a)]) {
+  const lista = (avisos || []).filter(a => a && a.para && a.para.length && !off[tipoAviso(a)]); if (!lista.length) return;
+  const M = await membrosDe(ctx);
+  for (const a of lista) {
+    const para = M ? R.soMembros(a.para, M) : a.para; if (!para.length) continue;
     const dest = !a.url && ctx && R.destinoAviso(a.tag, ctx.gid); // tocar no aviso abre direto o assunto, dentro do grupo
-    await enviarPara(a.para, { ...MODELOS.aplicar(a, textos), ...(dest ? { url: URL_APP + dest } : {}) });
+    await enviarPara(para, { ...MODELOS.aplicar(a, textos), ...(dest ? { url: URL_APP + dest } : {}) });
   }
 }
 

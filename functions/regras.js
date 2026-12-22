@@ -29,6 +29,8 @@ function participantes(p, pid, ctx) {
     for (const d of Object.values(ctx.pres || {})) { const r = d && d.pel && d.pel[pid]; if (r && r.s === 'sim' && d.jogador) s.add(d.jogador); } ids = [...s]; }
   return ids;
 }
+// só os que ainda são membros do grupo (M = Set de uids)
+const soMembros = (para, M) => (para || []).filter(u => M.has(u));
 function uidsDe(ctx, jids) { const out = new Set(); for (const j of jids) { const u = uidDoJogador(ctx, j); if (u) out.add(u); } return [...out]; }
 const todos = ctx => Object.keys(ctx.membros || {});
 const admins = ctx => (ctx.grupo && ctx.grupo.admins) || [];
@@ -316,4 +318,4 @@ function avisoEncerrar(p, pid, ctx) {
 }
 // peladas marcadas (ainda não encerradas), para a tela inicial mostrar só o que o administrador marcou
 function abertasResumo(pel, cfg) { return Object.entries(pel || {}).filter(([, p]) => p && p.data && p.status !== 'encerrada').sort((a, b) => a[1].data.localeCompare(b[1].data) || String(horaIni(a[1], cfg)).localeCompare(String(horaIni(b[1], cfg)))).slice(0, 4).map(([id, p]) => ({ p: id, d: p.data, h: horaIni(p, cfg), f: fimDe(p, cfg) })); }
-module.exports = { cobrancaPedida, destinoAviso, semRepetir, semSinal, lembEncerrar, avisoEncerrar, abertasResumo, aniversarios, juntarAniversarios, inicioMs, listaCheiaPara, ehDiaristaSrv, horaIni, nomePelada, aPagar, vencidosConv, avisosVencidos, cobrancaConvocado, devidas, avisosCobranca, extrasNovas, cobrancaEvento, prazoMensChegando, lembreteMens, rodadaNova, dShort, fimDe, janelaH, pelCriada, pelMudouAlgo, pelAtualizada, presAtualizada, membroNovo, muralAtualizado, avalAbriu, avisoAval, participantes, uidsDe };
+module.exports = { soMembros, cobrancaPedida, destinoAviso, semRepetir, semSinal, lembEncerrar, avisoEncerrar, abertasResumo, aniversarios, juntarAniversarios, inicioMs, listaCheiaPara, ehDiaristaSrv, horaIni, nomePelada, aPagar, vencidosConv, avisosVencidos, cobrancaConvocado, devidas, avisosCobranca, extrasNovas, cobrancaEvento, prazoMensChegando, lembreteMens, rodadaNova, dShort, fimDe, janelaH, pelCriada, pelMudouAlgo, pelAtualizada, presAtualizada, membroNovo, muralAtualizado, avalAbriu, avisoAval, participantes, uidsDe };
