@@ -94,18 +94,17 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 .pt{display:block;width:100%;max-width:330px;margin:auto}.pt text{font:700 15px 'Saira Condensed','Arial Narrow',sans-serif;fill:#fff;letter-spacing:.03em}.pt .n{font-weight:800;font-size:25px;fill:var(--a);letter-spacing:0}
 .nomao{font:italic 900 40px/1 'Roboto Condensed',sans-serif;text-transform:uppercase;text-align:center;margin:0 26px 12px;overflow-wrap:anywhere}.gr .so{width:56%}.gr .so .nt{font-size:40px}
 .modo{display:grid;grid-template-columns:1fr 1fr;background:#e9e2cd;border-radius:14px;padding:4px}.modo button{min-height:46px;border:0;border-radius:11px;background:none;font-weight:800}.modo [aria-pressed=true]{background:#fff;color:var(--v)}
-.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dois .bt{font-size:17px}
+.lks{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px}
 .ro{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;padding-left:16px}.ro img{width:26px;border-radius:6px}
 .fecha{color:var(--c);padding:22px 20px 14px}
 .ig{background:var(--v);color:#fff;border-radius:16px;padding:18px;display:grid;gap:12px}.ig h3{margin:0;font:italic 900 27px/1.05 'Roboto Condensed',sans-serif}.ig b{color:var(--a)}
 @keyframes vira{from{transform:perspective(700px) rotateY(180deg) scale(.7)}to{transform:none}}.gira{animation:vira .8s cubic-bezier(.2,1.3,.4,1)}
 </style>
 <main id="t-pronta" hidden style="background:var(--c)"><div class="topo c" style="padding-bottom:18px"><h2 id="pt"></h2></div><div style="background:linear-gradient(var(--v) 90px,transparent 0)"><div class="gr" id="gr"></div></div>
-<div class="sec"><p class="c" id="por" style="font-weight:600"></p><button class="bt o ajusta" id="ajpronta" type="button">Ajustar a foto</button><label class="bt v" id="poefoto" style="position:relative;margin:0">Tua foto<input type="file" id="arq2" accept="image/*" aria-label="Pôr a foto na carta" style="position:absolute;inset:0;opacity:0;font-size:0"></label><div class="modo" id="modo"><button type="button" data-m="dois">Carta e pentágono</button><button type="button" data-m="so">Só a carta</button></div><div class="dois"><button class="bt" id="story" type="button">Instagram</button><button class="bt w" id="manda" type="button">WhatsApp</button></div><button class="bt o" id="baixa" type="button" style="margin-top:-8px">Baixar imagem</button>
+<div class="sec"><p class="c" id="por" style="font-weight:600"></p><label class="bt v" id="poefoto" style="position:relative;margin:0">Tua foto<input type="file" id="arq2" accept="image/*" aria-label="Pôr a foto na carta" style="position:absolute;inset:0;opacity:0;font-size:0"></label><div class="modo" id="modo"><button type="button" data-m="dois">Carta e pentágono</button><button type="button" data-m="so">Só a carta</button></div><button class="bt" id="story" type="button">Compartilhar ou salvar</button><button class="lk" id="baixa" type="button" style="margin:-10px 0" hidden>Só salvar no celular</button>
 <div class="ig"><h3>Quer aparecer no nosso Instagram?</h3><p>Poste tua carta e marque <b>@pelotafc.app</b>. As melhores a gente reposta.</p></div>
-<button class="bt o" id="outra" type="button">Fazer outra carta</button>
 <a class="bt v" href="/baixar/" target="_blank" rel="noopener">Baixar o Pelota FC</a>
-<p class="c" style="font-size:14px">*Carta de brincadeira, não oficial. A nota de verdade sai no app, depois da pelada.</p><button class="lk apaga" type="button" hidden>Apagar minha carta</button></div></main>
+<p class="c" style="font-size:14px">*Carta de brincadeira, não oficial. A nota de verdade sai no app, depois da pelada.</p><div class="lks"><button class="lk ajusta" id="ajpronta" type="button">Ajustar a foto</button><button class="lk" id="outra" type="button">Fazer outra carta</button><button class="lk apaga" type="button" hidden>Apagar minha carta</button></div></div></main>
 
 <style>
 dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32px));background:#fff;color:var(--t)}dialog::backdrop{background:#08140dcc}
@@ -200,16 +199,15 @@ async function desenha(){const c=s.c,a=c.notas,o=total(a),so=s.modo==='so',foto=
  return new Promise((ok,no)=>k.toBlob(b=>b?ok(new File([b],'minha-carta-pelota.jpg',{type:'image/jpeg'})):no(Error('imagem')),'image/jpeg',.92))}
 // deixa a imagem pronta antes do toque: o celular só abre a lista de aplicativos na hora do toque
 function prepara(){const m=++vez;arqs={};const p=desenha();arqs.p=p;p.then(f=>{if(m===vez)arqs.f=f}).catch(()=>{})}
-async function manda(alvo){const b=$(alvo==='zap'?'manda':'story');let f=arqs.f;if(!f){ocupa(b,true);try{f=await arqs.p}catch(e){}ocupa(b,false)}
- const texto=`Olha a nota que a galera me deu! Faz a tua:\nhttps://pelotafc.com.br/carta/`,d=f&&(alvo==='zap'?{files:[f],text:texto}:{files:[f]});
- if(d&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share(d);return}catch(e){if(e.name==='AbortError')return}}
- if(alvo==='zap'){location.href=zap(texto);return}
- if(f)mostraimg(f,'Segura o dedo na imagem para salvar. Depois abre o Instagram, posta no Story e marca @pelotafc.app.')}
+// um botão só: o celular abre a lista dele (Instagram, WhatsApp, salvar...). Vai só a imagem, sem texto junto, para o "Salvar imagem" do iPhone e o Instagram aceitarem
+const IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),DENTRO=/Instagram|FBAN|FBAV/i.test(navigator.userAgent);
+async function pega(b){let f=arqs.f;if(!f){ocupa(b,true);try{f=await arqs.p}catch(e){}ocupa(b,false)}return f}
+const podeMandar=f=>!!(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]}));
+async function manda(){const f=await pega($('story'));if(!f)return;if(podeMandar(f)){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+ if(IOS||DENTRO)mostraimg(f,'Segura o dedo na imagem para salvar ou compartilhar. No Story, marca @pelotafc.app.');else baixar(f)}
 function mostraimg(f,t){const u=URL.createObjectURL(f);$('di').src=u;$('dt').textContent='Salva a tua carta';$('dn').textContent=t;$('dg').onclose=()=>URL.revokeObjectURL(u);$('dg').showModal()}
-// baixar: no Android e no computador vai direto; no iPhone e dentro do Instagram/Facebook o download não chega nas Fotos, então mostra a imagem para segurar o dedo
-async function baixa(){const b=$('baixa');let f=arqs.f;if(!f){ocupa(b,true);try{f=await arqs.p}catch(e){}ocupa(b,false)}if(!f)return;const ua=navigator.userAgent;
- if(/iPhone|iPad|iPod|Instagram|FBAN|FBAV/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)){mostraimg(f,'Segura o dedo na imagem e toca em Salvar em Fotos (ou Salvar imagem).');return}
- const u=URL.createObjectURL(f),a=el('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000);b.textContent='Imagem baixada';setTimeout(()=>b.textContent='Baixar imagem',2500)}
+// a lista do Android nem sempre tem "salvar": lá aparece também o "Só salvar no celular"
+function baixar(f){const u=URL.createObjectURL(f),a=el('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000);const b=$('baixa'),t='Só salvar no celular';b.hidden=false;b.textContent='Imagem salva nos downloads';setTimeout(()=>{b.textContent=t},3000)}
 // ajuste da foto: arrasta, pinça ou + e -; o que aparece no escudo é exatamente o que vai para a carta (proporção 150 x 218)
 const PW=600,PH=872;let aj=null,original=null;
 const fator=()=>Math.max(PW/aj.f.width,PH/aj.f.height)*aj.z;
@@ -240,7 +238,7 @@ $('apelido').oninput=()=>aviso('e-votar');$('nome').oninput=e=>{s.nome=e.target.
 $('criar').onclick=async()=>{const falta=!s.foto?'Falta a tua foto.':!s.nome.trim()?'Falta o teu apelido.':!s.pos?'Falta dizer onde tu joga.':'';$('foto').classList.toggle('falta-f',!s.foto);if(falta){aviso('e-criar',falta);return}ocupa($('criar'),true);aviso('e-criar');try{const k=sorteia();s.c=await pede('criar',{nome:s.nome,pos:s.pos,foto:s.foto.split(',')[1],chave:k});por('chave.'+s.c.id,k);por('apelido',s.c.nome);por('minha',s.c.id);guarda();history.replaceState(null,'','?c='+s.c.id);olhadas=0;ir('manda')}catch(e){aviso('e-criar',frase(e))}ocupa($('criar'),false)};
 $('votar').onclick=async()=>{const ap=$('apelido').value.trim();if(!ap){aviso('e-votar','Falta o teu apelido, lá em cima.');$('apelido').focus();return}ocupa($('votar'),true);aviso('e-votar');try{s.c=await pede('votar',{id:s.c.id,notas:s.cur,apelido:ap});por('apelido',ap);s.fechei=!!s.c.fechei;ir('foi')}catch(e){aviso('e-votar',frase(e))}ocupa($('votar'),false)};
 $('ultima').onclick=()=>abreCarta(ler('minha'));$('minha').onclick=$('outra').onclick=nova;
-document.querySelectorAll('#modo button').forEach(b=>b.onclick=()=>{s.modo=b.dataset.m;pinta()});$('story').onclick=()=>manda('insta');$('manda').onclick=()=>manda('zap');$('baixa').onclick=baixa;$('dok').onclick=()=>$('dg').close();
+document.querySelectorAll('#modo button').forEach(b=>b.onclick=()=>{s.modo=b.dataset.m;pinta()});$('story').onclick=manda;$('baixa').hidden=IOS||DENTRO;$('baixa').onclick=async()=>{const f=await pega($('baixa'));if(f)baixar(f)};$('dok').onclick=()=>$('dg').close();
 // apagar: 2 toques; some na hora do servidor, para todo mundo que tem o link
 document.querySelectorAll('.apaga').forEach(b=>{let v=0;b.onclick=async()=>{if(!v){v=setTimeout(()=>{v=0;b.textContent='Apagar minha carta'},4000);b.textContent='Apagar de vez? Toca de novo';return}clearTimeout(v);v=0;b.textContent='Apagando...';try{await pede('apagar',{id:s.c.id});por('minha','');por('foto','');nova()}catch(e){b.textContent=frase(e);setTimeout(()=>b.textContent='Apagar minha carta',4000);return}b.textContent='Apagar minha carta'}});
 const id=new URLSearchParams(location.search).get('c'),sec=(location.hash.match(/^#d=([\w-]{16,64})$/)||[])[1];if(id&&sec){por('chave.'+id,sec);history.replaceState(null,'','?c='+id)}id?abreCarta(id):ir('monta');
