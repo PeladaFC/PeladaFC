@@ -30,18 +30,18 @@ No ar em https://pelotafc.com.br/app.
 - Teste local: `python3 -m http.server` na raiz e abrir `/app/index.html?mock=1` (Playwright). Ganchos de teste no mock: `window.__gid`, `__uid`, `__mockGet`, `__mockSet`, `__ir`.
 - Hospedagem: Firebase Hosting desde 17/12/2026 (o GitHub Pages ainda publica junto, como reserva, até a Fase 4). Página de erro própria `404.html` (marca PELOTA FC e só "‹ Voltar" no canto de cima, como texto com setinha, sem moldura; o Felipe pediu para tirar o botão grande), a pedido dele. Planejado: tornar o repositório privado.
 
-## CARTA DA RESENHA ("Craque ou carniça?", pedido dele, 24/12/2026) · PRONTA NO RASCUNHO, AINDA NÃO PUBLICADA
+## CARTA DA RESENHA ("Craque ou carniça?", pedido dele, 24/12/2026) · NO AR ESCONDIDA, EM TESTE ("Publique" dele em 24/12, 12h23)
 
 - **O que é:** brincadeira de divulgação em `/carta/`, sem baixar e sem conta. A pessoa põe apelido, posição e foto → manda o link no WhatsApp → 3 amigos dão notas (10 estrelas nos critérios do app) → a carta abre com nota e pentágono → posta no Instagram ou manda no WhatsApp → "Quer aparecer no nosso Instagram? Marque @pelotafc.app" → botão de baixar.
-- **Ramo:** `carta-resenha` (saiu da `main`, separado da `previa-grupos` de propósito, para não ir ao ar junto com outra coisa). Só juntar na `main` quando ele disser "Publique".
+- **Ramo:** `carta-resenha` (saiu da `main`, separado da `previa-grupos` de propósito, para não ir ao ar junto com outra coisa). Juntado na `main` em 24/12; mudanças novas: ramo → prévia → "Publique".
 - **Decisões dele:** título "Craque ou carniça?"; asterisco "não oficial"; nota FIEL de 0 a 99 (4 estrelas = 40, 10 = 99), sem alisar ("faz parte da resenha"); NÃO mostrar "ele disse X, a galera disse Y"; escolher entre "Carta e pentágono" e "Só a carta"; botões Instagram e WhatsApp.
 - **Títulos:** 80+ "Craque da pelada!", 60+ "Tu joga muito!", 40+ "Raça não falta!", abaixo "Carniça assumida!". Cores iguais às do app (bronze < 60, prata, ouro 80+).
 - **Aviso de "carta pronta":** o 3º amigo toca em "Avisar Fulano" (WhatsApp com a mensagem pronta, sem custo). Com a tela aberta, a carta abre sozinha (olha a cada 15 s, por 10 min).
 - **Depois de fechada, quem tem o link vê a carta** (de propósito: o link aberto pelo WhatsApp cai em outro navegador, que não sabe quem é o dono).
 - **Arquivos:** `carta/index.html`, `functions/carta.js` (`cartaResenha`, coleção `cartas`, bloqueada para o app pelas regras), `functions/teste-carta.js`, `img/carta.jpg`, `img/carta-dudu.jpg`; Política atualizada. O `publicar.yml` publica só `cartaResenha` quando só ela muda.
 - **Travas:** 3 notas fecham; 1 por celular; dono não vota; limite por conexão e por hora na memória; 2 instâncias; vence em 30 dias. A foto nunca sai do celular.
-- **Custo:** cerca de 4 gravações por carta; a cota grátis é de 20 mil gravações por dia, dividida com o app.
-- **FALTA:** "Publique" dele; testar com 3 amigos de verdade (iPhone, Android e dentro do Instagram); depois tirar o `noindex`, pôr no `sitemap.xml` e o link na bio.
+- **Custo:** ~4 gravações por carta (cota grátis 20 mil por dia) e ~0,4 MB de páginas por carta (cota grátis 360 MB por dia: ~800 cartas por dia, dividida com o site e o app; depois US$ 0,15 por GB). Dito a ele em 24/12.
+- **FALTA:** testar com 3 amigos de verdade (iPhone, Android e dentro do Instagram); depois tirar o `noindex`, pôr no `sitemap.xml` e o link na bio.
 
 ## COMECE POR AQUI (situação em 21/12/2026, 12h30)
 
