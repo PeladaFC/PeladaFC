@@ -49,13 +49,13 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 label,.lb{font-weight:800;display:block;margin-bottom:8px}
 .cx{width:100%;min-height:54px;border:2px solid #d9d2bd;border-radius:14px;background:#fff;padding:0 16px;font-size:18px}
 .linha{display:grid;grid-template-columns:124px minmax(0,1fr);gap:16px;align-items:center}
-.foto{position:relative;aspect-ratio:150/190;border-radius:16px;border:3px dashed var(--v);color:var(--v);background:#fff center 25%/cover;overflow:hidden}.foto.ok{border:3px solid var(--v)}
+.foto{position:relative;aspect-ratio:150/218;border-radius:16px;border:3px dashed var(--v);color:var(--v);background:#fff center 25%/cover;overflow:hidden}.foto.ok{border:3px solid var(--v)}
 .foto span{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;font-weight:800;text-align:center}.foto b{position:absolute;left:0;right:0;bottom:0;background:#08140dcc;color:#fff;text-align:center;font-size:14px;line-height:32px}
-.foto input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.foto:focus-within{outline:3px solid var(--l)}.foto.falta-f{border-color:var(--l);color:#b8400f}
+.foto input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.foto button{position:absolute;inset:0;border:0;background:none}.foto:focus-within{outline:3px solid var(--l)}.foto.falta-f{border-color:var(--l);color:#b8400f}
 .pos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pos button{min-height:46px;border:2px solid #d9d2bd;border-radius:12px;background:#fff;font-weight:600;font-size:15px;padding:0 4px}
 .pos [aria-pressed=true]{background:var(--v);border-color:var(--v);color:#fff}
 </style>
-<div class="sec"><div class="linha"><div class="foto" id="foto"><span id="cam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Tua foto</span><b id="troca" hidden>Trocar</b><input type="file" id="arq" accept="image/*" aria-label="Tua foto"></div>
+<div class="sec"><div class="linha"><div class="foto" id="foto"><span id="cam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Tua foto</span><b id="troca" hidden>Ajustar</b><button type="button" id="abreaj" hidden aria-label="Ajustar a foto"></button><input type="file" id="arq" accept="image/*" aria-label="Tua foto"></div>
 <div><label for="nome">Como a galera te chama?</label><input class="cx" id="nome" maxlength="14" autocomplete="off" placeholder="Teu apelido"></div></div>
 <div><span class="lb">Joga de quê?</span><div class="pos" id="pos"></div></div>
 <button class="bt" id="criar" type="button">Criar minha carta</button><p class="av c" id="e-criar" role="alert" hidden></p><button class="lk" id="ultima" type="button" hidden>Abrir minha última carta</button><p class="c" style="font-size:14px">Quem receber o link vê tua foto e teu apelido. Usa a tua foto. Tudo some em 30 dias. <a href="/privacidade.html" style="color:var(--v)">Privacidade</a></p></div></main>
@@ -67,7 +67,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 </style>
 <main id="t-manda" hidden><div class="topo c"><h2 id="mt"></h2><p id="mp"></p></div>
 <div class="sec"><div class="esc meio" id="espera"></div><div class="falta" id="falta"></div>
-<a class="bt w" id="zap" target="_blank" rel="noopener">Mandar pros amigos</a><p class="c" style="font-size:15px">Quando o 3º amigo der a nota, ele te avisa no WhatsApp. Se essa tela ficar aberta, a carta abre sozinha.</p><button class="lk apaga" type="button">Apagar minha carta</button></div></main>
+<a class="bt w" id="zap" target="_blank" rel="noopener">Mandar pros amigos</a><p class="c" style="font-size:15px">Quando o 3º amigo der a nota, ele te avisa no WhatsApp. Se essa tela ficar aberta, a carta abre sozinha.</p><button class="lk ajusta" type="button">Ajustar a foto</button><button class="lk apaga" type="button">Apagar minha carta</button></div></main>
 
 <style>
 .cr{display:grid;gap:14px}.cr div.r{display:grid;gap:2px}.cr .q{display:flex;justify-content:space-between;align-items:center;gap:12px}.cr b{font-size:17px;display:block;line-height:1.2}.cr .ds{font-size:14.5px;color:#55635a;line-height:1.3}.cr output{font:800 28px/1 'Saira Condensed',sans-serif;color:var(--v)}
@@ -94,7 +94,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 @keyframes vira{from{transform:perspective(700px) rotateY(180deg) scale(.7)}to{transform:none}}.gira{animation:vira .8s cubic-bezier(.2,1.3,.4,1)}
 </style>
 <main id="t-pronta" hidden style="background:var(--c)"><div class="topo c" style="padding-bottom:18px"><h2 id="pt"></h2></div><div style="background:linear-gradient(var(--v) 90px,transparent 0)"><div class="gr" id="gr"></div></div>
-<div class="sec"><label class="bt o" id="poefoto" style="position:relative;margin:0">Pôr a foto<input type="file" id="arq2" accept="image/*" aria-label="Pôr a foto na carta" style="position:absolute;inset:0;opacity:0;font-size:0"></label><div class="modo" id="modo"><button type="button" data-m="dois">Carta e pentágono</button><button type="button" data-m="so">Só a carta</button></div><div class="dois"><button class="bt" id="story" type="button">Instagram</button><button class="bt w" id="manda" type="button">WhatsApp</button></div>
+<div class="sec"><button class="bt o ajusta" id="ajpronta" type="button">Ajustar a foto</button><label class="bt v" id="poefoto" style="position:relative;margin:0">Tua foto<input type="file" id="arq2" accept="image/*" aria-label="Pôr a foto na carta" style="position:absolute;inset:0;opacity:0;font-size:0"></label><div class="modo" id="modo"><button type="button" data-m="dois">Carta e pentágono</button><button type="button" data-m="so">Só a carta</button></div><div class="dois"><button class="bt" id="story" type="button">Instagram</button><button class="bt w" id="manda" type="button">WhatsApp</button></div>
 <div class="ig"><h3>Quer aparecer no nosso Instagram?</h3><p>Poste tua carta e marque <b>@pelotafc.app</b>. As melhores a gente reposta.</p></div>
 <button class="bt o" id="outra" type="button">Agora faz a tua</button>
 <a class="bt v" href="/baixar/" target="_blank" rel="noopener">Baixar o Pelota FC</a>
@@ -105,6 +105,16 @@ dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32p
 .img{display:block;width:min(100%,260px);margin:14px auto;border-radius:12px;-webkit-touch-callout:default}.bal{background:#D9FDD3;border-radius:14px 14px 4px 14px;padding:12px 14px;margin:14px 0;white-space:pre-line;overflow-wrap:anywhere}
 </style>
 <main id="t-sumiu" hidden style="flex:1"><div class="topo c"><h2 id="st"></h2><p id="sp"></p></div><div class="sec"><button class="bt" id="sb" type="button"></button></div></main>
+<style>
+#aj{padding:16px 20px 18px;text-align:center;max-height:96dvh}#aj h3{margin:0 0 2px;font:italic 900 27px/1.1 'Roboto Condensed',sans-serif}#aj p{font-size:15px;margin-bottom:12px}
+.palco{position:relative;width:min(230px,58vw,38dvh);margin:0 auto;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.palco canvas{display:block;width:100%;height:100%;background:#0F3E20}.palco *{pointer-events:none}.palco .ps{font-size:18px}
+.zm{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin:14px 0 10px}.zm button{height:44px;border:2px solid #d9d2bd;border-radius:12px;background:#fff;font:800 24px/1 Figtree,sans-serif}.zm input{width:100%;height:44px;margin:0;accent-color:var(--v)}
+.ajb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ajb .bt{min-height:52px;font-size:17px;position:relative}.ajb input{position:absolute;inset:0;width:100%;opacity:0;font-size:0}#ajx{margin-top:4px}
+</style>
+<dialog id="aj" aria-labelledby="ajt"><h3 id="ajt">Ajusta tua foto</h3><p>Arrasta com o dedo e usa o + e o - para o tamanho.</p>
+<div class="palco esc" id="palco"><div class="f neutro"><i style="padding:0"><canvas id="ajc" width="600" height="872"></canvas></i></div><span class="nt">?</span><span class="ps" id="ajn"></span></div>
+<div class="zm"><button type="button" id="zmenos" aria-label="Diminuir">-</button><input type="range" id="zoom" min="1" max="4" step="0.01" value="1" aria-label="Tamanho da foto"><button type="button" id="zmais" aria-label="Aumentar">+</button></div>
+<p class="av" id="e-aj" role="alert" hidden></p><div class="ajb"><label class="bt o" style="margin:0">Outra foto<input type="file" id="arq3" accept="image/*" aria-label="Escolher outra foto"></label><button class="bt" id="ajok" type="button">Usar assim</button></div><button class="lk" id="ajx" type="button">Cancelar</button></dialog>
 <dialog id="dg"><b id="dt" style="font-size:19px"></b><img class="img" id="di" alt="Imagem da carta"><p id="dn" style="margin-bottom:14px"></p><button class="bt v" id="dok" type="button">Fechar</button></dialog>
 </div>
 <script>{
@@ -132,7 +142,7 @@ function posicoes(){$('pos').replaceChildren(...Object.entries(POS).map(([k,p])=
 function pinta(){
  for(const k of['espera','monta','manda','vota','foi','pronta','sumiu'])$('t-'+k).hidden=k!==s.tela;
  const c=s.c,n=c?c.n:0,falta=c?c.precisa-n:3;
- if(s.tela==='monta'){posicoes();$('foto').style.backgroundImage=s.foto?`url(${s.foto})`:'';$('cam').style.display=s.foto?'none':'';$('troca').hidden=!s.foto;$('foto').classList.toggle('ok',!!s.foto);if(s.foto)$('foto').classList.remove('falta-f');$('ultima').hidden=!ler('minha')}
+ if(s.tela==='monta'){posicoes();$('foto').style.backgroundImage=s.foto?`url(${s.foto})`:'';$('cam').style.display=s.foto?'none':'';$('troca').hidden=$('abreaj').hidden=!s.foto;$('arq').hidden=!!s.foto;$('foto').classList.toggle('ok',!!s.foto);if(s.foto)$('foto').classList.remove('falta-f');$('ultima').hidden=!ler('minha')}
  if(s.tela==='manda'){$('mt').textContent=n?`Falta${falta>1?'m':''} ${falta} nota${falta>1?'s':''}`:'Tua carta tá travada';$('mp').textContent=n?'Cobra os amigos aí.':'Precisa de 3 amigos pra liberar.';carta($('espera'),'?','',s.foto);
   $('falta').replaceChildren(...[0,1,2].map(i=>el('i',i<n?'ok':'',i+1)));$('zap').href=zap(`Fiz minha carta de jogador e só abre com a nota de 3 amigos. Dá a tua, sem dó:\n${link('nota/')}`)}
  if(s.tela==='vota'){$('vt').textContent=`E aí, ${c.nome} joga bola?`;carta($('vcarta'),null,'',s.foto).querySelector('.ps').style.fontSize='13px';estrelas()}
@@ -150,7 +160,7 @@ function pronta(){const c=s.c,a=c.notas,o=total(a);$('pt').textContent=titulo(o)
  if(s.modo==='so'){const i=el('div','in'),q=el('div');cs(c.pos).forEach(([,k],x)=>{const r=el('div','at');r.append(el('span','',k),el('b','',a[x]));q.append(r)});i.append(carta(el('div','esc'),o,POS[c.pos],s.foto),q);g.append(i)}
  else{g.append(carta(el('div','esc so'),o,POS[c.pos],s.foto));const w=el('div');w.innerHTML=penta(a);g.append(w.firstChild)}
  const ro=el('div','ro'),im=el('img');im.src='/icon-192.png';im.alt='';ro.append(im,el('span','','*Carta da Resenha · @pelotafc.app'));g.append(ro);
- $('poefoto').firstChild.data=s.foto?'Trocar a foto':'Tua foto';$('poefoto').className=s.foto?'bt o':'bt v';$('poefoto').hidden=!c.minha&&!!s.foto;$('outra').textContent=c.minha?'Fazer outra carta':'Agora faz a tua';prepara()}
+ $('poefoto').hidden=!!s.foto;$('ajpronta').hidden=!(c.minha&&s.foto);$('outra').textContent=c.minha?'Fazer outra carta':'Agora faz a tua';prepara()}
 function penta(a){const X=165,Y=140,R=86,p=(k,r)=>[X+r*Math.sin(k*Math.PI*.4),Y-r*Math.cos(k*Math.PI*.4)],an=f=>[0,1,2,3,4].map(k=>p(k,f(k)).map(z=>z.toFixed(1)).join()).join(' ');
  const nomes=cs(s.c.pos).map(([c])=>c),onde=[[X,20,'middle'],[263,92,'start'],[232,228,'start'],[98,228,'end'],[67,92,'end']];
  return `<svg class="pt" viewBox="-20 0 370 256" role="img" aria-label="${nomes.map((n,k)=>n+' '+a[k]).join(', ')}">`+[1,.75,.5,.25].map(f=>`<polygon points="${an(()=>R*f)}" fill="${f===1?'#08140d55':'none'}" stroke="#ffffff55"/>`).join('')+[0,1,2,3,4].map(k=>{const[x,y]=p(k,R);return `<path d="M${X} ${Y}L${x} ${y}" stroke="#ffffff33"/>`}).join('')+`<polygon points="${an(k=>R*Math.max(.03,a[k]/99))}" fill="#F2C12E88" stroke="#F2C12E" stroke-width="3" stroke-linejoin="round"/>`+onde.map(([x,y,t],k)=>k?`<text class="n" x="${x}" y="${y}" text-anchor="${t}">${a[k]}</text><text x="${x}" y="${y+17}" text-anchor="${t}">${nomes[k]}</text>`:`<text x="${x-4}" y="${y+16}" text-anchor="end">${nomes[k]}</text><text class="n" x="${x+4}" y="${y+18}">${a[k]}</text>`).join('')+'</svg>'}
@@ -184,17 +194,33 @@ async function manda(alvo){const b=$(alvo==='zap'?'manda':'story');let f=arqs.f;
  if(d&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share(d);return}catch(e){if(e.name==='AbortError')return}}
  if(alvo==='zap'){location.href=zap(`Olha a nota que a galera me deu:\n${link()}`);return}
  if(!f)return;const u=URL.createObjectURL(f);$('di').src=u;$('dt').textContent='Salva a tua carta';$('dn').textContent='Segura o dedo na imagem para salvar. Depois abre o Instagram, posta no Story e marca @pelotafc.app.';$('dg').onclose=()=>URL.revokeObjectURL(u);$('dg').showModal()}
-// corta no formato do escudo e reduz até caber (o servidor aceita até 150 mil letras); refazer a imagem também tira o local e os dados da câmera
-function reduz(i){const alvo=150/200,r=i.width/i.height,w=r>alvo?i.height*alvo:i.width,h=r>alvo?i.height:i.width/alvo;let L=560,q=.8,f='';for(let n=0;n<8;n++){const c=el('canvas');c.width=Math.round(Math.min(L,w));c.height=Math.round(c.width/alvo);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,(i.width-w)/2,(i.height-h)*.25,w,h,0,0,c.width,c.height);f=c.toDataURL('image/jpeg',q);if(f.length<140000)break;L*=.85;q-=.05}return f}
-function lefoto(e,f){const q=e.target.files[0];e.target.value='';if(!q)return;const u=URL.createObjectURL(q),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);aviso('e-criar','Não consegui abrir essa foto. Tenta outra.')};i.onload=()=>{s.foto=reduz(i);URL.revokeObjectURL(u);aviso('e-criar');f()};i.src=u}
+// ajuste da foto: arrasta, pinça ou + e -; o que aparece no escudo é exatamente o que vai para a carta (proporção 150 x 218)
+const PW=600,PH=872;let aj=null,original=null;
+const fator=()=>Math.max(PW/aj.f.width,PH/aj.f.height)*aj.z;
+function ajdesenha(){const k=fator(),w=aj.f.width*k,h=aj.f.height*k;aj.x=Math.min(0,Math.max(PW-w,aj.x));aj.y=Math.min(0,Math.max(PH-h,aj.y));$('ajc').getContext('2d').drawImage(aj.f,aj.x,aj.y,w,h);$('zoom').value=aj.z}
+// muda o tamanho sem tirar do lugar o ponto que está debaixo dos dedos (ou o meio)
+function ajzoom(z,cx=PW/2,cy=PH*.42){const a=fator();aj.z=Math.min(4,Math.max(1,z));const r=fator()/a;aj.x=cx-(cx-aj.x)*r;aj.y=cy-(cy-aj.y)*r;ajdesenha()}
+function ajabre(f,pos){aj=Object.assign({f,x:0,y:0,z:1},pos);if(!pos){const k=fator();aj.x=(PW-f.width*k)/2;aj.y=(PH-f.height*k)*.25}aviso('e-aj');$('ajn').textContent=POS[s.c?s.c.pos:s.pos]||'Pelota FC';ajdesenha();if(!$('aj').open)$('aj').showModal()}
+async function reabre(){if(original&&original.de===s.foto){ajabre(original.f,original.pos);return}const i=await abre(s.foto);if(i)ajabre(i)}
+// corta do original em boa qualidade e reduz até caber (o servidor aceita até 150 mil letras); refazer a imagem também tira o local e os dados da câmera
+function corta(){const k=fator(),sw=PW/k,sh=PH/k;let L=600,q=.84,f='';for(let n=0;n<9;n++){const c=el('canvas');c.width=Math.round(L);c.height=Math.round(L*PH/PW);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(aj.f,-aj.x/k,-aj.y/k,sw,sh,0,0,c.width,c.height);f=c.toDataURL('image/jpeg',q);if(f.length<140000)break;L*=.88;q-=.04}return f}
+function lefoto(e){const q=e.target.files[0];e.target.value='';if(!q)return;const u=URL.createObjectURL(q),i=new Image(),dentro=$('aj').open;i.onerror=()=>{URL.revokeObjectURL(u);const t='Não consegui abrir essa foto. Tenta outra.';if(dentro)aviso('e-aj',t);else if(s.tela==='monta')aviso('e-criar',t)};
+ i.onload=()=>{const k=Math.min(1,2000/Math.max(i.width,i.height)),c=el('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);aviso('e-criar');ajabre(c)};i.src=u}
+$('ajok').onclick=async()=>{const f=corta(),pos={x:aj.x,y:aj.y,z:aj.z},o=aj.f;if(s.c&&s.c.minha){ocupa($('ajok'),true);aviso('e-aj');try{await pede('foto',{id:s.c.id,foto:f.split(',')[1]})}catch(e){aviso('e-aj',frase(e));return}finally{ocupa($('ajok'),false)}}
+ s.foto=f;original={f:o,pos,de:f};if(s.c&&s.c.minha)guarda();$('aj').close();pinta()};
+$('ajx').onclick=()=>$('aj').close();$('zoom').oninput=e=>ajzoom(+e.target.value);$('zmais').onclick=()=>ajzoom(aj.z+.15);$('zmenos').onclick=()=>ajzoom(aj.z-.15);
+{const P=new Map(),pal=$('palco');const lugar=m=>{const z=$('ajc').getBoundingClientRect();return{x:(m.clientX-z.left)/z.width*PW,y:(m.clientY-z.top)/z.height*PH}};
+pal.onpointerdown=m=>{pal.setPointerCapture(m.pointerId);P.set(m.pointerId,lugar(m))};pal.onpointerup=pal.onpointercancel=m=>P.delete(m.pointerId);
+pal.onpointermove=m=>{if(!P.has(m.pointerId))return;const a=[...P.values()];P.set(m.pointerId,lugar(m));const b=[...P.values()],me=v=>({x:v.reduce((t,q)=>t+q.x,0)/v.length,y:v.reduce((t,q)=>t+q.y,0)/v.length}),ma=me(a),mb=me(b);aj.x+=mb.x-ma.x;aj.y+=mb.y-ma.y;if(a.length===2){const d=v=>Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y);ajzoom(aj.z*d(b)/Math.max(1,d(a)),mb.x,mb.y)}else ajdesenha()};
+pal.addEventListener('wheel',m=>{m.preventDefault();const l=lugar(m);ajzoom(aj.z*(m.deltaY<0?1.06:.94),l.x,l.y)},{passive:false});$('aj').addEventListener('gesturestart',m=>m.preventDefault())}
 const guarda=()=>{if(s.c&&s.foto)por('foto',s.c.id+'|'+s.foto)},minhaFoto=id=>{const f=ler('foto')||'';return f.startsWith(id+'|')?f.slice(id.length+1):''};
 async function abreCarta(id){ir('espera');try{s.c=await pede('ver',{id,comFoto:true});s.foto=minhaFoto(id)||(/^[A-Za-z0-9+/=]+$/.test(s.c.foto||'')?'data:image/jpeg;base64,'+s.c.foto:'');s.cur=Array(5).fill(null);const c=s.c;history.replaceState(null,'','?c='+c.id);ir(c.pronta?'pronta':c.minha?'manda':c.votei?'foi':'vota')}
  catch(e){const fim=e.message==='sumiu';if(fim&&ler('minha')===id)por('minha','');$('st').textContent=fim?'Essa carta não existe mais':'Não abriu';$('sp').textContent=fim?'Ela vale por 30 dias.':frase(e);$('sb').textContent=fim?'Fazer uma carta':'Tentar de novo';$('sb').onclick=fim?nova:()=>abreCarta(id);ir('sumiu')}}
-function nova(){Object.assign(s,{c:null,nome:'',pos:'',foto:'',cur:Array(5).fill(null),fechei:false});$('nome').value='';history.replaceState(null,'',location.pathname);ir('monta')}
+function nova(){original=null;Object.assign(s,{c:null,nome:'',pos:'',foto:'',cur:Array(5).fill(null),fechei:false});$('nome').value='';history.replaceState(null,'',location.pathname);ir('monta')}
 // com a tela aberta, confere de tempos em tempos se a carta fechou (para de olhar depois de 10 minutos)
 let olhadas=0;async function olha(){if(s.tela!=='manda'||document.hidden)return;const id=s.c.id;try{const c=await pede('ver',{id});if(s.tela!=='manda'||s.c.id!==id)return;const mudou=c.n!==s.c.n;s.c=c;if(c.pronta)ir('pronta');else if(mudou)pinta()}catch(e){}}
 setInterval(()=>{if(s.tela==='manda'&&!document.hidden&&olhadas++<40)olha()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){olhadas=0;olha()}});
-$('nome').oninput=e=>{s.nome=e.target.value};$('arq').onchange=e=>lefoto(e,pinta);$('arq2').onchange=e=>lefoto(e,()=>{guarda();pinta()});
+$('nome').oninput=e=>{s.nome=e.target.value};$('arq').onchange=$('arq2').onchange=$('arq3').onchange=lefoto;$('abreaj').onclick=reabre;document.querySelectorAll('.ajusta').forEach(b=>b.onclick=reabre);
 $('criar').onclick=async()=>{const falta=!s.foto?'Falta a tua foto.':!s.nome.trim()?'Falta o teu apelido.':!s.pos?'Falta dizer onde tu joga.':'';$('foto').classList.toggle('falta-f',!s.foto);if(falta){aviso('e-criar',falta);return}ocupa($('criar'),true);aviso('e-criar');try{s.c=await pede('criar',{nome:s.nome,pos:s.pos,foto:s.foto.split(',')[1]});por('minha',s.c.id);guarda();history.replaceState(null,'','?c='+s.c.id);olhadas=0;ir('manda')}catch(e){aviso('e-criar',frase(e))}ocupa($('criar'),false)};
 $('votar').onclick=async()=>{ocupa($('votar'),true);aviso('e-votar');try{s.c=await pede('votar',{id:s.c.id,notas:s.cur});s.fechei=!!s.c.fechei;ir(s.c.votei?'foi':'pronta')}catch(e){aviso('e-votar',frase(e))}ocupa($('votar'),false)};
 $('ultima').onclick=()=>abreCarta(ler('minha'));$('minha').onclick=$('outra').onclick=nova;$('vercarta').onclick=()=>ir('pronta');

@@ -2,7 +2,7 @@
 const assert = require('assert'), { criarServico, limpo, medias, limparVencidas } = require('./carta');
 function bancoFalso() {
   const M = new Map(), c = x => structuredClone(x);
-  const ref = p => ({ p, get: async () => ({ exists: M.has(p), data: () => c(M.get(p)) }), create: async d => { if (M.has(p)) throw Error('já existe'); M.set(p, c(d)); }, delete: async () => M.delete(p) });
+  const ref = p => ({ p, get: async () => ({ exists: M.has(p), data: () => c(M.get(p)) }), create: async d => { if (M.has(p)) throw Error('já existe'); M.set(p, c(d)); }, delete: async () => M.delete(p), update: async d => { if (!M.has(p)) throw Error('não existe'); M.set(p, { ...M.get(p), ...c(d) }); } });
   let fila = Promise.resolve();
   return { M, doc: ref,
     collection: col => ({ where: (k, _, v) => ({ limit: n => ({ get: async () => ({ docs: [...M].filter(([p, d]) => p.startsWith(col + '/') && d[k] < v).slice(0, n).map(([p]) => ({ ref: ref(p) })) }) }) }) }),
@@ -33,6 +33,9 @@ if (require.main === module) (async () => {
   for (const foto of [undefined, '', 'iVBORw0KGgoA', '/9j/<svg>AAA', 'data:image/jpeg;base64,/9j/', '/9j/' + 'A'.repeat(150000)]) assert.equal((await f({ acao: 'criar', foto, quem: q(1), nome: 'A', pos: 'ATA' }, '9')).corpo.erro, 'foto');
   r = await f({ acao: 'criar', foto: FOTO, quem: q(5), nome: 'Zé', pos: 'ATA' }, '9'); const z = r.corpo.id; assert(!('foto' in r.corpo));
   assert(!('foto' in (await f({ acao: 'ver', quem: q(6), id: z }, '9')).corpo)); assert.equal((await f({ acao: 'ver', quem: q(6), id: z, comFoto: true }, '9')).corpo.foto, FOTO);
+  const F2 = '/9j/4AAQSkZJRgAC';
+  assert.equal((await f({ acao: 'foto', quem: q(6), id: z, foto: F2 }, '9')).http, 403); assert.equal((await f({ acao: 'foto', quem: q(5), id: z, foto: 'x' }, '9')).http, 400);
+  assert.equal((await f({ acao: 'foto', quem: q(5), id: z, foto: F2 }, '9')).http, 200); assert.equal((await f({ acao: 'ver', quem: q(6), id: z, comFoto: true }, '9')).corpo.foto, F2);
   assert.equal((await f({ acao: 'apagar', quem: q(6), id: z }, '9')).http, 403); assert(db.M.has('cartas/' + z));
   assert.equal((await f({ acao: 'apagar', quem: q(5), id: z }, '9')).http, 200); assert(!db.M.has('cartas/' + z));
   t += 31 * 864e5; await limparVencidas(db, t, 500); assert.equal([...db.M.keys()].length, 0, 'a limpeza da madrugada apaga todas as vencidas');

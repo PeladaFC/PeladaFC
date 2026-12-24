@@ -10,8 +10,8 @@
 const crypto = require('crypto');
 const PRECISA = 3, DIAS = 30, HORA = 3600000;
 const POSICOES = ['GOL', 'ZAG', 'LAT', 'VOL', 'MEI', 'ATA'];
-const LIMITE = { criar: 40, votar: 200, ver: 1500, apagar: 60 };   // por conexão, por hora (várias pessoas da mesma operadora dividem o endereço)
-const TETO = { criar: 600, votar: 2500, ver: 20000, apagar: 600 };  // da página inteira, por hora, em cada instância: segura o custo
+const LIMITE = { criar: 40, votar: 200, ver: 1500, apagar: 60, foto: 60 };   // por conexão, por hora (várias pessoas da mesma operadora dividem o endereço)
+const TETO = { criar: 600, votar: 2500, ver: 20000, apagar: 600, foto: 600 };  // da página inteira, por hora, em cada instância: segura o custo
 const AB = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const novoId = () => Array.from(crypto.randomBytes(10), b => AB[b % AB.length]).join('');
 const marca = (id, quem) => crypto.createHash('sha256').update(id + '|' + quem).digest('hex').slice(0, 20);
@@ -62,6 +62,12 @@ function criarServico(db, agora = Date.now) {
       const s = await ref.get(), d = s.exists && s.data(); if (!d) return erro(404, 'sumiu');
       if (d.venceEm < agora()) { await ref.delete().catch(() => {}); return erro(404, 'sumiu'); }
       return ok({ ...mostra(b.id, d, b.quem), ...(b.comFoto === true ? { foto: d.foto || '' } : {}) });   // a tela que fica olhando não pede a foto de novo
+    }
+    if (b.acao === 'foto') {   // o dono ajustou ou trocou a foto depois de criar
+      if (!fotoOk(b.foto)) return erro(400, 'foto');
+      const s = await ref.get(); if (!s.exists || s.data().venceEm < agora()) return erro(404, 'sumiu');
+      if (s.data().dono !== marca(b.id, b.quem)) return erro(403, 'outro');
+      await ref.update({ foto: b.foto }); return ok({ trocada: true });
     }
     if (b.acao === 'apagar') {
       const s = await ref.get(); if (!s.exists) return ok({ apagada: true });
