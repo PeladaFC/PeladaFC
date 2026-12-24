@@ -48,14 +48,15 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 <style>
 label,.lb{font-weight:800;display:block;margin-bottom:8px}
 .cx{width:100%;min-height:54px;border:2px solid #d9d2bd;border-radius:14px;background:#fff;padding:0 16px;font-size:18px}
-.linha{display:flex;gap:12px;align-items:end}.linha>div:first-child{flex:1}
-.foto{position:relative;width:54px;height:54px;border-radius:14px;border:2px dashed var(--v);display:grid;place-items:center;color:var(--v);background:#fff center/cover;overflow:hidden}
-.foto input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:60px}.foto:focus-within{outline:3px solid var(--l)}
+.linha{display:grid;grid-template-columns:124px minmax(0,1fr);gap:16px;align-items:center}
+.foto{position:relative;aspect-ratio:150/190;border-radius:16px;border:3px dashed var(--v);color:var(--v);background:#fff center 25%/cover;overflow:hidden}.foto.ok{border:3px solid var(--v)}
+.foto span{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;font-weight:800;text-align:center}.foto b{position:absolute;left:0;right:0;bottom:0;background:#08140dcc;color:#fff;text-align:center;font-size:14px;line-height:32px}
+.foto input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.foto:focus-within{outline:3px solid var(--l)}.foto.falta-f{border-color:var(--l);color:#b8400f}
 .pos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pos button{min-height:46px;border:2px solid #d9d2bd;border-radius:12px;background:#fff;font-weight:600;font-size:15px;padding:0 4px}
 .pos [aria-pressed=true]{background:var(--v);border-color:var(--v);color:#fff}
 </style>
-<div class="sec"><div class="linha"><div><label for="nome">Como a galera te chama?</label><input class="cx" id="nome" maxlength="14" autocomplete="off" placeholder="Teu apelido"></div>
-<div class="foto" id="foto"><svg id="cam" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg><input type="file" id="arq" accept="image/*" aria-label="Pôr tua foto"></div></div>
+<div class="sec"><div class="linha"><div class="foto" id="foto"><span id="cam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Põe tua foto</span><b id="troca" hidden>Trocar</b><input type="file" id="arq" accept="image/*" aria-label="Pôr tua foto"></div>
+<div><label for="nome">Como a galera te chama?</label><input class="cx" id="nome" maxlength="14" autocomplete="off" placeholder="Teu apelido"></div></div>
 <div><span class="lb">Joga de quê?</span><div class="pos" id="pos"></div></div>
 <button class="bt" id="criar" type="button">Criar minha carta</button><p class="av c" id="e-criar" role="alert" hidden></p><button class="lk" id="ultima" type="button" hidden>Abrir minha última carta</button><p class="c" style="font-size:14px">A foto fica só no teu celular. Apelido e notas somem depois de 30 dias. <a href="/privacidade.html" style="color:var(--v)">Privacidade</a></p></div></main>
 
@@ -129,7 +130,7 @@ function posicoes(){$('pos').replaceChildren(...Object.entries(POS).map(([k,p])=
 function pinta(){
  for(const k of['espera','monta','manda','vota','foi','pronta','sumiu'])$('t-'+k).hidden=k!==s.tela;
  const c=s.c,n=c?c.n:0,falta=c?c.precisa-n:3;
- if(s.tela==='monta'){posicoes();$('foto').style.backgroundImage=s.foto?`url(${s.foto})`:'';$('cam').style.display=s.foto?'none':'';$('criar').disabled=!s.nome.trim()||!s.pos;$('ultima').hidden=!ler('minha')}
+ if(s.tela==='monta'){posicoes();$('foto').style.backgroundImage=s.foto?`url(${s.foto})`:'';$('cam').style.display=s.foto?'none':'';$('troca').hidden=!s.foto;$('foto').classList.toggle('ok',!!s.foto);if(s.foto)$('foto').classList.remove('falta-f');$('ultima').hidden=!ler('minha')}
  if(s.tela==='manda'){$('mt').textContent=n?`Falta${falta>1?'m':''} ${falta} nota${falta>1?'s':''}`:'Tua carta tá travada';$('mp').textContent=n?'Cobra os amigos aí.':'Precisa de 3 amigos pra liberar.';carta($('espera'),'?','',s.foto);
   $('falta').replaceChildren(...[0,1,2].map(i=>el('i',i<n?'ok':'',i+1)));$('zap').href=zap(`Fiz minha carta de jogador e só abre com a nota de 3 amigos. Dá a tua, sem dó:\n${link()}`)}
  if(s.tela==='vota'){$('vt').textContent=`E aí, ${c.nome} joga bola?`;carta($('vcarta'),null).querySelector('.ps').style.fontSize='13px';estrelas()}
@@ -146,7 +147,7 @@ function pronta(){const c=s.c,a=c.notas,o=total(a);$('pt').textContent=titulo(o)
  if(s.modo==='so'){const i=el('div','in'),q=el('div');cs(c.pos).forEach(([,k],x)=>{const r=el('div','at');r.append(el('span','',k),el('b','',a[x]));q.append(r)});i.append(carta(el('div','esc'),o,POS[c.pos],s.foto),q);g.append(i)}
  else{g.append(carta(el('div','esc so'),o,POS[c.pos],s.foto));const w=el('div');w.innerHTML=penta(a);g.append(w.firstChild)}
  const ro=el('div','ro'),im=el('img');im.src='/icon-192.png';im.alt='';ro.append(im,el('span','','*Carta da Resenha · @pelotafc.app'));g.append(ro);
- $('poefoto').firstChild.data=s.foto?'Trocar a foto':'Pôr a foto na carta';$('outra').textContent=c.minha?'Fazer outra carta':'Agora faz a tua';prepara()}
+ $('poefoto').firstChild.data=s.foto?'Trocar a foto':'Põe a tua foto';$('poefoto').className=s.foto?'bt o':'bt v';$('outra').textContent=c.minha?'Fazer outra carta':'Agora faz a tua';prepara()}
 function penta(a){const X=165,Y=140,R=86,p=(k,r)=>[X+r*Math.sin(k*Math.PI*.4),Y-r*Math.cos(k*Math.PI*.4)],an=f=>[0,1,2,3,4].map(k=>p(k,f(k)).map(z=>z.toFixed(1)).join()).join(' ');
  const nomes=cs(s.c.pos).map(([c])=>c),onde=[[X,20,'middle'],[263,92,'start'],[232,228,'start'],[98,228,'end'],[67,92,'end']];
  return `<svg class="pt" viewBox="-20 0 370 256" role="img" aria-label="${nomes.map((n,k)=>n+' '+a[k]).join(', ')}">`+[1,.75,.5,.25].map(f=>`<polygon points="${an(()=>R*f)}" fill="${f===1?'#08140d55':'none'}" stroke="#ffffff55"/>`).join('')+[0,1,2,3,4].map(k=>{const[x,y]=p(k,R);return `<path d="M${X} ${Y}L${x} ${y}" stroke="#ffffff33"/>`}).join('')+`<polygon points="${an(k=>R*Math.max(.03,a[k]/99))}" fill="#F2C12E88" stroke="#F2C12E" stroke-width="3" stroke-linejoin="round"/>`+onde.map(([x,y,t],k)=>k?`<text class="n" x="${x}" y="${y}" text-anchor="${t}">${a[k]}</text><text x="${x}" y="${y+17}" text-anchor="${t}">${nomes[k]}</text>`:`<text x="${x-4}" y="${y+16}" text-anchor="end">${nomes[k]}</text><text class="n" x="${x+4}" y="${y+18}">${a[k]}</text>`).join('')+'</svg>'}
@@ -188,8 +189,8 @@ function nova(){Object.assign(s,{c:null,nome:'',pos:'',foto:'',cur:Array(5).fill
 // com a tela aberta, confere de tempos em tempos se a carta fechou (para de olhar depois de 10 minutos)
 let olhadas=0;async function olha(){if(s.tela!=='manda'||document.hidden)return;const id=s.c.id;try{const c=await pede('ver',{id});if(s.tela!=='manda'||s.c.id!==id)return;const mudou=c.n!==s.c.n;s.c=c;if(c.pronta)ir('pronta');else if(mudou)pinta()}catch(e){}}
 setInterval(()=>{if(s.tela==='manda'&&!document.hidden&&olhadas++<40)olha()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){olhadas=0;olha()}});
-$('nome').oninput=e=>{s.nome=e.target.value;$('criar').disabled=!s.nome.trim()||!s.pos};$('arq').onchange=e=>lefoto(e,pinta);$('arq2').onchange=e=>lefoto(e,()=>{guarda();pinta()});
-$('criar').onclick=async()=>{ocupa($('criar'),true);aviso('e-criar');try{s.c=await pede('criar',{nome:s.nome,pos:s.pos});por('minha',s.c.id);guarda();history.replaceState(null,'','?c='+s.c.id);olhadas=0;ir('manda')}catch(e){aviso('e-criar',frase(e))}ocupa($('criar'),false)};
+$('nome').oninput=e=>{s.nome=e.target.value};$('arq').onchange=e=>lefoto(e,pinta);$('arq2').onchange=e=>lefoto(e,()=>{guarda();pinta()});
+$('criar').onclick=async()=>{const falta=!s.foto?'Falta a tua foto.':!s.nome.trim()?'Falta o teu apelido.':!s.pos?'Falta dizer onde tu joga.':'';$('foto').classList.toggle('falta-f',!s.foto);if(falta){aviso('e-criar',falta);return}ocupa($('criar'),true);aviso('e-criar');try{s.c=await pede('criar',{nome:s.nome,pos:s.pos});por('minha',s.c.id);guarda();history.replaceState(null,'','?c='+s.c.id);olhadas=0;ir('manda')}catch(e){aviso('e-criar',frase(e))}ocupa($('criar'),false)};
 $('votar').onclick=async()=>{ocupa($('votar'),true);aviso('e-votar');try{s.c=await pede('votar',{id:s.c.id,notas:s.cur});s.fechei=!!s.c.fechei;ir(s.c.votei?'foi':'pronta')}catch(e){aviso('e-votar',frase(e))}ocupa($('votar'),false)};
 $('ultima').onclick=()=>abreCarta(ler('minha'));$('minha').onclick=$('outra').onclick=nova;$('vercarta').onclick=()=>ir('pronta');
 document.querySelectorAll('#modo button').forEach(b=>b.onclick=()=>{s.modo=b.dataset.m;pinta()});$('story').onclick=()=>manda('insta');$('manda').onclick=()=>manda('zap');$('dok').onclick=()=>$('dg').close();

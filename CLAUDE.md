@@ -35,6 +35,7 @@ No ar em https://pelotafc.com.br/app.
 - **O que é:** brincadeira de divulgação em `/carta/`, sem baixar e sem conta. A pessoa põe apelido, posição e foto → manda o link no WhatsApp → 3 amigos dão notas (10 estrelas nos critérios do app) → a carta abre com nota e pentágono → posta no Instagram ou manda no WhatsApp → "Quer aparecer no nosso Instagram? Marque @pelotafc.app" → botão de baixar.
 - **Ramo:** `carta-resenha` (saiu da `main`, separado da `previa-grupos` de propósito, para não ir ao ar junto com outra coisa). Juntado na `main` em 24/12; mudanças novas: ramo → prévia → "Publique".
 - **Decisões dele:** título "Craque ou carniça?"; asterisco "não oficial"; nota FIEL de 0 a 99 (4 estrelas = 40, 10 = 99), sem alisar ("faz parte da resenha"); NÃO mostrar "ele disse X, a galera disse Y"; escolher entre "Carta e pentágono" e "Só a carta"; botões Instagram e WhatsApp.
+- **Foto OBRIGATÓRIA e grande na 1ª tela** (pedido dele, 24/12, 12h27); sem foto, apelido ou posição, o botão diz o que falta. Os amigos continuam vendo só a inicial (a foto não sai do celular).
 - **Títulos:** 80+ "Craque da pelada!", 60+ "Tu joga muito!", 40+ "Raça não falta!", abaixo "Carniça assumida!". Cores iguais às do app (bronze < 60, prata, ouro 80+).
 - **Aviso de "carta pronta":** o 3º amigo toca em "Avisar Fulano" (WhatsApp com a mensagem pronta, sem custo). Com a tela aberta, a carta abre sozinha (olha a cada 15 s, por 10 min).
 - **Depois de fechada, quem tem o link vê a carta** (de propósito: o link aberto pelo WhatsApp cai em outro navegador, que não sabe quem é o dono).
