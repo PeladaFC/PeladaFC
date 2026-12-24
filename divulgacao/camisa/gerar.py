@@ -1,3 +1,4 @@
+import re
 # Camisa do Pelota FC para a apresentacao do app (v3: listras grossas em meia camisa). Refaz tudo: python3 tracar.py && python3 gerar.py
 import os,re,sys,math,cv2,numpy as np
 from fontTools.ttLib import TTFont
@@ -137,12 +138,18 @@ SIM['manto-creme']=(VE,AM,LA,CR, VE,AM,'none', 2)  # a clara no creme da marca, 
 CREME={'manto-creme':CR,'manto-creme-retro':'#F3E3BD','manto-creme-antigo':'#EBD3A0'}  # tons mais fortes, retro (pedido dele, 23h39)
 for _k,_c in CREME.items(): SIM[_k]=(VE,AM,LA,_c, VE,AM,'none', 2)
 CREME['manto-creme-v']='#F3E3BD'; SIM['manto-creme-v']=(VE,AM,LA,'#F3E3BD', VE,AM,LA, 0)  # creme retro com gola V (pedido dele, 23h41)
+def logo_app(op,x,y):  # logo original do app no peito (pedido dele, 24/12/2026)
+    import logo_app as L
+    if 'creme' in op: k=138/512; return f'<g transform="translate({x-69} {y-69}) scale({k})"><rect x="-13" y="-13" width="538" height="538" rx="125" fill="{AM}"/>{L.QUAD}{L.MARCA}</g>'
+    k=.40; halo=re.sub('fill="#[0-9A-Fa-f]+"','fill="#0E4025"',L.MARCA)
+    return f'<g transform="translate({x-256*k} {y-262*k}) scale({k})"><g stroke="#0E4025" stroke-width="34" stroke-linejoin="round">{halo}</g>{L.MARCA}</g>'
+CREME['manto-creme-v-pfc']='#F3E3BD'; SIM['manto-creme-v-pfc']=SIM['manto-creme-v']; SIM['manto-ombro-pfc']=SIM['manto-ombro']
 def arte_manto(costas):
     B=[(48,452),(92,488),(150,512),(212,520)]; p,f1,f2,nm=SIM[OP][:4]; clara=OP=='manto-clara' or OP in CREME
     a,b=(CREME[OP],)*2 if OP in CREME else ('#FCF7EA','#F6EFDC') if clara else ('#10472A','#0A2F18')
     s=f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient><clipPath id="t"><path d="{TOR}"/></clipPath></defs><rect width="1000" height="1100" fill="url(#g)"/>'
     t=''; X=[500+z*(33+66*k) for k in range(5) for z in (1,-1)]
-    if OP in ('manto-ombro','manto-mista'): t+=''.join(f'<rect x="{500+132*k-33}" y="0" width="66" height="1100" fill="#17603A" opacity="{.38 if OP=='manto-mista' else .55}"/>' for k in range(-2,3))
+    if (OP=='manto-mista' or OP.startswith('manto-ombro')): t+=''.join(f'<rect x="{500+132*k-33}" y="0" width="66" height="1100" fill="#17603A" opacity="{.38 if OP=='manto-mista' else .55}"/>' for k in range(-2,3))
     if OP=='manto-gomos':
         r0=33; dx=r0*math.sqrt(3); rng=np.random.default_rng(9); m=-1 if costas else 1
         for j in range(20):
@@ -151,11 +158,11 @@ def arte_manto(costas):
                 if q<=.03: continue
                 k=.94*min(1,.22+q*1.7); t+='<polygon points="'+' '.join(f'{500+m*d+r0*k*math.sin(z*math.pi/3):.1f},{y+r0*k*math.cos(z*math.pi/3):.1f}' for z in range(6))+f'" fill="{("#14552F","#185F36","#1B693C")[int(v*3)]}" opacity="{min(1,.4+q):.2f}"/>'
     for n,x in enumerate(sorted(X)):
-        c=VE if clara else (LA if (OP=='manto-ombro' and n%2) or (OP=='manto-mista' and abs(abs(x-500)-99)<1) else AM)
+        c=VE if clara else (LA if (OP.startswith('manto-ombro') and n%2) or (OP=='manto-mista' and abs(abs(x-500)-99)<1) else AM)
         t+=f'<rect x="{x-1.5}" y="0" width="{3.4 if clara else 3}" height="1100" fill="{c}" opacity="{.9 if clara else .85}"/>'
     s+=f'<g clip-path="url(#t)">{t}</g>'
     if OP=='manto-mista': s+='<g clip-path="url(#t)">'+espelho(f'<path d="M420 40 L400 135 C340 165 278 185 196 217 L180 60 Z" fill="#0B3A1E"/>')+'</g>'
-    if OP in ('manto-ombro','manto-clara','manto-mista',*CREME):
+    if OP in ('manto-ombro','manto-ombro-pfc','manto-clara','manto-mista',*CREME):
         c1,c2=(VE,LA) if clara else (AM,LA)
         s+='<g clip-path="url(#t)">'+espelho(f'<path d="M400 116 C340 146 278 166 206 194" fill="none" stroke="{c1}" stroke-width="11"/><path d="M400 135 C340 165 278 185 196 217" fill="none" stroke="{c2}" stroke-width="5"/>')+'</g>'
     s+=espelho(faixa(B,-30,40,p)+faixa(B,40,56,f1)+faixa(B,63,68,f2))+naborda('PELOTA FC',B,22,nm,2.6,12)+naborda('PELOTA FC',[(1000-x,y) for x,y in B[::-1]],22,nm,2.6,12)
@@ -163,6 +170,7 @@ def arte_manto(costas):
     if costas:
         c,o=(VE,a) if clara else (CR,'#0E4025')
         s+=txt('10',310,500,510,o,0,extra=f'stroke="{o}" stroke-width="58" stroke-linejoin="round"')+txt('10',310,500,510,c,0)
+    elif OP.endswith('-pfc'): s+=logo_app(OP,616,326)
     else: s+=escudo(616,330,158)
     return s+f'<path d="M222 1022 C320 1050 420 1057 500 1057 C580 1057 680 1050 778 1022" fill="none" stroke="{VX}" stroke-width="2" stroke-dasharray="7 5" opacity=".4"/>'
 def arte_sim(costas):
