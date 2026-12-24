@@ -78,7 +78,8 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 <main id="t-vota" hidden><div class="topo"><div class="fic"><div class="esc" id="vcarta"></div><div><h2 id="vt" style="font-size:36px"></h2><p>De 0 a 10, sem dó. Ninguém vê quem deu cada nota.</p></div></div></div>
 <div class="sec"><div class="cr" id="crit"></div><button class="bt" id="votar" type="button" disabled>Dar as notas</button><p class="av c" id="e-votar" role="alert" hidden></p></div></main>
 
-<main id="t-foi" hidden><div class="topo c"><h2 id="ft"></h2><p id="fp"></p></div><div class="sec"><div class="esc meio" id="fcarta"></div><a class="bt w" id="avisar" target="_blank" rel="noopener"></a><button class="bt o" id="vercarta" type="button">Ver a carta</button><button class="bt" id="minha" type="button">Agora faz a tua</button></div></main>
+<main id="t-foi" hidden><div class="topo c"><h2 id="ft"></h2><p id="fp"></p></div><div class="sec"><div class="esc meio" id="fcarta"></div><a class="bt w" id="avisar" target="_blank" rel="noopener" hidden></a>
+<div class="ig c"><h3>E tu, craque ou carniça?</h3><p>Faz a tua carta e escolhe 3 amigos pra dar a nota.</p><button class="bt" id="minha" type="button">Fazer minha carta</button></div></div></main>
 
 <style>
 .gr{position:relative;margin:0 14px;padding:18px 16px 16px;color:#fff;background:repeating-linear-gradient(-55deg,#ffffff12 0 3px,transparent 3px 22px),radial-gradient(circle at 85% 10%,#f2c12e59,transparent 45%),linear-gradient(135deg,var(--v2),var(--v));clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,28px 100%,0 calc(100% - 28px))}
@@ -147,7 +148,7 @@ function pinta(){
   $('falta').replaceChildren(...[0,1,2].map(i=>el('i',i<n?'ok':'',i+1)));$('zap').href=zap(`Fiz minha carta de jogador e só abre com a nota de 3 amigos. Dá a tua, sem dó:\n${link('nota/')}`)}
  if(s.tela==='vota'){$('vt').textContent=`E aí, ${c.nome} joga bola?`;carta($('vcarta'),null,'',s.foto).querySelector('.ps').style.fontSize='13px';estrelas()}
  if(s.tela==='foi'){const u=c.pronta;$('ft').textContent=s.fechei?'Tu fechou a carta!':'Nota dada!';$('fp').textContent=u?`Avisa ${c.nome} que já dá pra ver.`:`Falta${falta>1?'m':''} ${falta} pra abrir a carta de ${c.nome}.`;carta($('fcarta'),'?','',s.foto);
-  $('avisar').textContent=u?`Avisar ${c.nome}`:'Chamar mais um amigo';$('avisar').href=zap(u?`${c.nome}, tua carta tá pronta! A galera já deu a nota:\n${link('pronta/')}`:`Dá tua nota pra ${c.nome} no futebol, sem dó:\n${link('nota/')}`);$('vercarta').hidden=!u}
+  $('avisar').hidden=!u;if(u){$('avisar').textContent=`Avisar ${c.nome}`;$('avisar').href=zap(`${c.nome}, tua carta tá pronta! A galera já deu a nota:\n${link('pronta/')}`)}}
  document.querySelector('#t-pronta .apaga').hidden=!(c&&c.minha);
  if(s.tela==='pronta')pronta();
 }
@@ -223,7 +224,7 @@ setInterval(()=>{if(s.tela==='manda'&&!document.hidden&&olhadas++<40)olha()},150
 $('nome').oninput=e=>{s.nome=e.target.value};$('arq').onchange=$('arq2').onchange=$('arq3').onchange=lefoto;$('abreaj').onclick=reabre;document.querySelectorAll('.ajusta').forEach(b=>b.onclick=reabre);
 $('criar').onclick=async()=>{const falta=!s.foto?'Falta a tua foto.':!s.nome.trim()?'Falta o teu apelido.':!s.pos?'Falta dizer onde tu joga.':'';$('foto').classList.toggle('falta-f',!s.foto);if(falta){aviso('e-criar',falta);return}ocupa($('criar'),true);aviso('e-criar');try{s.c=await pede('criar',{nome:s.nome,pos:s.pos,foto:s.foto.split(',')[1]});por('minha',s.c.id);guarda();history.replaceState(null,'','?c='+s.c.id);olhadas=0;ir('manda')}catch(e){aviso('e-criar',frase(e))}ocupa($('criar'),false)};
 $('votar').onclick=async()=>{ocupa($('votar'),true);aviso('e-votar');try{s.c=await pede('votar',{id:s.c.id,notas:s.cur});s.fechei=!!s.c.fechei;ir(s.c.votei?'foi':'pronta')}catch(e){aviso('e-votar',frase(e))}ocupa($('votar'),false)};
-$('ultima').onclick=()=>abreCarta(ler('minha'));$('minha').onclick=$('outra').onclick=nova;$('vercarta').onclick=()=>ir('pronta');
+$('ultima').onclick=()=>abreCarta(ler('minha'));$('minha').onclick=$('outra').onclick=nova;
 document.querySelectorAll('#modo button').forEach(b=>b.onclick=()=>{s.modo=b.dataset.m;pinta()});$('story').onclick=()=>manda('insta');$('manda').onclick=()=>manda('zap');$('dok').onclick=()=>$('dg').close();
 // apagar: 2 toques; some na hora do servidor, para todo mundo que tem o link
 document.querySelectorAll('.apaga').forEach(b=>{let v=0;b.onclick=async()=>{if(!v){v=setTimeout(()=>{v=0;b.textContent='Apagar minha carta'},4000);b.textContent='Apagar de vez? Toca de novo';return}clearTimeout(v);v=0;b.textContent='Apagando...';try{await pede('apagar',{id:s.c.id});por('minha','');por('foto','');nova()}catch(e){b.textContent=frase(e);setTimeout(()=>b.textContent='Apagar minha carta',4000);return}b.textContent='Apagar minha carta'}});
