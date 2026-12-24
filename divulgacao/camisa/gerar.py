@@ -144,6 +144,12 @@ def logo_app(op,x,y):  # logo original do app no peito (pedido dele, 24/12/2026)
     k=.40; halo=re.sub('fill="#[0-9A-Fa-f]+"','fill="#0E4025"',L.MARCA)
     return f'<g transform="translate({x-256*k} {y-262*k}) scale({k})"><g stroke="#0E4025" stroke-width="34" stroke-linejoin="round">{halo}</g>{L.MARCA}</g>'
 CREME['manto-creme-v-pfc']='#F3E3BD'; SIM['manto-creme-v-pfc']=SIM['manto-creme-v']; SIM['manto-ombro-pfc']=SIM['manto-ombro']
+# costas com escudo na nuca e nome/funcao (24/12/2026): (em cima do numero, embaixo do numero)
+NOMES={'manto-ombro-pfc-nome':('FELIPE',''),'manto-ombro-pfc-funcao':('FUNDADOR',''),'manto-ombro-pfc-completa':('FELIPE','FUNDADOR')}
+for _k in NOMES: SIM[_k]=SIM['manto-ombro']
+def costas_nome(op,c,o):
+    n,f=NOMES[op]; h=lambda t,z,y,cor,ls,b:txt(t,z,500,y,o,0,ls,extra=f'stroke="{o}" stroke-width="{b}" stroke-linejoin="round"')+txt(t,z,500,y,cor,0,ls)
+    return escudo(500,188,66)+h(n,*((62,296,AM,3) if len(n)<7 else (70,300,AM,5)),200)+h('10',300,580,c,0,58)+(h(f,34,642,AM,3.6,300) if f else '')
 def arte_manto(costas):
     B=[(48,452),(92,488),(150,512),(212,520)]; p,f1,f2,nm=SIM[OP][:4]; clara=OP=='manto-clara' or OP in CREME
     a,b=(CREME[OP],)*2 if OP in CREME else ('#FCF7EA','#F6EFDC') if clara else ('#10472A','#0A2F18')
@@ -162,15 +168,16 @@ def arte_manto(costas):
         t+=f'<rect x="{x-1.5}" y="0" width="{3.4 if clara else 3}" height="1100" fill="{c}" opacity="{.9 if clara else .85}"/>'
     s+=f'<g clip-path="url(#t)">{t}</g>'
     if OP=='manto-mista': s+='<g clip-path="url(#t)">'+espelho(f'<path d="M420 40 L400 135 C340 165 278 185 196 217 L180 60 Z" fill="#0B3A1E"/>')+'</g>'
-    if OP in ('manto-ombro','manto-ombro-pfc','manto-clara','manto-mista',*CREME):
+    if OP in ('manto-ombro','manto-ombro-pfc',*NOMES,'manto-clara','manto-mista',*CREME):
         c1,c2=(VE,LA) if clara else (AM,LA)
         s+='<g clip-path="url(#t)">'+espelho(f'<path d="M400 116 C340 146 278 166 206 194" fill="none" stroke="{c1}" stroke-width="11"/><path d="M400 135 C340 165 278 185 196 217" fill="none" stroke="{c2}" stroke-width="5"/>')+'</g>'
     s+=espelho(faixa(B,-30,40,p)+faixa(B,40,56,f1)+faixa(B,63,68,f2))+naborda('PELOTA FC',B,22,nm,2.6,12)+naborda('PELOTA FC',[(1000-x,y) for x,y in B[::-1]],22,nm,2.6,12)
     s+=espelho(f'<path d="M250 128 C226 222 232 312 246 392" fill="none" stroke="{VX}" stroke-width="{2 if clara else 3}" opacity="{.45 if clara else 1}"/>')
     if costas:
         c,o=(VE,a) if clara else (CR,'#0E4025')
-        s+=txt('10',310,500,510,o,0,extra=f'stroke="{o}" stroke-width="58" stroke-linejoin="round"')+txt('10',310,500,510,c,0)
-    elif OP.endswith('-pfc'): s+=logo_app(OP,616,326)
+        if OP in NOMES: s+=costas_nome(OP,c,o)
+        else: s+=txt('10',310,500,510,o,0,extra=f'stroke="{o}" stroke-width="58" stroke-linejoin="round"')+txt('10',310,500,510,c,0)
+    elif OP.endswith('-pfc') or OP in NOMES: s+=logo_app(OP,616,326)
     else: s+=escudo(616,330,158)
     return s+f'<path d="M222 1022 C320 1050 420 1057 500 1057 C580 1057 680 1050 778 1022" fill="none" stroke="{VX}" stroke-width="2" stroke-dasharray="7 5" opacity=".4"/>'
 def arte_sim(costas):
