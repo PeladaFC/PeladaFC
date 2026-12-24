@@ -151,11 +151,11 @@ def costas_nome(op,c,o):
     n,f=NOMES[op]; h=lambda t,z,y,cor,ls,b:txt(t,z,500,y,o,0,ls,extra=f'stroke="{o}" stroke-width="{b}" stroke-linejoin="round"')+txt(t,z,500,y,cor,0,ls)
     return escudo(500,188,66)+h(n,*((62,296,AM,3) if len(n)<7 else (70,300,AM,5)),200)+h('10',300,580,c,0,58)+(h(f,34,642,AM,3.6,300) if f else '')
 # FINAL (24/12/2026, 02h43): escudo no peito, logo do app na nuca, numero maior, frase discreta na barra
-FRASE='TUDO POSSO NAQUELE QUE ME FORTALECE'
+FRASE='A DEUS, TODA A GLÓRIA'
 SIM['manto-ombro-final']=SIM['manto-ombro']
 BARRA=[(222,1022),(360,1068.7),(640,1068.7),(778,1022)]
 def frase_barra(costas):  # barra lisa da cor dos punhos; a frase so na frente
-    return f'<path d="M190 976 C360 1032.7 640 1032.7 810 976 L830 1100 H170 Z" fill="{VX}"/>'+('' if costas else naborda(FRASE,BARRA,13.5,'#A9B26A',2.2,10,.5))
+    return f'<path d="M190 976 C360 1032.7 640 1032.7 810 976 L830 1100 H170 Z" fill="{VX}"/>'+('' if costas else naborda(FRASE,BARRA,13.5,'#A9B26A',2.2,10,.79))
 def nuca_app(x,y,k):
     import logo_app as L
     halo=re.sub('fill="#[0-9A-Fa-f]+"','fill="#0E4025"',L.MARCA)
