@@ -4,8 +4,8 @@
 <meta name="description" content="Monte tua carta de jogador. Quem dá a nota são 3 amigos.">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website"><meta property="og:url" content="https://pelotafc.com.br/carta/">
-<meta property="og:title" content="Craque ou carniça?"><meta property="og:description" content="A carta de jogador que só abre com a nota de 3 amigos.">
-<meta property="og:image" content="https://pelotafc.com.br/img/carta.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:title" content="Faça tua carta de jogador (grátis)"><meta property="og:description" content="Craque ou carniça? 3 amigos dão a tua nota. Sem baixar nada.">
+<meta property="og:image" content="https://pelotafc.com.br/img/carta-link-fazer.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0F4D27">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,7 +117,7 @@ G=[['Reflexo','REF','Defesas difíceis'],['Posição','POS','Sabe onde ficar','P
 const mem={},ler=k=>{try{return localStorage.getItem('pelota.carta.'+k)??mem[k]??null}catch(e){return mem[k]??null}},por=(k,v)=>{mem[k]=v;try{localStorage.setItem('pelota.carta.'+k,v)}catch(e){}};
 let quem=ler('quem');if(!quem){quem=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');por('quem',quem)}
 let s={tela:'espera',nome:'',pos:'',foto:'',cur:Array(5).fill(null),modo:'dois',c:null,fechei:false},arqs={},vez=0;
-const cs=p=>p==='GOL'?G:L,link=()=>`https://pelotafc.com.br/carta/?c=${s.c.id}`,zap=t=>'https://wa.me/?text='+encodeURIComponent(t);
+const cs=p=>p==='GOL'?G:L,link=(p='')=>`https://pelotafc.com.br/carta/${p}?c=${s.c.id}`,zap=t=>'https://wa.me/?text='+encodeURIComponent(t);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const estrela='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>';
 async function pede(acao,mais){let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao,quem,...mais})})}catch(e){throw Error('rede')}
@@ -134,10 +134,10 @@ function pinta(){
  const c=s.c,n=c?c.n:0,falta=c?c.precisa-n:3;
  if(s.tela==='monta'){posicoes();$('foto').style.backgroundImage=s.foto?`url(${s.foto})`:'';$('cam').style.display=s.foto?'none':'';$('troca').hidden=!s.foto;$('foto').classList.toggle('ok',!!s.foto);if(s.foto)$('foto').classList.remove('falta-f');$('ultima').hidden=!ler('minha')}
  if(s.tela==='manda'){$('mt').textContent=n?`Falta${falta>1?'m':''} ${falta} nota${falta>1?'s':''}`:'Tua carta tá travada';$('mp').textContent=n?'Cobra os amigos aí.':'Precisa de 3 amigos pra liberar.';carta($('espera'),'?','',s.foto);
-  $('falta').replaceChildren(...[0,1,2].map(i=>el('i',i<n?'ok':'',i+1)));$('zap').href=zap(`Fiz minha carta de jogador e só abre com a nota de 3 amigos. Dá a tua, sem dó:\n${link()}`)}
+  $('falta').replaceChildren(...[0,1,2].map(i=>el('i',i<n?'ok':'',i+1)));$('zap').href=zap(`Fiz minha carta de jogador e só abre com a nota de 3 amigos. Dá a tua, sem dó:\n${link('nota/')}`)}
  if(s.tela==='vota'){$('vt').textContent=`E aí, ${c.nome} joga bola?`;carta($('vcarta'),null,'',s.foto).querySelector('.ps').style.fontSize='13px';estrelas()}
  if(s.tela==='foi'){const u=c.pronta;$('ft').textContent=s.fechei?'Tu fechou a carta!':'Nota dada!';$('fp').textContent=u?`Avisa ${c.nome} que já dá pra ver.`:`Falta${falta>1?'m':''} ${falta} pra abrir a carta de ${c.nome}.`;carta($('fcarta'),'?','',s.foto);
-  $('avisar').textContent=u?`Avisar ${c.nome}`:'Chamar mais um amigo';$('avisar').href=zap(u?`${c.nome}, tua carta tá pronta! A galera já deu a nota:\n${link()}`:`Dá tua nota pra ${c.nome} no futebol, sem dó:\n${link()}`);$('vercarta').hidden=!u}
+  $('avisar').textContent=u?`Avisar ${c.nome}`:'Chamar mais um amigo';$('avisar').href=zap(u?`${c.nome}, tua carta tá pronta! A galera já deu a nota:\n${link('pronta/')}`:`Dá tua nota pra ${c.nome} no futebol, sem dó:\n${link('nota/')}`);$('vercarta').hidden=!u}
  document.querySelector('#t-pronta .apaga').hidden=!(c&&c.minha);
  if(s.tela==='pronta')pronta();
 }
