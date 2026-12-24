@@ -58,7 +58,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 <div class="sec"><div class="linha"><div class="foto" id="foto"><span id="cam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Põe tua foto</span><b id="troca" hidden>Trocar</b><input type="file" id="arq" accept="image/*" aria-label="Pôr tua foto"></div>
 <div><label for="nome">Como a galera te chama?</label><input class="cx" id="nome" maxlength="14" autocomplete="off" placeholder="Teu apelido"></div></div>
 <div><span class="lb">Joga de quê?</span><div class="pos" id="pos"></div></div>
-<button class="bt" id="criar" type="button">Criar minha carta</button><p class="av c" id="e-criar" role="alert" hidden></p><button class="lk" id="ultima" type="button" hidden>Abrir minha última carta</button><p class="c" style="font-size:14px">A foto fica só no teu celular. Apelido e notas somem depois de 30 dias. <a href="/privacidade.html" style="color:var(--v)">Privacidade</a></p></div></main>
+<button class="bt" id="criar" type="button">Criar minha carta</button><p class="av c" id="e-criar" role="alert" hidden></p><button class="lk" id="ultima" type="button" hidden>Abrir minha última carta</button><p class="c" style="font-size:14px">Quem receber o link vê tua foto e teu apelido. Usa a tua foto. Tudo some em 30 dias. <a href="/privacidade.html" style="color:var(--v)">Privacidade</a></p></div></main>
 
 <style>
 .falta{display:flex;justify-content:center;gap:12px}.falta i{width:62px;height:62px;border-radius:50%;border:3px dashed #a9b8ac;display:grid;place-items:center;font:800 28px/1 'Saira Condensed',sans-serif;color:#66776b}
@@ -67,7 +67,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 </style>
 <main id="t-manda" hidden><div class="topo c"><h2 id="mt"></h2><p id="mp"></p></div>
 <div class="sec"><div class="esc meio" id="espera"></div><div class="falta" id="falta"></div>
-<a class="bt w" id="zap" target="_blank" rel="noopener">Mandar pros amigos</a><p class="c" style="font-size:15px">Quando o 3º amigo der a nota, ele te avisa no WhatsApp. Se essa tela ficar aberta, a carta abre sozinha.</p></div></main>
+<a class="bt w" id="zap" target="_blank" rel="noopener">Mandar pros amigos</a><p class="c" style="font-size:15px">Quando o 3º amigo der a nota, ele te avisa no WhatsApp. Se essa tela ficar aberta, a carta abre sozinha.</p><button class="lk apaga" type="button">Apagar minha carta</button></div></main>
 
 <style>
 .cr{display:grid;gap:14px}.cr div.r{display:grid;gap:2px}.cr .q{display:flex;justify-content:space-between;align-items:baseline}.cr b{font-size:17px}.cr output{font:800 28px/1 'Saira Condensed',sans-serif;color:var(--v)}
@@ -98,7 +98,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 <div class="ig"><h3>Quer aparecer no nosso Instagram?</h3><p>Poste tua carta e marque <b>@pelotafc.app</b>. As melhores a gente reposta.</p></div>
 <button class="bt o" id="outra" type="button">Agora faz a tua</button>
 <a class="bt v" href="/baixar/" target="_blank" rel="noopener">Baixar o Pelota FC</a>
-<p class="c" style="font-size:14px">*Carta de brincadeira, não oficial. A nota de verdade sai no app, depois da pelada.</p></div></main>
+<p class="c" style="font-size:14px">*Carta de brincadeira, não oficial. A nota de verdade sai no app, depois da pelada.</p><button class="lk apaga" type="button" hidden>Apagar minha carta</button></div></main>
 
 <style>
 dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32px));background:#fff;color:var(--t)}dialog::backdrop{background:#08140dcc}
@@ -111,7 +111,7 @@ dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32p
 const API=/^(localhost|127\.)/.test(location.hostname)?'/api':'https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net/cartaResenha';
 const $=i=>document.getElementById(i),POS={GOL:'Goleiro',ZAG:'Zagueiro',LAT:'Lateral',VOL:'Volante',MEI:'Meio-campo',ATA:'Atacante'},
 L=[['Técnica','TEC'],['Físico','FIS'],['Passe','PAS'],['Finalização','FIN'],['Defesa','DEF']],G=[['Reflexo','REF'],['Posição','POS'],['Saída','SAI'],['Comunicação','COM'],['Reposição','REP']];
-// guardado só neste celular: um código sorteado (para não votar duas vezes), a última carta e a foto
+// guardado neste celular: um código sorteado (para não votar duas vezes), a última carta e a foto. A foto também vai para o servidor: os amigos veem
 const mem={},ler=k=>{try{return localStorage.getItem('pelota.carta.'+k)??mem[k]??null}catch(e){return mem[k]??null}},por=(k,v)=>{mem[k]=v;try{localStorage.setItem('pelota.carta.'+k,v)}catch(e){}};
 let quem=ler('quem');if(!quem){quem=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');por('quem',quem)}
 let s={tela:'espera',nome:'',pos:'',foto:'',cur:Array(5).fill(null),modo:'dois',c:null,fechei:false},arqs={},vez=0;
@@ -120,7 +120,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const estrela='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>';
 async function pede(acao,mais){let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao,quem,...mais})})}catch(e){throw Error('rede')}
  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw Error(j.erro||'servidor');return j}
-const frase=e=>({rede:'Sem internet agora. Tenta de novo.',muitas:'Muita gente jogando ao mesmo tempo. Tenta de novo daqui a pouco.',dados:'Confere o apelido e a posição.',dono:'Essa carta é tua: quem dá a nota são os amigos.'})[e.message]||'Não deu certo agora. Tenta de novo.';
+const frase=e=>({foto:'Não consegui usar essa foto. Tenta outra.',rede:'Sem internet agora. Tenta de novo.',muitas:'Muita gente jogando ao mesmo tempo. Tenta de novo daqui a pouco.',dados:'Confere o apelido e a posição.',dono:'Essa carta é tua: quem dá a nota são os amigos.'})[e.message]||'Não deu certo agora. Tenta de novo.';
 const aviso=(i,t)=>{$(i).hidden=!t;$(i).textContent=t||''},ocupa=(b,v)=>b.setAttribute('aria-busy',v);
 const nivel=n=>n==null||n==='?'?'neutro':n>=80?'ouro':n>=60?'prata':'bronze',total=a=>Math.round(a.reduce((x,y)=>x+y)/5);
 const titulo=o=>o>=80?'Craque da pelada!':o>=60?'Tu joga muito!':o>=40?'Raça não falta!':'Carniça assumida!';
@@ -133,9 +133,10 @@ function pinta(){
  if(s.tela==='monta'){posicoes();$('foto').style.backgroundImage=s.foto?`url(${s.foto})`:'';$('cam').style.display=s.foto?'none':'';$('troca').hidden=!s.foto;$('foto').classList.toggle('ok',!!s.foto);if(s.foto)$('foto').classList.remove('falta-f');$('ultima').hidden=!ler('minha')}
  if(s.tela==='manda'){$('mt').textContent=n?`Falta${falta>1?'m':''} ${falta} nota${falta>1?'s':''}`:'Tua carta tá travada';$('mp').textContent=n?'Cobra os amigos aí.':'Precisa de 3 amigos pra liberar.';carta($('espera'),'?','',s.foto);
   $('falta').replaceChildren(...[0,1,2].map(i=>el('i',i<n?'ok':'',i+1)));$('zap').href=zap(`Fiz minha carta de jogador e só abre com a nota de 3 amigos. Dá a tua, sem dó:\n${link()}`)}
- if(s.tela==='vota'){$('vt').textContent=`E aí, ${c.nome} joga bola?`;carta($('vcarta'),null).querySelector('.ps').style.fontSize='13px';estrelas()}
- if(s.tela==='foi'){const u=c.pronta;$('ft').textContent=s.fechei?'Tu fechou a carta!':'Nota dada!';$('fp').textContent=u?`Avisa ${c.nome} que já dá pra ver.`:`Falta${falta>1?'m':''} ${falta} pra abrir a carta de ${c.nome}.`;carta($('fcarta'),'?');
+ if(s.tela==='vota'){$('vt').textContent=`E aí, ${c.nome} joga bola?`;carta($('vcarta'),null,'',s.foto).querySelector('.ps').style.fontSize='13px';estrelas()}
+ if(s.tela==='foi'){const u=c.pronta;$('ft').textContent=s.fechei?'Tu fechou a carta!':'Nota dada!';$('fp').textContent=u?`Avisa ${c.nome} que já dá pra ver.`:`Falta${falta>1?'m':''} ${falta} pra abrir a carta de ${c.nome}.`;carta($('fcarta'),'?','',s.foto);
   $('avisar').textContent=u?`Avisar ${c.nome}`:'Chamar mais um amigo';$('avisar').href=zap(u?`${c.nome}, tua carta tá pronta! A galera já deu a nota:\n${link()}`:`Dá tua nota pra ${c.nome} no futebol, sem dó:\n${link()}`);$('vercarta').hidden=!u}
+ document.querySelector('#t-pronta .apaga').hidden=!(c&&c.minha);
  if(s.tela==='pronta')pronta();
 }
 function estrelas(){$('crit').replaceChildren(...cs(s.c.pos).map(([c],k)=>{const r=el('div','r'),q=el('div','q'),e=el('div','est'),o=el('output','',s.cur[k]??'');q.append(el('b','',c),o);r.append(q,e);let x0=0,arr=0;
@@ -147,7 +148,7 @@ function pronta(){const c=s.c,a=c.notas,o=total(a);$('pt').textContent=titulo(o)
  if(s.modo==='so'){const i=el('div','in'),q=el('div');cs(c.pos).forEach(([,k],x)=>{const r=el('div','at');r.append(el('span','',k),el('b','',a[x]));q.append(r)});i.append(carta(el('div','esc'),o,POS[c.pos],s.foto),q);g.append(i)}
  else{g.append(carta(el('div','esc so'),o,POS[c.pos],s.foto));const w=el('div');w.innerHTML=penta(a);g.append(w.firstChild)}
  const ro=el('div','ro'),im=el('img');im.src='/icon-192.png';im.alt='';ro.append(im,el('span','','*Carta da Resenha · @pelotafc.app'));g.append(ro);
- $('poefoto').firstChild.data=s.foto?'Trocar a foto':'Põe a tua foto';$('poefoto').className=s.foto?'bt o':'bt v';$('outra').textContent=c.minha?'Fazer outra carta':'Agora faz a tua';prepara()}
+ $('poefoto').firstChild.data=s.foto?'Trocar a foto':'Põe a tua foto';$('poefoto').className=s.foto?'bt o':'bt v';$('poefoto').hidden=!c.minha&&!!s.foto;$('outra').textContent=c.minha?'Fazer outra carta':'Agora faz a tua';prepara()}
 function penta(a){const X=165,Y=140,R=86,p=(k,r)=>[X+r*Math.sin(k*Math.PI*.4),Y-r*Math.cos(k*Math.PI*.4)],an=f=>[0,1,2,3,4].map(k=>p(k,f(k)).map(z=>z.toFixed(1)).join()).join(' ');
  const nomes=cs(s.c.pos).map(([c])=>c),onde=[[X,20,'middle'],[263,92,'start'],[232,228,'start'],[98,228,'end'],[67,92,'end']];
  return `<svg class="pt" viewBox="-20 0 370 256" role="img" aria-label="${nomes.map((n,k)=>n+' '+a[k]).join(', ')}">`+[1,.75,.5,.25].map(f=>`<polygon points="${an(()=>R*f)}" fill="${f===1?'#08140d55':'none'}" stroke="#ffffff55"/>`).join('')+[0,1,2,3,4].map(k=>{const[x,y]=p(k,R);return `<path d="M${X} ${Y}L${x} ${y}" stroke="#ffffff33"/>`}).join('')+`<polygon points="${an(k=>R*Math.max(.03,a[k]/99))}" fill="#F2C12E88" stroke="#F2C12E" stroke-width="3" stroke-linejoin="round"/>`+onde.map(([x,y,t],k)=>k?`<text class="n" x="${x}" y="${y}" text-anchor="${t}">${a[k]}</text><text x="${x}" y="${y+17}" text-anchor="${t}">${nomes[k]}</text>`:`<text x="${x-4}" y="${y+16}" text-anchor="end">${nomes[k]}</text><text class="n" x="${x+4}" y="${y+18}">${a[k]}</text>`).join('')+'</svg>'}
@@ -181,18 +182,22 @@ async function manda(alvo){const b=$(alvo==='zap'?'manda':'story');let f=arqs.f;
  if(d&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share(d);return}catch(e){if(e.name==='AbortError')return}}
  if(alvo==='zap'){location.href=zap(`Olha a nota que a galera me deu:\n${link()}`);return}
  if(!f)return;const u=URL.createObjectURL(f);$('di').src=u;$('dt').textContent='Salva a tua carta';$('dn').textContent='Segura o dedo na imagem para salvar. Depois abre o Instagram, posta no Story e marca @pelotafc.app.';$('dg').onclose=()=>URL.revokeObjectURL(u);$('dg').showModal()}
-function lefoto(e,f){const q=e.target.files[0];e.target.value='';if(!q)return;const u=URL.createObjectURL(q),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);aviso('e-criar','Não consegui abrir essa foto. Tenta outra.')};i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);s.foto=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(u);aviso('e-criar');f()};i.src=u}
+// corta no formato do escudo e reduz até caber (o servidor aceita até 150 mil letras); refazer a imagem também tira o local e os dados da câmera
+function reduz(i){const alvo=150/200,r=i.width/i.height,w=r>alvo?i.height*alvo:i.width,h=r>alvo?i.height:i.width/alvo;let L=560,q=.8,f='';for(let n=0;n<8;n++){const c=el('canvas');c.width=Math.round(Math.min(L,w));c.height=Math.round(c.width/alvo);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,(i.width-w)/2,(i.height-h)*.25,w,h,0,0,c.width,c.height);f=c.toDataURL('image/jpeg',q);if(f.length<140000)break;L*=.85;q-=.05}return f}
+function lefoto(e,f){const q=e.target.files[0];e.target.value='';if(!q)return;const u=URL.createObjectURL(q),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);aviso('e-criar','Não consegui abrir essa foto. Tenta outra.')};i.onload=()=>{s.foto=reduz(i);URL.revokeObjectURL(u);aviso('e-criar');f()};i.src=u}
 const guarda=()=>{if(s.c&&s.foto)por('foto',s.c.id+'|'+s.foto)},minhaFoto=id=>{const f=ler('foto')||'';return f.startsWith(id+'|')?f.slice(id.length+1):''};
-async function abreCarta(id){ir('espera');try{s.c=await pede('ver',{id});s.foto=minhaFoto(id);s.cur=Array(5).fill(null);const c=s.c;history.replaceState(null,'','?c='+c.id);ir(c.pronta?'pronta':c.minha?'manda':c.votei?'foi':'vota')}
+async function abreCarta(id){ir('espera');try{s.c=await pede('ver',{id,comFoto:true});s.foto=minhaFoto(id)||(/^[A-Za-z0-9+/=]+$/.test(s.c.foto||'')?'data:image/jpeg;base64,'+s.c.foto:'');s.cur=Array(5).fill(null);const c=s.c;history.replaceState(null,'','?c='+c.id);ir(c.pronta?'pronta':c.minha?'manda':c.votei?'foi':'vota')}
  catch(e){const fim=e.message==='sumiu';if(fim&&ler('minha')===id)por('minha','');$('st').textContent=fim?'Essa carta não existe mais':'Não abriu';$('sp').textContent=fim?'Ela vale por 30 dias.':frase(e);$('sb').textContent=fim?'Fazer uma carta':'Tentar de novo';$('sb').onclick=fim?nova:()=>abreCarta(id);ir('sumiu')}}
 function nova(){Object.assign(s,{c:null,nome:'',pos:'',foto:'',cur:Array(5).fill(null),fechei:false});$('nome').value='';history.replaceState(null,'',location.pathname);ir('monta')}
 // com a tela aberta, confere de tempos em tempos se a carta fechou (para de olhar depois de 10 minutos)
 let olhadas=0;async function olha(){if(s.tela!=='manda'||document.hidden)return;const id=s.c.id;try{const c=await pede('ver',{id});if(s.tela!=='manda'||s.c.id!==id)return;const mudou=c.n!==s.c.n;s.c=c;if(c.pronta)ir('pronta');else if(mudou)pinta()}catch(e){}}
 setInterval(()=>{if(s.tela==='manda'&&!document.hidden&&olhadas++<40)olha()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){olhadas=0;olha()}});
 $('nome').oninput=e=>{s.nome=e.target.value};$('arq').onchange=e=>lefoto(e,pinta);$('arq2').onchange=e=>lefoto(e,()=>{guarda();pinta()});
-$('criar').onclick=async()=>{const falta=!s.foto?'Falta a tua foto.':!s.nome.trim()?'Falta o teu apelido.':!s.pos?'Falta dizer onde tu joga.':'';$('foto').classList.toggle('falta-f',!s.foto);if(falta){aviso('e-criar',falta);return}ocupa($('criar'),true);aviso('e-criar');try{s.c=await pede('criar',{nome:s.nome,pos:s.pos});por('minha',s.c.id);guarda();history.replaceState(null,'','?c='+s.c.id);olhadas=0;ir('manda')}catch(e){aviso('e-criar',frase(e))}ocupa($('criar'),false)};
+$('criar').onclick=async()=>{const falta=!s.foto?'Falta a tua foto.':!s.nome.trim()?'Falta o teu apelido.':!s.pos?'Falta dizer onde tu joga.':'';$('foto').classList.toggle('falta-f',!s.foto);if(falta){aviso('e-criar',falta);return}ocupa($('criar'),true);aviso('e-criar');try{s.c=await pede('criar',{nome:s.nome,pos:s.pos,foto:s.foto.split(',')[1]});por('minha',s.c.id);guarda();history.replaceState(null,'','?c='+s.c.id);olhadas=0;ir('manda')}catch(e){aviso('e-criar',frase(e))}ocupa($('criar'),false)};
 $('votar').onclick=async()=>{ocupa($('votar'),true);aviso('e-votar');try{s.c=await pede('votar',{id:s.c.id,notas:s.cur});s.fechei=!!s.c.fechei;ir(s.c.votei?'foi':'pronta')}catch(e){aviso('e-votar',frase(e))}ocupa($('votar'),false)};
 $('ultima').onclick=()=>abreCarta(ler('minha'));$('minha').onclick=$('outra').onclick=nova;$('vercarta').onclick=()=>ir('pronta');
 document.querySelectorAll('#modo button').forEach(b=>b.onclick=()=>{s.modo=b.dataset.m;pinta()});$('story').onclick=()=>manda('insta');$('manda').onclick=()=>manda('zap');$('dok').onclick=()=>$('dg').close();
+// apagar: 2 toques; some na hora do servidor, para todo mundo que tem o link
+document.querySelectorAll('.apaga').forEach(b=>{let v=0;b.onclick=async()=>{if(!v){v=setTimeout(()=>{v=0;b.textContent='Apagar minha carta'},4000);b.textContent='Apagar de vez? Toca de novo';return}clearTimeout(v);v=0;b.textContent='Apagando...';try{await pede('apagar',{id:s.c.id});por('minha','');por('foto','');nova()}catch(e){b.textContent=frase(e);setTimeout(()=>b.textContent='Apagar minha carta',4000);return}b.textContent='Apagar minha carta'}});
 const id=new URLSearchParams(location.search).get('c');id?abreCarta(id):ir('monta');
 }</script></body></html>

@@ -1,15 +1,17 @@
 /* Pelota FC · Carta da Resenha (brincadeira de divulgação, pedido do Felipe, 24/12/2026): https://pelotafc.com.br/carta/
    Sem login: a pessoa cria a carta, 3 amigos dão as notas pelo link e a carta abre. NÃO é a nota oficial do app.
-   - Guarda em cartas/{id}: apelido, posição e as notas. A foto NUNCA vem para cá (fica no celular de quem escolheu).
+   - Guarda em cartas/{id}: apelido, posição, as notas e a foto (pequena, só JPEG). Os amigos veem a foto (decisão dele, 24/12):
+     quem cria e manda o link escolhe para quem mostrar. Só abre com o link; o dono pode apagar na hora (`apagar`).
    - O app e o site não leem o banco direto (as regras bloqueiam `cartas`); tudo passa por aqui.
    - Travas: 3 notas fecham a carta; 1 nota por celular; quem criou não vota; limite por conexão e por hora (na memória, o
-     endereço da pessoa não é gravado); no máximo 2 instâncias. A carta vence em 30 dias e é apagada sozinha. */
+     endereço da pessoa não é gravado); no máximo 2 instâncias. A carta vence em 30 dias e é apagada de verdade:
+     na madrugada (notaGeralDiaria, em index.js) e também quando alguém cria ou tenta abrir uma vencida. */
 'use strict';
 const crypto = require('crypto');
 const PRECISA = 3, DIAS = 30, HORA = 3600000;
 const POSICOES = ['GOL', 'ZAG', 'LAT', 'VOL', 'MEI', 'ATA'];
-const LIMITE = { criar: 40, votar: 200, ver: 1500 };   // por conexão, por hora (várias pessoas da mesma operadora dividem o endereço)
-const TETO = { criar: 600, votar: 2500, ver: 20000 };  // da página inteira, por hora, em cada instância: segura o custo
+const LIMITE = { criar: 40, votar: 200, ver: 1500, apagar: 60 };   // por conexão, por hora (várias pessoas da mesma operadora dividem o endereço)
+const TETO = { criar: 600, votar: 2500, ver: 20000, apagar: 600 };  // da página inteira, por hora, em cada instância: segura o custo
 const AB = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const novoId = () => Array.from(crypto.randomBytes(10), b => AB[b % AB.length]).join('');
 const marca = (id, quem) => crypto.createHash('sha256').update(id + '|' + quem).digest('hex').slice(0, 20);
@@ -17,9 +19,17 @@ const marca = (id, quem) => crypto.createHash('sha256').update(id + '|' + quem).
 const limpo = n => String(n == null ? '' : n).normalize('NFC').replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\.(?=\S)/g, '. ').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
 const notasOk = v => Array.isArray(v) && v.length === 5 && v.every(x => Number.isInteger(x) && x >= 0 && x <= 10);
 const quemOk = q => typeof q === 'string' && /^[\w-]{16,64}$/.test(q);
+// foto: JPEG de verdade (começa com FF D8 FF), até ~110 KB; o celular já manda reduzida e sem os dados escondidos da câmera
+const MAX_FOTO = 150000;
+const fotoOk = f => typeof f === 'string' && f.length <= MAX_FOTO && f.length % 4 === 0 && f.startsWith('/9j/') && /^[A-Za-z0-9+/]+={0,2}$/.test(f);
 const idOk = i => typeof i === 'string' && /^[A-Za-z0-9]{10}$/.test(i);
 // nota fiel: cada estrela vale 10; 10 estrelas = 99
 const medias = vs => [0, 1, 2, 3, 4].map(k => Math.min(99, Math.round(vs.reduce((t, v) => t + v.n[k], 0) / vs.length * 10)));
+
+async function limparVencidas(db, agora = Date.now(), max = 5) {
+  const q = await db.collection('cartas').where('venceEm', '<', agora).limit(max).get();
+  await Promise.all(q.docs.map(x => x.ref.delete())); return q.docs.length;
+}
 
 function criarServico(db, agora = Date.now) {
   let janela = 0, conta = new Map(), geral = {};
@@ -34,27 +44,29 @@ function criarServico(db, agora = Date.now) {
     return { id, nome: d.nome, pos: d.pos, n, precisa: PRECISA, pronta, minha: !!eu && d.dono === eu, votei: !!eu && d.votos.some(v => v.q === eu), notas: pronta ? medias(d.votos) : null };
   };
   const ok = corpo => ({ http: 200, corpo }), erro = (http, e) => ({ http, corpo: { erro: e } });
-  async function limpar() {
-    const q = await db.collection('cartas').where('venceEm', '<', agora()).limit(5).get();
-    await Promise.all(q.docs.map(x => x.ref.delete()));
-  }
   async function atender(b, ip) {
     b = b && typeof b === 'object' ? b : {};
     if (!Object.hasOwn(LIMITE, b.acao)) return erro(400, 'pedido');
     if (!quemOk(b.quem)) return erro(400, 'pedido');
     if (passou(b.acao, String(ip || ''))) return erro(429, 'muitas');
     if (b.acao === 'criar') {
-      const nome = limpo(b.nome); if (!nome || !POSICOES.includes(b.pos)) return erro(400, 'dados');
-      const id = novoId(), d = { nome, pos: b.pos, dono: marca(id, b.quem), votos: [], em: agora(), venceEm: agora() + DIAS * 24 * HORA };
+      const nome = limpo(b.nome); if (!nome || !POSICOES.includes(b.pos)) return erro(400, 'dados'); if (!fotoOk(b.foto)) return erro(400, 'foto');
+      const id = novoId(), d = { nome, pos: b.pos, foto: b.foto, dono: marca(id, b.quem), votos: [], em: agora(), venceEm: agora() + DIAS * 24 * HORA };
       await db.doc('cartas/' + id).create(d);
-      await limpar().catch(() => {});
+      await limparVencidas(db, agora()).catch(() => {});
       return ok(mostra(id, d, b.quem));
     }
     if (!idOk(b.id)) return erro(404, 'sumiu');
     const ref = db.doc('cartas/' + b.id);
     if (b.acao === 'ver') {
-      const s = await ref.get(); if (!s.exists || s.data().venceEm < agora()) return erro(404, 'sumiu');
-      return ok(mostra(b.id, s.data(), b.quem));
+      const s = await ref.get(), d = s.exists && s.data(); if (!d) return erro(404, 'sumiu');
+      if (d.venceEm < agora()) { await ref.delete().catch(() => {}); return erro(404, 'sumiu'); }
+      return ok({ ...mostra(b.id, d, b.quem), ...(b.comFoto === true ? { foto: d.foto || '' } : {}) });   // a tela que fica olhando não pede a foto de novo
+    }
+    if (b.acao === 'apagar') {
+      const s = await ref.get(); if (!s.exists) return ok({ apagada: true });
+      if (s.data().dono !== marca(b.id, b.quem)) return erro(403, 'outro');
+      await ref.delete(); return ok({ apagada: true });
     }
     if (!notasOk(b.notas)) return erro(400, 'dados');
     return db.runTransaction(async tx => {
@@ -82,5 +94,6 @@ module.exports = db => {
   return { cartaResenha };
 };
 module.exports.criarServico = criarServico;
+module.exports.limparVencidas = limparVencidas;
 module.exports.limpo = limpo;
 module.exports.medias = medias;
