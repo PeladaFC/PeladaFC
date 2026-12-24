@@ -70,7 +70,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 <a class="bt w" id="zap" target="_blank" rel="noopener">Mandar pros amigos</a><p class="c" style="font-size:15px">Quando o 3º amigo der a nota, ele te avisa no WhatsApp. Se essa tela ficar aberta, a carta abre sozinha.</p><button class="lk apaga" type="button">Apagar minha carta</button></div></main>
 
 <style>
-.cr{display:grid;gap:14px}.cr div.r{display:grid;gap:2px}.cr .q{display:flex;justify-content:space-between;align-items:baseline}.cr b{font-size:17px}.cr output{font:800 28px/1 'Saira Condensed',sans-serif;color:var(--v)}
+.cr{display:grid;gap:14px}.cr div.r{display:grid;gap:2px}.cr .q{display:flex;justify-content:space-between;align-items:center;gap:12px}.cr b{font-size:17px;display:block;line-height:1.2}.cr .ds{font-size:14.5px;color:#55635a;line-height:1.3}.cr output{font:800 28px/1 'Saira Condensed',sans-serif;color:var(--v)}
 .est{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));touch-action:pan-y;-webkit-user-select:none;user-select:none;margin:0 -4px}.est button{border:0;background:none;height:46px;padding:0;display:grid;place-items:center;color:#d6cfba;touch-action:pan-y}.est button.on{color:var(--a)}
 .est svg{width:100%;max-width:34px;fill:currentColor;stroke:#8a6a08;stroke-width:1;pointer-events:none}.est button:not(.on) svg{stroke:#a79f88}
 .fic{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;align-items:center}
@@ -110,7 +110,9 @@ dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32p
 <script>{
 const API=/^(localhost|127\.)/.test(location.hostname)?'/api':'https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net/cartaResenha';
 const $=i=>document.getElementById(i),POS={GOL:'Goleiro',ZAG:'Zagueiro',LAT:'Lateral',VOL:'Volante',MEI:'Meio-campo',ATA:'Atacante'},
-L=[['Técnica','TEC'],['Físico','FIS'],['Passe','PAS'],['Finalização','FIN'],['Defesa','DEF']],G=[['Reflexo','REF'],['Posição','POS'],['Saída','SAI'],['Comunicação','COM'],['Reposição','REP']];
+// nome no pentágono, sigla, descrição e nome inteiro na votação (os mesmos textos de CRIT em app/core.js)
+L=[['Técnica','TEC','Domínio e drible'],['Físico','FIS','Velocidade e fôlego'],['Passe','PAS','Certeiro e criativo'],['Finalização','FIN','Chuta bem e faz gol'],['Defesa','DEF','Marca, desarma e volta']],
+G=[['Reflexo','REF','Defesas difíceis'],['Posição','POS','Sabe onde ficar','Posicionamento'],['Saída','SAI','Cruzamentos e 1 contra 1','Saída do gol'],['Comunicação','COM','Orienta a defesa'],['Reposição','REP','Põe a bola em jogo bem']];
 // guardado neste celular: um código sorteado (para não votar duas vezes), a última carta e a foto. A foto também vai para o servidor: os amigos veem
 const mem={},ler=k=>{try{return localStorage.getItem('pelota.carta.'+k)??mem[k]??null}catch(e){return mem[k]??null}},por=(k,v)=>{mem[k]=v;try{localStorage.setItem('pelota.carta.'+k,v)}catch(e){}};
 let quem=ler('quem');if(!quem){quem=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');por('quem',quem)}
@@ -139,7 +141,7 @@ function pinta(){
  document.querySelector('#t-pronta .apaga').hidden=!(c&&c.minha);
  if(s.tela==='pronta')pronta();
 }
-function estrelas(){$('crit').replaceChildren(...cs(s.c.pos).map(([c],k)=>{const r=el('div','r'),q=el('div','q'),e=el('div','est'),o=el('output','',s.cur[k]??'');q.append(el('b','',c),o);r.append(q,e);let x0=0,arr=0;
+function estrelas(){$('crit').replaceChildren(...cs(s.c.pos).map(([curto,,desc,c=curto],k)=>{const r=el('div','r'),q=el('div','q'),e=el('div','est'),o=el('output','',s.cur[k]??''),n=el('div','',''),t=el('b','',c);n.append(t,el('span','ds',desc));q.append(n,o);r.append(q,e);let x0=0,arr=0;
   const pinte=v=>{if(v===s.cur[k])return;s.cur[k]=v;o.textContent=v;[...e.children].forEach((b,x)=>b.className=x<v?'on':'');$('votar').disabled=s.cur.includes(null)};
   for(let v=1;v<11;v++){const b=el('button',s.cur[k]!==null&&s.cur[k]>=v?'on':'');b.type='button';b.setAttribute('aria-label',`${c}: ${v} de 10`);b.innerHTML=estrela;b.onclick=m=>{if(m.detail&&arr){arr=0;return}pinte(v===1&&s.cur[k]===1?0:v)};e.append(b)}
   e.onpointerdown=m=>{x0=m.clientX;arr=0};e.onpointermove=m=>{if(!m.buttons||(!arr&&Math.abs(m.clientX-x0)<8))return;if(!arr)e.setPointerCapture(m.pointerId);arr=1;const z=e.getBoundingClientRect(),f=(m.clientX-z.left)/z.width;pinte(f<.025?0:Math.min(10,Math.ceil(f*10)))};return r}));$('votar').disabled=s.cur.includes(null)}
