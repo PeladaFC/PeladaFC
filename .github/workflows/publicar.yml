@@ -63,6 +63,8 @@ jobs:
             if [ "$FUNCS" = TODAS ] && ! echo "$ARQS" | grep -E '^functions/' | grep -qvE '^functions/(teste|nfse\.js)'; then FUNCS="notasPlataforma notaComissao parceiro pushCobrancas"; fi
             # só a assinatura das lojas mudou (assinatura.js): a função dela, os avisos da Apple e a rotina das 10h que confere as compras
             if [ "$FUNCS" = TODAS ] && ! echo "$ARQS" | grep -E '^functions/' | grep -qvE '^functions/(teste|assinatura\.js)'; then FUNCS="assinatura appleAvisos pushCobrancas"; fi
+            # só a Carta da Resenha mudou (carta.js, e no index.js só linhas dela): publica só a parte dela
+            if [ "$FUNCS" = TODAS ] && ! echo "$ARQS" | grep -E '^functions/' | grep -qvE '^functions/(teste|carta\.js|index\.js)' && ! git diff -U0 "$ANTES" "${{ github.sha }}" -- functions/index.js | grep -E '^[+-][^+-]' | grep -qvi 'carta'; then FUNCS=cartaResenha; fi
           fi
           if [ -n "$FUNCS" ] || [ "$REGRAS" = "sim" ]; then SERV=sim; else SERV=nao; fi
           echo "servidor=$SERV" >> "$GITHUB_OUTPUT"
@@ -72,7 +74,7 @@ jobs:
           echo "Partes do servidor a publicar: ${FUNCS:-nenhuma} · regras: $REGRAS" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Testes do servidor
-        run: node functions/teste.js && node functions/teste-apple.js
+        run: node functions/teste.js && node functions/teste-apple.js && node functions/teste-carta.js
 
       - name: Entrar no Google (sem senha guardada)
         uses: google-github-actions/auth@v2

@@ -37,6 +37,8 @@ Object.assign(exports, assinaturas);
 Object.assign(exports, require('./erros')(db));
 /* E-mail de trocar a senha com a cara do app (Resend) */
 Object.assign(exports, require('./emails')(db));
+/* Carta da Resenha: brincadeira de divulgação do site, sem login (carta.js) */
+Object.assign(exports, require('./carta')(db));
 const MAX_DESTINOS = 300;
 
 /* ---------- chaves VAPID ---------- */

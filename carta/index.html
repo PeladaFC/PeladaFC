@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<!-- Carta da Resenha (brincadeira de divulgação, 24/12/2026). Servidor: functions/carta.js. A nota daqui NÃO é a do app. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Craque ou carniça? · Pelota FC</title>
+<meta name="description" content="Monte tua carta de jogador. Quem dá a nota são 3 amigos.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website"><meta property="og:url" content="https://pelotafc.com.br/carta/">
+<meta property="og:title" content="Craque ou carniça?"><meta property="og:description" content="A carta de jogador que só abre com a nota de 3 amigos.">
+<meta property="og:image" content="https://pelotafc.com.br/img/carta.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0F4D27">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Roboto+Condensed:ital,wght@1,900&family=Saira+Condensed:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--v:#0F4D27;--v2:#1B6A36;--c:#FBF6E9;--a:#F2C12E;--l:#F0662A;--t:#16211B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--v);color:var(--t);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:italic 900 46px/.98 'Roboto Condensed',Impact,sans-serif;text-transform:uppercase;margin:0;text-wrap:balance}
+p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--l);outline-offset:3px}
+.app{max-width:460px;margin:auto;min-height:100vh;min-height:100dvh;background:var(--c);display:flex;flex-direction:column}
+.bt{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:0;border-radius:14px;background:var(--a);color:var(--t);font-weight:800;font-size:18px;text-decoration:none;padding:8px 16px}
+.bt.v{background:var(--v);color:#fff}.bt.w{background:#1FA855;color:#fff}.bt.o{background:none;border:2px solid var(--v);color:var(--v)}
+.bt:disabled{opacity:.42;cursor:default}
+.sec{padding:22px 20px 26px;display:grid;gap:18px}
+.av{background:#ffe3d6;border-radius:12px;padding:12px 14px;font-weight:600}.lk{border:0;background:none;min-height:44px;font-weight:800;color:var(--v);text-decoration:underline}
+.bt[aria-busy=true]{opacity:.6;pointer-events:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div class="app">
+<main id="t-espera" class="topo" style="flex:1"><div class="marca"><img src="/icon-192.png" alt="">Pelota FC</div><p>Abrindo a carta...</p></main>
+
+<style>
+.topo{color:#fff;padding:20px 20px 22px;background:repeating-linear-gradient(-55deg,#ffffff0d 0 3px,transparent 3px 22px),linear-gradient(135deg,var(--v2),var(--v))}
+.marca{display:flex;align-items:center;gap:10px;font-weight:800;margin-bottom:16px}.marca img{width:38px;border-radius:9px}
+.topo p{margin-top:10px;font-size:17px;color:#fff}.topo h1 b,.topo h2 b{font-weight:inherit;display:block;color:var(--a)}
+.ini{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:14px;align-items:center}
+.esc{position:relative;width:100%;margin:auto}.esc .f{aspect-ratio:150/218;position:relative;padding:4px;clip-path:polygon(14% 0,86% 0,100% 8%,100% 78%,50% 100%,0 78%,0 8%)}
+.f.prata{background:linear-gradient(150deg,#F4F6F8,#9AA3AC 30%,#E9ECEF 52%,#7E8892 75%,#D9DEE3)}
+.f.ouro{background:linear-gradient(150deg,#FFF4C2,#C99A2A 30%,#FFE9A0 52%,#B98A1F 75%,#F7D978)}
+.f.bronze{background:linear-gradient(150deg,#F6DCC2,#9C6233 30%,#EDC39C 52%,#8A5428 75%,#E2B08A)}
+.f.neutro{background:linear-gradient(150deg,#DDE8DF,#7F9A87 30%,#D3E2D7 52%,#6E8A77 75%,#C9D9CE)}
+.f>i{display:grid;place-items:center;height:100%;clip-path:polygon(14% 0,86% 0,100% 8%,100% 78%,50% 100%,0 78%,0 8%);background:#0F3E20 center 25%/cover;font:800 64px/1 'Saira Condensed',sans-serif;color:#fff;padding-bottom:18%}
+.nt{position:absolute;left:5%;top:5%;width:36%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#08140dd9;border:2px solid var(--a);color:var(--a);font:800 30px/1 'Saira Condensed',sans-serif}
+.ps{position:absolute;left:-4%;right:-4%;bottom:12%;transform:rotate(-8deg);background:#08140de6;color:#fff;text-align:center;font:800 17px/1.1 'Saira Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:6px 2px}
+</style>
+<main id="t-monta" hidden><div class="topo"><div class="marca"><img src="/icon-192.png" alt="">Pelota FC</div>
+<div class="ini"><div><h1 style="font-size:min(42px,10.4vw)">Craque ou <b>carniça?</b></h1><p>Monte tua carta. Quem dá a nota são 3 amigos.</p></div><div class="esc"><div class="f bronze"><i style="padding:0;background-image:url(/img/carta-dudu.jpg)"></i></div><span class="nt" style="font-size:28px">51</span><span class="ps" style="font-size:15px">Dudu</span></div></div></div>
+<style>
+label,.lb{font-weight:800;display:block;margin-bottom:8px}
+.cx{width:100%;min-height:54px;border:2px solid #d9d2bd;border-radius:14px;background:#fff;padding:0 16px;font-size:18px}
+.linha{display:flex;gap:12px;align-items:end}.linha>div:first-child{flex:1}
+.foto{position:relative;width:54px;height:54px;border-radius:14px;border:2px dashed var(--v);display:grid;place-items:center;color:var(--v);background:#fff center/cover;overflow:hidden}
+.foto input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:60px}.foto:focus-within{outline:3px solid var(--l)}
+.pos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pos button{min-height:46px;border:2px solid #d9d2bd;border-radius:12px;background:#fff;font-weight:600;font-size:15px;padding:0 4px}
+.pos [aria-pressed=true]{background:var(--v);border-color:var(--v);color:#fff}
+</style>
+<div class="sec"><div class="linha"><div><label for="nome">Como a galera te chama?</label><input class="cx" id="nome" maxlength="14" autocomplete="off" placeholder="Teu apelido"></div>
+<div class="foto" id="foto"><svg id="cam" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg><input type="file" id="arq" accept="image/*" aria-label="Pôr tua foto"></div></div>
+<div><span class="lb">Joga de quê?</span><div class="pos" id="pos"></div></div>
+<button class="bt" id="criar" type="button">Criar minha carta</button><p class="av c" id="e-criar" role="alert" hidden></p><button class="lk" id="ultima" type="button" hidden>Abrir minha última carta</button><p class="c" style="font-size:14px">A foto fica só no teu celular. Apelido e notas somem depois de 30 dias. <a href="/privacidade.html" style="color:var(--v)">Privacidade</a></p></div></main>
+
+<style>
+.falta{display:flex;justify-content:center;gap:12px}.falta i{width:62px;height:62px;border-radius:50%;border:3px dashed #a9b8ac;display:grid;place-items:center;font:800 28px/1 'Saira Condensed',sans-serif;color:#66776b}
+.falta i.ok{border:3px solid var(--v);background:var(--v);color:var(--a)}
+.meio{width:min(190px,52vw);margin:auto}.c{text-align:center}
+</style>
+<main id="t-manda" hidden><div class="topo c"><h2 id="mt"></h2><p id="mp"></p></div>
+<div class="sec"><div class="esc meio" id="espera"></div><div class="falta" id="falta"></div>
+<a class="bt w" id="zap" target="_blank" rel="noopener">Mandar pros amigos</a><p class="c" style="font-size:15px">Quando o 3º amigo der a nota, ele te avisa no WhatsApp. Se essa tela ficar aberta, a carta abre sozinha.</p></div></main>
+
+<style>
+.cr{display:grid;gap:14px}.cr div.r{display:grid;gap:2px}.cr .q{display:flex;justify-content:space-between;align-items:baseline}.cr b{font-size:17px}.cr output{font:800 28px/1 'Saira Condensed',sans-serif;color:var(--v)}
+.est{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));touch-action:pan-y;-webkit-user-select:none;user-select:none;margin:0 -4px}.est button{border:0;background:none;height:46px;padding:0;display:grid;place-items:center;color:#d6cfba;touch-action:pan-y}.est button.on{color:var(--a)}
+.est svg{width:100%;max-width:34px;fill:currentColor;stroke:#8a6a08;stroke-width:1;pointer-events:none}.est button:not(.on) svg{stroke:#a79f88}
+.fic{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;align-items:center}
+</style>
+<main id="t-vota" hidden><div class="topo"><div class="fic"><div class="esc" id="vcarta"></div><div><h2 id="vt" style="font-size:36px"></h2><p>De 0 a 10, sem dó. Ninguém vê quem deu cada nota.</p></div></div></div>
+<div class="sec"><div class="cr" id="crit"></div><button class="bt" id="votar" type="button" disabled>Dar as notas</button><p class="av c" id="e-votar" role="alert" hidden></p></div></main>
+
+<main id="t-foi" hidden><div class="topo c"><h2 id="ft"></h2><p id="fp"></p></div><div class="sec"><div class="esc meio" id="fcarta"></div><a class="bt w" id="avisar" target="_blank" rel="noopener"></a><button class="bt o" id="vercarta" type="button">Ver a carta</button><button class="bt" id="minha" type="button">Agora faz a tua</button></div></main>
+
+<style>
+.gr{position:relative;margin:0 14px;padding:18px 16px 16px;color:#fff;background:repeating-linear-gradient(-55deg,#ffffff12 0 3px,transparent 3px 22px),radial-gradient(circle at 85% 10%,#f2c12e59,transparent 45%),linear-gradient(135deg,var(--v2),var(--v));clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,28px 100%,0 calc(100% - 28px))}
+.gr .in{display:grid;grid-template-columns:52% minmax(0,1fr);gap:22px;align-items:center}
+.gr .in .nt{font-size:38px}.at{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff29;font:700 18px/1 'Saira Condensed',sans-serif;letter-spacing:.06em}.at:last-child{border:0}.at b{font-size:36px;color:var(--a);line-height:1.25}
+.pt{display:block;width:100%;max-width:330px;margin:auto}.pt text{font:700 15px 'Saira Condensed','Arial Narrow',sans-serif;fill:#fff;letter-spacing:.03em}.pt .n{font-weight:800;font-size:25px;fill:var(--a);letter-spacing:0}
+.nomao{font:italic 900 40px/1 'Roboto Condensed',sans-serif;text-transform:uppercase;text-align:center;margin:0 26px 12px;overflow-wrap:anywhere}.gr .so{width:56%}.gr .so .nt{font-size:40px}
+.modo{display:grid;grid-template-columns:1fr 1fr;background:#e9e2cd;border-radius:14px;padding:4px}.modo button{min-height:46px;border:0;border-radius:11px;background:none;font-weight:800}.modo [aria-pressed=true]{background:#fff;color:var(--v)}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dois .bt{font-size:17px}
+.ro{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;padding-left:16px}.ro img{width:26px;border-radius:6px}
+.fecha{color:var(--c);padding:22px 20px 14px}
+.ig{background:var(--v);color:#fff;border-radius:16px;padding:18px;display:grid;gap:12px}.ig h3{margin:0;font:italic 900 27px/1.05 'Roboto Condensed',sans-serif}.ig b{color:var(--a)}
+@keyframes vira{from{transform:perspective(700px) rotateY(180deg) scale(.7)}to{transform:none}}.gira{animation:vira .8s cubic-bezier(.2,1.3,.4,1)}
+</style>
+<main id="t-pronta" hidden style="background:var(--c)"><div class="topo c" style="padding-bottom:18px"><h2 id="pt"></h2></div><div style="background:linear-gradient(var(--v) 90px,transparent 0)"><div class="gr" id="gr"></div></div>
+<div class="sec"><label class="bt o" id="poefoto" style="position:relative;margin:0">Pôr a foto<input type="file" id="arq2" accept="image/*" aria-label="Pôr a foto na carta" style="position:absolute;inset:0;opacity:0;font-size:0"></label><div class="modo" id="modo"><button type="button" data-m="dois">Carta e pentágono</button><button type="button" data-m="so">Só a carta</button></div><div class="dois"><button class="bt" id="story" type="button">Instagram</button><button class="bt w" id="manda" type="button">WhatsApp</button></div>
+<div class="ig"><h3>Quer aparecer no nosso Instagram?</h3><p>Poste tua carta e marque <b>@pelotafc.app</b>. As melhores a gente reposta.</p></div>
+<button class="bt o" id="outra" type="button">Agora faz a tua</button>
+<a class="bt v" href="/baixar/" target="_blank" rel="noopener">Baixar o Pelota FC</a>
+<p class="c" style="font-size:14px">*Carta de brincadeira, não oficial. A nota de verdade sai no app, depois da pelada.</p></div></main>
+
+<style>
+dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32px));background:#fff;color:var(--t)}dialog::backdrop{background:#08140dcc}
+.img{display:block;width:min(100%,260px);margin:14px auto;border-radius:12px;-webkit-touch-callout:default}.bal{background:#D9FDD3;border-radius:14px 14px 4px 14px;padding:12px 14px;margin:14px 0;white-space:pre-line;overflow-wrap:anywhere}
+</style>
+<main id="t-sumiu" hidden style="flex:1"><div class="topo c"><h2 id="st"></h2><p id="sp"></p></div><div class="sec"><button class="bt" id="sb" type="button"></button></div></main>
+<dialog id="dg"><b id="dt" style="font-size:19px"></b><img class="img" id="di" alt="Imagem da carta"><p id="dn" style="margin-bottom:14px"></p><button class="bt v" id="dok" type="button">Fechar</button></dialog>
+</div>
+<script>{
+const API=/^(localhost|127\.)/.test(location.hostname)?'/api':'https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net/cartaResenha';
+const $=i=>document.getElementById(i),POS={GOL:'Goleiro',ZAG:'Zagueiro',LAT:'Lateral',VOL:'Volante',MEI:'Meio-campo',ATA:'Atacante'},
+L=[['Técnica','TEC'],['Físico','FIS'],['Passe','PAS'],['Finalização','FIN'],['Defesa','DEF']],G=[['Reflexo','REF'],['Posição','POS'],['Saída','SAI'],['Comunicação','COM'],['Reposição','REP']];
+// guardado só neste celular: um código sorteado (para não votar duas vezes), a última carta e a foto
+const mem={},ler=k=>{try{return localStorage.getItem('pelota.carta.'+k)??mem[k]??null}catch(e){return mem[k]??null}},por=(k,v)=>{mem[k]=v;try{localStorage.setItem('pelota.carta.'+k,v)}catch(e){}};
+let quem=ler('quem');if(!quem){quem=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');por('quem',quem)}
+let s={tela:'espera',nome:'',pos:'',foto:'',cur:Array(5).fill(null),modo:'dois',c:null,fechei:false},arqs={},vez=0;
+const cs=p=>p==='GOL'?G:L,link=()=>`https://pelotafc.com.br/carta/?c=${s.c.id}`,zap=t=>'https://wa.me/?text='+encodeURIComponent(t);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const estrela='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>';
+async function pede(acao,mais){let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao,quem,...mais})})}catch(e){throw Error('rede')}
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw Error(j.erro||'servidor');return j}
+const frase=e=>({rede:'Sem internet agora. Tenta de novo.',muitas:'Muita gente jogando ao mesmo tempo. Tenta de novo daqui a pouco.',dados:'Confere o apelido e a posição.',dono:'Essa carta é tua: quem dá a nota são os amigos.'})[e.message]||'Não deu certo agora. Tenta de novo.';
+const aviso=(i,t)=>{$(i).hidden=!t;$(i).textContent=t||''},ocupa=(b,v)=>b.setAttribute('aria-busy',v);
+const nivel=n=>n==null||n==='?'?'neutro':n>=80?'ouro':n>=60?'prata':'bronze',total=a=>Math.round(a.reduce((x,y)=>x+y)/5);
+const titulo=o=>o>=80?'Craque da pelada!':o>=60?'Tu joga muito!':o>=40?'Raça não falta!':'Carniça assumida!';
+function carta(alvo,nota,q,foto){alvo.replaceChildren();const nome=s.c.nome,f=el('div','f '+nivel(nota)),i=el('i','',foto?'':[...nome][0].toUpperCase());if(foto)i.style.backgroundImage=`url(${foto})`;f.append(i);alvo.append(f);if(nota!=null)alvo.append(el('span','nt',nota));alvo.append(el('span','ps',q||nome));return alvo}
+function ir(t){s.tela=t;pinta();scrollTo(0,0)}
+function posicoes(){$('pos').replaceChildren(...Object.entries(POS).map(([k,p])=>{const b=el('button','',p);b.type='button';b.setAttribute('aria-pressed',s.pos===k);b.onclick=()=>{s.pos=k;pinta()};return b}))}
+function pinta(){
+ for(const k of['espera','monta','manda','vota','foi','pronta','sumiu'])$('t-'+k).hidden=k!==s.tela;
+ const c=s.c,n=c?c.n:0,falta=c?c.precisa-n:3;
+ if(s.tela==='monta'){posicoes();$('foto').style.backgroundImage=s.foto?`url(${s.foto})`:'';$('cam').style.display=s.foto?'none':'';$('criar').disabled=!s.nome.trim()||!s.pos;$('ultima').hidden=!ler('minha')}
+ if(s.tela==='manda'){$('mt').textContent=n?`Falta${falta>1?'m':''} ${falta} nota${falta>1?'s':''}`:'Tua carta tá travada';$('mp').textContent=n?'Cobra os amigos aí.':'Precisa de 3 amigos pra liberar.';carta($('espera'),'?','',s.foto);
+  $('falta').replaceChildren(...[0,1,2].map(i=>el('i',i<n?'ok':'',i+1)));$('zap').href=zap(`Fiz minha carta de jogador e só abre com a nota de 3 amigos. Dá a tua, sem dó:\n${link()}`)}
+ if(s.tela==='vota'){$('vt').textContent=`E aí, ${c.nome} joga bola?`;carta($('vcarta'),null).querySelector('.ps').style.fontSize='13px';estrelas()}
+ if(s.tela==='foi'){const u=c.pronta;$('ft').textContent=s.fechei?'Tu fechou a carta!':'Nota dada!';$('fp').textContent=u?`Avisa ${c.nome} que já dá pra ver.`:`Falta${falta>1?'m':''} ${falta} pra abrir a carta de ${c.nome}.`;carta($('fcarta'),'?');
+  $('avisar').textContent=u?`Avisar ${c.nome}`:'Chamar mais um amigo';$('avisar').href=zap(u?`${c.nome}, tua carta tá pronta! A galera já deu a nota:\n${link()}`:`Dá tua nota pra ${c.nome} no futebol, sem dó:\n${link()}`);$('vercarta').hidden=!u}
+ if(s.tela==='pronta')pronta();
+}
+function estrelas(){$('crit').replaceChildren(...cs(s.c.pos).map(([c],k)=>{const r=el('div','r'),q=el('div','q'),e=el('div','est'),o=el('output','',s.cur[k]??'');q.append(el('b','',c),o);r.append(q,e);let x0=0,arr=0;
+  const pinte=v=>{if(v===s.cur[k])return;s.cur[k]=v;o.textContent=v;[...e.children].forEach((b,x)=>b.className=x<v?'on':'');$('votar').disabled=s.cur.includes(null)};
+  for(let v=1;v<11;v++){const b=el('button',s.cur[k]!==null&&s.cur[k]>=v?'on':'');b.type='button';b.setAttribute('aria-label',`${c}: ${v} de 10`);b.innerHTML=estrela;b.onclick=m=>{if(m.detail&&arr){arr=0;return}pinte(v===1&&s.cur[k]===1?0:v)};e.append(b)}
+  e.onpointerdown=m=>{x0=m.clientX;arr=0};e.onpointermove=m=>{if(!m.buttons||(!arr&&Math.abs(m.clientX-x0)<8))return;if(!arr)e.setPointerCapture(m.pointerId);arr=1;const z=e.getBoundingClientRect(),f=(m.clientX-z.left)/z.width;pinte(f<.025?0:Math.min(10,Math.ceil(f*10)))};return r}));$('votar').disabled=s.cur.includes(null)}
+function pronta(){const c=s.c,a=c.notas,o=total(a);$('pt').textContent=titulo(o);document.querySelectorAll('#modo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===s.modo));
+ const g=$('gr');g.replaceChildren(el('div','nomao',c.nome+'*'));
+ if(s.modo==='so'){const i=el('div','in'),q=el('div');cs(c.pos).forEach(([,k],x)=>{const r=el('div','at');r.append(el('span','',k),el('b','',a[x]));q.append(r)});i.append(carta(el('div','esc'),o,POS[c.pos],s.foto),q);g.append(i)}
+ else{g.append(carta(el('div','esc so'),o,POS[c.pos],s.foto));const w=el('div');w.innerHTML=penta(a);g.append(w.firstChild)}
+ const ro=el('div','ro'),im=el('img');im.src='/icon-192.png';im.alt='';ro.append(im,el('span','','*Carta da Resenha · @pelotafc.app'));g.append(ro);
+ $('poefoto').firstChild.data=s.foto?'Trocar a foto':'Pôr a foto na carta';$('outra').textContent=c.minha?'Fazer outra carta':'Agora faz a tua';prepara()}
+function penta(a){const X=165,Y=140,R=86,p=(k,r)=>[X+r*Math.sin(k*Math.PI*.4),Y-r*Math.cos(k*Math.PI*.4)],an=f=>[0,1,2,3,4].map(k=>p(k,f(k)).map(z=>z.toFixed(1)).join()).join(' ');
+ const nomes=cs(s.c.pos).map(([c])=>c),onde=[[X,20,'middle'],[263,92,'start'],[232,228,'start'],[98,228,'end'],[67,92,'end']];
+ return `<svg class="pt" viewBox="-20 0 370 256" role="img" aria-label="${nomes.map((n,k)=>n+' '+a[k]).join(', ')}">`+[1,.75,.5,.25].map(f=>`<polygon points="${an(()=>R*f)}" fill="${f===1?'#08140d55':'none'}" stroke="#ffffff55"/>`).join('')+[0,1,2,3,4].map(k=>{const[x,y]=p(k,R);return `<path d="M${X} ${Y}L${x} ${y}" stroke="#ffffff33"/>`}).join('')+`<polygon points="${an(k=>R*Math.max(.03,a[k]/99))}" fill="#F2C12E88" stroke="#F2C12E" stroke-width="3" stroke-linejoin="round"/>`+onde.map(([x,y,t],k)=>k?`<text class="n" x="${x}" y="${y}" text-anchor="${t}">${a[k]}</text><text x="${x}" y="${y+17}" text-anchor="${t}">${nomes[k]}</text>`:`<text x="${x-4}" y="${y+16}" text-anchor="end">${nomes[k]}</text><text class="n" x="${x+4}" y="${y+18}">${a[k]}</text>`).join('')+'</svg>'}
+// imagem do Story (1080 x 1920), desenhada aqui mesmo no celular
+const abre=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+async function desenha(){const c=s.c,a=c.notas,o=total(a),so=s.modo==='so',foto=s.foto?await abre(s.foto):null,logo=await abre('/icon-192.png');
+ try{await Promise.all(['italic 900 90px "Roboto Condensed"','800 90px "Saira Condensed"','700 40px "Saira Condensed"','600 34px Figtree'].map(f=>document.fonts.load(f,'Aç9')))}catch(e){}
+ const k=el('canvas');k.width=1080;k.height=1920;const x=k.getContext('2d'),T=(t,X,Y,f,cor,al='center',w)=>{x.font=f;x.fillStyle=cor;x.textAlign=al;x.textBaseline='alphabetic';w?x.fillText(t,X,Y,w):x.fillText(t,X,Y)},RC=n=>`italic 900 ${n}px "Roboto Condensed",Impact,sans-serif`,SC=(n,p=800)=>`${p} ${n}px "Saira Condensed","Arial Narrow",sans-serif`;
+ let g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,'#1B6A36');g.addColorStop(1,'#0F4D27');x.fillStyle=g;x.fillRect(0,0,1080,1920);
+ g=x.createRadialGradient(900,300,0,900,300,800);g.addColorStop(0,'#F2C12E55');g.addColorStop(1,'#F2C12E00');x.fillStyle=g;x.fillRect(0,0,1080,1920);
+ x.strokeStyle='#ffffff10';x.lineWidth=8;for(let i=-1920;i<1080;i+=62){x.beginPath();x.moveTo(i,1920);x.lineTo(i+1340,0);x.stroke()}
+ const escudo=(X,Y,w)=>{const h=w*218/150,p=(m)=>{x.beginPath();[[.14,0],[.86,0],[1,.08],[1,.78],[.5,1],[0,.78],[0,.08]].forEach(([u,v],i)=>x[i?'lineTo':'moveTo'](X+m+(w-2*m)*u,Y+m+(h-2*m)*v));x.closePath()};
+  const cor={ouro:['#FFF4C2','#C99A2A','#FFE9A0','#B98A1F','#F7D978'],prata:['#F4F6F8','#9AA3AC','#E9ECEF','#7E8892','#D9DEE3'],bronze:['#F6DCC2','#9C6233','#EDC39C','#8A5428','#E2B08A']}[nivel(o)],m=x.createLinearGradient(X,Y,X+w,Y+h);[0,.3,.52,.75,1].forEach((q,i)=>m.addColorStop(q,cor[i]));
+  x.save();x.shadowColor='#0009';x.shadowBlur=40;x.shadowOffsetY=16;p(0);x.fillStyle=m;x.fill();x.restore();x.save();p(w*.026);x.clip();x.fillStyle='#0F3E20';x.fillRect(X,Y,w,h);
+  if(foto){const e=Math.max(w/foto.width,h/foto.height),fw=foto.width*e,fh=foto.height*e;x.drawImage(foto,X+(w-fw)/2,Y+(h-fh)*.25,fw,fh)}else T([...c.nome][0].toUpperCase(),X+w/2,Y+h*.58,SC(w*.5),'#fff');x.restore();
+  const R=w*.18;x.beginPath();x.arc(X+w*.23,Y+w*.23,R,0,7);x.fillStyle='#08140de0';x.fill();x.lineWidth=5;x.strokeStyle='#F2C12E';x.stroke();T(o,X+w*.23,Y+w*.23+R*.44,SC(R*1.25),'#F2C12E');
+  x.save();x.translate(X+w/2,Y+h*.8);x.rotate(-.14);x.fillStyle='#08140de8';x.fillRect(-w*.54,-w*.085,w*1.08,w*.17);T(POS[c.pos].toUpperCase(),0,w*.037,SC(w*.105),'#fff');x.restore();return h};
+ T(titulo(o).toUpperCase(),540,so?430:300,RC(so?104:84),'#F2C12E','center',960);T(c.nome.toUpperCase()+'*',540,so?560:410,RC(so?112:104),'#fff','center',940);
+ if(so){escudo(90,650,500);cs(c.pos).forEach(([,q],i)=>{const Y=760+i*138;T(q,660,Y-6,SC(58,700),'#fff','left');T(a[i],990,Y,SC(116),'#F2C12E','right');if(i<4){x.fillStyle='#ffffff30';x.fillRect(660,Y+30,330,2)}})}
+ else{escudo(345,460,390);const X=540,Y=1325,R=205,P=(i,r)=>[X+r*Math.sin(i*Math.PI*.4),Y-r*Math.cos(i*Math.PI*.4)],pol=f=>{x.beginPath();for(let i=0;i<5;i++)x[i?'lineTo':'moveTo'](...P(i,f(i)));x.closePath()};
+  [1,.75,.5,.25].forEach(f=>{pol(()=>R*f);if(f===1){x.fillStyle='#08140d66';x.fill()}x.strokeStyle='#ffffff55';x.lineWidth=2;x.stroke()});for(let i=0;i<5;i++){x.beginPath();x.moveTo(X,Y);x.lineTo(...P(i,R));x.strokeStyle='#ffffff33';x.stroke()}
+  pol(i=>R*Math.max(.03,a[i]/99));x.fillStyle='#F2C12E88';x.fill();x.strokeStyle='#F2C12E';x.lineWidth=7;x.lineJoin='round';x.stroke();
+  const N=cs(c.pos);T(N[0][0],X-10,Y-R-26,SC(38,700),'#fff','right');T(a[0],X+10,Y-R-22,SC(64),'#F2C12E','left');[[1,X+R+24,Y-70,'left'],[2,X+165,Y+R-4,'left'],[3,X-165,Y+R-4,'right'],[4,X-R-24,Y-70,'right']].forEach(([i,u,v,t])=>{T(a[i],u,v,SC(64),'#F2C12E',t);T(N[i][0],u,v+42,SC(38,700),'#fff',t)})}
+ if(logo){x.save();x.beginPath();x.roundRect?x.roundRect(150,1610,96,96,22):x.rect(150,1610,96,96);x.clip();x.drawImage(logo,150,1610,96,96);x.restore()}
+ T('@pelotafc.app',270,1652,'800 44px Figtree,sans-serif','#fff','left');T('Faz a tua: pelotafc.com.br/carta',270,1700,'600 34px Figtree,sans-serif','#fff','left');T('*Carta de brincadeira, não oficial.',540,1762,'600 26px Figtree,sans-serif','#ffffffcc');
+ return new Promise((ok,no)=>k.toBlob(b=>b?ok(new File([b],'minha-carta-pelota.jpg',{type:'image/jpeg'})):no(Error('imagem')),'image/jpeg',.92))}
+// deixa a imagem pronta antes do toque: o celular só abre a lista de aplicativos na hora do toque
+function prepara(){const m=++vez;arqs={};const p=desenha();arqs.p=p;p.then(f=>{if(m===vez)arqs.f=f}).catch(()=>{})}
+async function manda(alvo){const b=$(alvo==='zap'?'manda':'story');let f=arqs.f;if(!f){ocupa(b,true);try{f=await arqs.p}catch(e){}ocupa(b,false)}
+ const texto=`Olha a nota que a galera me deu! Faz a tua:\nhttps://pelotafc.com.br/carta/`,d=f&&(alvo==='zap'?{files:[f],text:texto}:{files:[f]});
+ if(d&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share(d);return}catch(e){if(e.name==='AbortError')return}}
+ if(alvo==='zap'){location.href=zap(`Olha a nota que a galera me deu:\n${link()}`);return}
+ if(!f)return;const u=URL.createObjectURL(f);$('di').src=u;$('dt').textContent='Salva a tua carta';$('dn').textContent='Segura o dedo na imagem para salvar. Depois abre o Instagram, posta no Story e marca @pelotafc.app.';$('dg').onclose=()=>URL.revokeObjectURL(u);$('dg').showModal()}
+function lefoto(e,f){const q=e.target.files[0];e.target.value='';if(!q)return;const u=URL.createObjectURL(q),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);aviso('e-criar','Não consegui abrir essa foto. Tenta outra.')};i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);s.foto=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(u);aviso('e-criar');f()};i.src=u}
+const guarda=()=>{if(s.c&&s.foto)por('foto',s.c.id+'|'+s.foto)},minhaFoto=id=>{const f=ler('foto')||'';return f.startsWith(id+'|')?f.slice(id.length+1):''};
+async function abreCarta(id){ir('espera');try{s.c=await pede('ver',{id});s.foto=minhaFoto(id);s.cur=Array(5).fill(null);const c=s.c;history.replaceState(null,'','?c='+c.id);ir(c.pronta?'pronta':c.minha?'manda':c.votei?'foi':'vota')}
+ catch(e){const fim=e.message==='sumiu';if(fim&&ler('minha')===id)por('minha','');$('st').textContent=fim?'Essa carta não existe mais':'Não abriu';$('sp').textContent=fim?'Ela vale por 30 dias.':frase(e);$('sb').textContent=fim?'Fazer uma carta':'Tentar de novo';$('sb').onclick=fim?nova:()=>abreCarta(id);ir('sumiu')}}
+function nova(){Object.assign(s,{c:null,nome:'',pos:'',foto:'',cur:Array(5).fill(null),fechei:false});$('nome').value='';history.replaceState(null,'',location.pathname);ir('monta')}
+// com a tela aberta, confere de tempos em tempos se a carta fechou (para de olhar depois de 10 minutos)
+let olhadas=0;async function olha(){if(s.tela!=='manda'||document.hidden)return;const id=s.c.id;try{const c=await pede('ver',{id});if(s.tela!=='manda'||s.c.id!==id)return;const mudou=c.n!==s.c.n;s.c=c;if(c.pronta)ir('pronta');else if(mudou)pinta()}catch(e){}}
+setInterval(()=>{if(s.tela==='manda'&&!document.hidden&&olhadas++<40)olha()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){olhadas=0;olha()}});
+$('nome').oninput=e=>{s.nome=e.target.value;$('criar').disabled=!s.nome.trim()||!s.pos};$('arq').onchange=e=>lefoto(e,pinta);$('arq2').onchange=e=>lefoto(e,()=>{guarda();pinta()});
+$('criar').onclick=async()=>{ocupa($('criar'),true);aviso('e-criar');try{s.c=await pede('criar',{nome:s.nome,pos:s.pos});por('minha',s.c.id);guarda();history.replaceState(null,'','?c='+s.c.id);olhadas=0;ir('manda')}catch(e){aviso('e-criar',frase(e))}ocupa($('criar'),false)};
+$('votar').onclick=async()=>{ocupa($('votar'),true);aviso('e-votar');try{s.c=await pede('votar',{id:s.c.id,notas:s.cur});s.fechei=!!s.c.fechei;ir(s.c.votei?'foi':'pronta')}catch(e){aviso('e-votar',frase(e))}ocupa($('votar'),false)};
+$('ultima').onclick=()=>abreCarta(ler('minha'));$('minha').onclick=$('outra').onclick=nova;$('vercarta').onclick=()=>ir('pronta');
+document.querySelectorAll('#modo button').forEach(b=>b.onclick=()=>{s.modo=b.dataset.m;pinta()});$('story').onclick=()=>manda('insta');$('manda').onclick=()=>manda('zap');$('dok').onclick=()=>$('dg').close();
+const id=new URLSearchParams(location.search).get('c');id?abreCarta(id):ir('monta');
+}</script></body></html>
