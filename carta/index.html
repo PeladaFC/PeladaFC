@@ -127,7 +127,7 @@ dialog{border:0;border-radius:20px;padding:20px;width:min(400px,calc(100vw - 32p
 const API=/^(localhost|127\.)/.test(location.hostname)?'/api':'https://southamerica-east1-pelada-fc-990d6.cloudfunctions.net/cartaResenha';
 const $=i=>document.getElementById(i),POS={GOL:'Goleiro',ZAG:'Zagueiro',LAT:'Lateral',VOL:'Volante',MEI:'Meio-campo',ATA:'Atacante'},
 // nome no pentágono, sigla, descrição e nome inteiro na votação (os mesmos textos de CRIT em app/core.js)
-L=[['Técnica','TEC','Domínio e drible'],['Físico','FIS','Velocidade e fôlego'],['Passe','PAS','Certeiro e criativo'],['Finalização','FIN','Chuta bem e faz gol'],['Defesa','DEF','Marca, desarma e volta']],
+L=[['Técnica','TEC','Domínio e drible'],['Físico','FÍS','Velocidade e fôlego'],['Passe','PAS','Certeiro e criativo'],['Finalização','FIN','Chuta bem e faz gol'],['Defesa','DEF','Marca, desarma e volta']],
 G=[['Reflexo','REF','Defesas difíceis'],['Posição','POS','Sabe onde ficar','Posicionamento'],['Saída','SAI','Cruzamentos e 1 contra 1','Saída do gol'],['Comunicação','COM','Orienta a defesa'],['Reposição','REP','Põe a bola em jogo bem']];
 // guardado neste celular: um código sorteado (para não votar duas vezes), a última carta e a foto. A foto também vai para o servidor: os amigos veem
 const mem={},ler=k=>{try{return localStorage.getItem('pelota.carta.'+k)??mem[k]??null}catch(e){return mem[k]??null}},por=(k,v)=>{mem[k]=v;try{localStorage.setItem('pelota.carta.'+k,v)}catch(e){}};
@@ -167,13 +167,13 @@ function estrelas(){$('crit').replaceChildren(...cs(s.c.pos).map(([curto,,desc,c
   e.onpointerdown=m=>{x0=m.clientX;arr=0};e.onpointermove=m=>{if(!m.buttons||(!arr&&Math.abs(m.clientX-x0)<8))return;if(!arr)e.setPointerCapture(m.pointerId);arr=1;const z=e.getBoundingClientRect(),f=(m.clientX-z.left)/z.width;pinte(f<.025?0:Math.min(10,Math.ceil(f*10)))};return r}));$('votar').disabled=s.cur.includes(null)}
 function pronta(){const c=s.c,a=c.notas,o=total(a);$('pt').textContent=titulo(o);document.querySelectorAll('#modo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===s.modo));
  const g=$('gr');g.replaceChildren(el('div','nomao',c.nome+'*'));
- if(s.modo==='so'){const i=el('div','in'),q=el('div');cs(c.pos).forEach(([,k],x)=>{const r=el('div','at');r.append(el('span','',k),el('b','',a[x]));q.append(r)});i.append(carta(el('div','esc'),o,POS[c.pos],s.foto),q);g.append(i)}
- else{g.append(carta(el('div','esc so'),o,POS[c.pos],s.foto));const w=el('div');w.innerHTML=penta(a);g.append(w.firstChild)}
+ const i=el('div','in'),q=el('div');cs(c.pos).forEach(([,k],x)=>{const r=el('div','at');r.append(el('span','',k),el('b','',a[x]));q.append(r)});i.append(carta(el('div','esc'),o,POS[c.pos],s.foto),q);g.append(i);
+ if(s.modo!=='so'){const w=el('div');w.innerHTML=penta(a);g.append(w.firstChild)}
  const ro=el('div','ro'),im=el('img');im.src='/icon-192.png';im.alt='';ro.append(im,el('span','','*Carta da Resenha · @pelotafc.app'));g.append(ro);
  $('poefoto').hidden=!!s.foto;$('ajpronta').hidden=!(c.minha&&s.foto);$('por').textContent=nomes(c).length?`Avaliada por ${lista(nomes(c))}. Só tu vê isso.`:'';prepara()}
 function penta(a){const X=165,Y=140,R=86,p=(k,r)=>[X+r*Math.sin(k*Math.PI*.4),Y-r*Math.cos(k*Math.PI*.4)],an=f=>[0,1,2,3,4].map(k=>p(k,f(k)).map(z=>z.toFixed(1)).join()).join(' ');
- const nomes=cs(s.c.pos).map(([c])=>c),onde=[[X,20,'middle'],[263,92,'start'],[232,228,'start'],[98,228,'end'],[67,92,'end']];
- return `<svg class="pt" viewBox="-20 0 370 256" role="img" aria-label="${nomes.map((n,k)=>n+' '+a[k]).join(', ')}">`+[1,.75,.5,.25].map(f=>`<polygon points="${an(()=>R*f)}" fill="${f===1?'#08140d55':'none'}" stroke="#ffffff55"/>`).join('')+[0,1,2,3,4].map(k=>{const[x,y]=p(k,R);return `<path d="M${X} ${Y}L${x} ${y}" stroke="#ffffff33"/>`}).join('')+`<polygon points="${an(k=>R*Math.max(.03,a[k]/99))}" fill="#F2C12E88" stroke="#F2C12E" stroke-width="3" stroke-linejoin="round"/>`+onde.map(([x,y,t],k)=>k?`<text class="n" x="${x}" y="${y}" text-anchor="${t}">${a[k]}</text><text x="${x}" y="${y+17}" text-anchor="${t}">${nomes[k]}</text>`:`<text x="${x-4}" y="${y+16}" text-anchor="end">${nomes[k]}</text><text class="n" x="${x+4}" y="${y+18}">${a[k]}</text>`).join('')+'</svg>'}
+ const nomes=cs(s.c.pos).map(([c])=>c),onde=[[X,44,'middle'],[256,118,'start'],[222,226,'start'],[108,226,'end'],[74,118,'end']];
+ return `<svg class="pt" viewBox="-10 24 350 212" role="img" aria-label="${nomes.map((n,k)=>n+' '+a[k]).join(', ')}">`+[1,.75,.5,.25].map(f=>`<polygon points="${an(()=>R*f)}" fill="${f===1?'#08140d55':'none'}" stroke="#ffffff55"/>`).join('')+[0,1,2,3,4].map(k=>{const[x,y]=p(k,R);return `<path d="M${X} ${Y}L${x} ${y}" stroke="#ffffff33"/>`}).join('')+`<polygon points="${an(k=>R*Math.max(.03,a[k]/99))}" fill="#F2C12E88" stroke="#F2C12E" stroke-width="3" stroke-linejoin="round"/>`+onde.map(([x,y,t],k)=>`<text x="${x}" y="${y}" text-anchor="${t}">${nomes[k]}</text>`).join('')+'</svg>'}
 // imagem do Story (1080 x 1920), desenhada aqui mesmo no celular
 const abre=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 async function desenha(){const c=s.c,a=c.notas,o=total(a),so=s.modo==='so',foto=s.foto?await abre(s.foto):null,logo=await abre('/icon-192.png');
@@ -188,14 +188,16 @@ async function desenha(){const c=s.c,a=c.notas,o=total(a),so=s.modo==='so',foto=
   if(foto){const e=Math.max(w/foto.width,h/foto.height),fw=foto.width*e,fh=foto.height*e;x.drawImage(foto,X+(w-fw)/2,Y+(h-fh)*.25,fw,fh)}else T([...c.nome][0].toUpperCase(),X+w/2,Y+h*.58,SC(w*.5),'#fff');x.restore();
   const R=w*.18;x.beginPath();x.arc(X+w*.23,Y+w*.23,R,0,7);x.fillStyle='#08140de0';x.fill();x.lineWidth=5;x.strokeStyle='#F2C12E';x.stroke();T(o,X+w*.23,Y+w*.23+R*.44,SC(R*1.25),'#F2C12E');
   x.save();x.translate(X+w/2,Y+h*.8);x.rotate(-.14);x.fillStyle='#08140de8';x.fillRect(-w*.54,-w*.085,w*1.08,w*.17);T(POS[c.pos].toUpperCase(),0,w*.037,SC(w*.105),'#fff');x.restore();return h};
- T(titulo(o).toUpperCase(),540,so?430:300,RC(so?104:84),'#F2C12E','center',960);T(c.nome.toUpperCase()+'*',540,so?560:410,RC(so?112:104),'#fff','center',940);
- if(so){escudo(90,650,500);cs(c.pos).forEach(([,q],i)=>{const Y=760+i*138;T(q,660,Y-6,SC(58,700),'#fff','left');T(a[i],990,Y,SC(116),'#F2C12E','right');if(i<4){x.fillStyle='#ffffff30';x.fillRect(660,Y+30,330,2)}})}
- else{escudo(345,460,390);const X=540,Y=1325,R=205,P=(i,r)=>[X+r*Math.sin(i*Math.PI*.4),Y-r*Math.cos(i*Math.PI*.4)],pol=f=>{x.beginPath();for(let i=0;i<5;i++)x[i?'lineTo':'moveTo'](...P(i,f(i)));x.closePath()};
+ T(titulo(o).toUpperCase(),540,so?430:240,RC(so?104:84),'#F2C12E','center',960);T(c.nome.toUpperCase()+'*',540,so?560:345,RC(so?112:104),'#fff','center',940);
+ // como a carta do app: escudo à esquerda, números à direita e, se a pessoa quiser, o pentágono embaixo (só com os nomes)
+ const ey=so?650:410,ew=so?500:440,passo=so?138:122;escudo(90,ey,ew);cs(c.pos).forEach(([,q],i)=>{const Y=ey+(so?110:96)+i*passo;T(q,650,Y-6,SC(58,700),'#fff','left');T(a[i],990,Y,SC(so?116:104),'#F2C12E','right');if(i<4){x.fillStyle='#ffffff30';x.fillRect(650,Y+(so?30:24),340,2)}});
+ if(!so){const X=540,Y=1340,R=190,P=(i,r)=>[X+r*Math.sin(i*Math.PI*.4),Y-r*Math.cos(i*Math.PI*.4)],pol=f=>{x.beginPath();for(let i=0;i<5;i++)x[i?'lineTo':'moveTo'](...P(i,f(i)));x.closePath()};
   [1,.75,.5,.25].forEach(f=>{pol(()=>R*f);if(f===1){x.fillStyle='#08140d66';x.fill()}x.strokeStyle='#ffffff55';x.lineWidth=2;x.stroke()});for(let i=0;i<5;i++){x.beginPath();x.moveTo(X,Y);x.lineTo(...P(i,R));x.strokeStyle='#ffffff33';x.stroke()}
   pol(i=>R*Math.max(.03,a[i]/99));x.fillStyle='#F2C12E88';x.fill();x.strokeStyle='#F2C12E';x.lineWidth=7;x.lineJoin='round';x.stroke();
-  const N=cs(c.pos);T(N[0][0],X-10,Y-R-26,SC(38,700),'#fff','right');T(a[0],X+10,Y-R-22,SC(64),'#F2C12E','left');[[1,X+R+24,Y-70,'left'],[2,X+165,Y+R-4,'left'],[3,X-165,Y+R-4,'right'],[4,X-R-24,Y-70,'right']].forEach(([i,u,v,t])=>{T(a[i],u,v,SC(64),'#F2C12E',t);T(N[i][0],u,v+42,SC(38,700),'#fff',t)})}
- if(logo){x.save();x.beginPath();x.roundRect?x.roundRect(150,1610,96,96,22):x.rect(150,1610,96,96);x.clip();x.drawImage(logo,150,1610,96,96);x.restore()}
- T('@pelotafc.app',270,1652,'800 44px Figtree,sans-serif','#fff','left');T('Faz a tua: pelotafc.com.br/carta',270,1700,'600 34px Figtree,sans-serif','#fff','left');T('*Carta de brincadeira, não oficial.',540,1762,'600 26px Figtree,sans-serif','#ffffffcc');
+  const N=cs(c.pos);[[0,X,Y-R-24,'center'],[1,X+R+14,Y-52,'left'],[2,X+R*.59+18,Y+R*.81+38,'left'],[3,X-R*.59-18,Y+R*.81+38,'right'],[4,X-R-14,Y-52,'right']].forEach(([i,u,v,t])=>T(N[i][0],u,v,SC(42,700),'#fff',t))}
+ // rodapé: só o emblema e o @, igual ao da tela (pedido dele: sem "faz a tua" e sem endereço)
+ const rt='*Carta da Resenha · @pelotafc.app',rf='600 36px Figtree,sans-serif',ry=so?1500:1600;x.font=rf;const rx=(1080-96-x.measureText(rt).width)/2;
+ if(logo){x.save();x.beginPath();x.roundRect?x.roundRect(rx,ry,76,76,18):x.rect(rx,ry,76,76);x.clip();x.drawImage(logo,rx,ry,76,76);x.restore()}T(rt,rx+96,ry+50,rf,'#fff','left');
  return new Promise((ok,no)=>k.toBlob(b=>b?ok(new File([b],'minha-carta-pelota.jpg',{type:'image/jpeg'})):no(Error('imagem')),'image/jpeg',.92))}
 // deixa a imagem pronta antes do toque: o celular só abre a lista de aplicativos na hora do toque
 function prepara(){const m=++vez;arqs={};const p=desenha();arqs.p=p;p.then(f=>{if(m===vez)arqs.f=f}).catch(()=>{})}
