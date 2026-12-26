@@ -50,6 +50,7 @@ No ar em https://pelotafc.com.br/app.
 - **Asterisco:** saiu do lado do nome, na tela e na imagem (pedido dele, 26/12, 12h08); fica só o do rodapé "*Carta da Resenha · @pelotafc.app".
 - **Imagem da carta (26/12, pedidos dele):** pentágono e rodapé mais embaixo, com respiro entre as partes; legenda do rodapé em amarelo #F2C12E, na tela e na imagem.
 - **Posição no Story (26/12, 12h27):** testada uma versão mais baixa e menor (título em ~260); ele preferiu a de antes (título em 240, pentágono em 1414, rodapé em 1734). Não descer de novo sem ele pedir.
+- **26/12, 12h28 ("Publique" dele):** no ar sem o asterisco do nome, pentágono e rodapé mais embaixo, legenda amarela e "Dá pro gasto!". Só página, sem servidor.
 - **26/12, 12h07:** a carta dele abriu com as 3 notas no iPhone (print dele).
 - **FALTA:** testar com 3 amigos de verdade (iPhone, Android e dentro do Instagram); depois tirar o `noindex`, pôr no `sitemap.xml` e o link na bio.
 
