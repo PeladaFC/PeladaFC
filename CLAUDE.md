@@ -52,7 +52,7 @@ No ar em https://pelotafc.com.br/app.
 - **Posição no Story (26/12, 12h27):** testada uma versão mais baixa e menor (título em ~260); ele preferiu a de antes (título em 240, pentágono em 1414, rodapé em 1734). Não descer de novo sem ele pedir.
 - **26/12, 12h28 ("Publique" dele):** no ar sem o asterisco do nome, pentágono e rodapé mais embaixo, legenda amarela e "Dá pro gasto!". Só página, sem servidor.
 - **26/12, 12h07:** a carta dele abriu com as 3 notas no iPhone (print dele).
-- **FALTA:** testar com 3 amigos de verdade (iPhone, Android e dentro do Instagram); depois tirar o `noindex`, pôr no `sitemap.xml` e o link na bio.
+- **✅ LIBERADA em 26/12/2026, 12h34 ("Deu certo. Ficou bom. Siga"):** saiu o `noindex` só de `/carta/`, entrou no `sitemap.xml`; `/carta/nota/`, `/carta/pronta/` e `/carta/minha/` continuam escondidas (são links pessoais). **Falta:** link na bio (só pelo celular) e o post de lançamento.
 
 ## COMECE POR AQUI (situação em 21/12/2026, 12h30)
 
