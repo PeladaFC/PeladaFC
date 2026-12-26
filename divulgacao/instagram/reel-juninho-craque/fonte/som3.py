@@ -64,7 +64,7 @@ B0=BB+.2;baque(B0,1);ad(F,B0,PC[49],.28);ad(F,B0,PC[38],.35)
 q=np.arange(int(.36*sr))/sr;ad(F,SU+.03,np.sin(2*np.pi*np.cumsum(np.geomspace(420,1500,len(q)))/sr)*np.sin(np.pi*q/.36)**.6,.14)
 plin(SO+.0,(1047,1319,1568,2093),.10,8,.05)
 cuica([(CC-.52,430,620,.11),(CC-.38,430,620,.11),(CC-.24,430,780,.24)],.24)
-frase(CC,[(0,(69,73,76),1.4,.12),(2,(73,76,81),3.2,.12)]);plin(CC+.95,(1319,1760),.12)
+frase(CC,[(0,(69,73,76),1.4,.12),(2,(73,76,81),3.2,.12)]);plin(CC+.8,(1319,1760),.12)
 T=D-.42;ad(M,T,metal((69,73,76,81),.3,.22));ad(M,T,PC[36],.6);ad(M,T,PC[49],.25);ad(M,T,norm(nt('electric_bass_pick',33,.35)),.45)
 g=np.ones(len(M));g[int(SU*sr):int(SO*sr)]=0;g=fftconvolve(g,np.ones(900)/900,'same');M*=g*.54;F*=.82   # nivel unico: a musica nao sobe e desce com a voz
 VZ=np.load('voz.npy');k=np.sqrt((VZ[np.abs(VZ)>.02]**2).mean())

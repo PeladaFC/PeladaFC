@@ -18,7 +18,7 @@ for k,(a,b) in enumerate(IT):
     fj.append(e-T['V']);t=e+.13
 T['st'],T['jo'],T['fj']=st,jo,fj
 T['B']=q24(t+.02);e=poe(T['B']+.22,p(20.34,21.5));e=poe(e+.06,p(21.86,22.6,1.1));T['su']=q24(e+.05);e=poe(T['su']+.46,p(23.0,23.36,1.0));T['sorri']=q24(e+.12);e=poe(T['sorri']+.1,p(23.58,24.32,1.0))
-T['C']=q24(e+.5);e=poe(T['C']+.12,p(24.56,26.5));e=poe(e+.12,p(26.82,28.61));T['fim']=q24(e+.4)
+T['C']=q24(e+.5);e=poe(T['C']+.12,p(24.56,26.5));e=poe(e+.12,p(26.82,27.64));T['fim']=20.041666666666668   # sem 'link na bio' (26/12)
 n=np.zeros(int((T['fim']+1)*sr))
 for t,y in O:i=int(t*sr);n[i:i+len(y)]+=y
 np.save('voz.npy',n);json.dump(T,open('tempos.json','w'));print({k:(round(v,2) if not isinstance(v,list) else [round(a,2) for a in v]) for k,v in T.items()})
