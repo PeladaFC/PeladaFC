@@ -165,7 +165,7 @@ function estrelas(){$('crit').replaceChildren(...cs(s.c.pos).map(([curto,,desc,c
   for(let v=1;v<11;v++){const b=el('button',s.cur[k]!==null&&s.cur[k]>=v?'on':'');b.type='button';b.setAttribute('aria-label',`${c}: ${v} de 10`);b.innerHTML=estrela;b.onclick=m=>{if(m.detail&&arr){arr=0;return}pinte(v===1&&s.cur[k]===1?0:v)};e.append(b)}
   e.onpointerdown=m=>{x0=m.clientX;arr=0};e.onpointermove=m=>{if(!m.buttons||(!arr&&Math.abs(m.clientX-x0)<8))return;if(!arr)e.setPointerCapture(m.pointerId);arr=1;const z=e.getBoundingClientRect(),f=(m.clientX-z.left)/z.width;pinte(f<.025?0:Math.min(10,Math.ceil(f*10)))};return r}));$('votar').disabled=s.cur.includes(null)}
 function pronta(){const c=s.c,a=c.notas,o=total(a);$('pt').textContent=titulo(o);
- const g=$('gr');g.replaceChildren(el('div','nomao',c.nome+'*'));
+ const g=$('gr');g.replaceChildren(el('div','nomao',c.nome));
  const i=el('div','in'),q=el('div');cs(c.pos).forEach(([,k],x)=>{const r=el('div','at');r.append(el('span','',k),el('b','',a[x]));q.append(r)});i.append(carta(el('div','esc'),o,POS[c.pos],s.foto),q);g.append(i);
  const w=el('div');w.innerHTML=penta(a);g.append(w.firstChild);
  const ro=el('div','ro'),im=el('img');im.src='/icon-192.png';im.alt='';ro.append(im,el('span','','*Carta da Resenha · @pelotafc.app'));g.append(ro);
@@ -187,7 +187,7 @@ async function desenha(){const c=s.c,a=c.notas,o=total(a),foto=s.foto?await abre
   if(foto){const e=Math.max(w/foto.width,h/foto.height),fw=foto.width*e,fh=foto.height*e;x.drawImage(foto,X+(w-fw)/2,Y+(h-fh)*.25,fw,fh)}else T([...c.nome][0].toUpperCase(),X+w/2,Y+h*.58,SC(w*.5),'#fff');x.restore();
   const R=w*.18;x.beginPath();x.arc(X+w*.23,Y+w*.23,R,0,7);x.fillStyle='#08140de0';x.fill();x.lineWidth=5;x.strokeStyle='#F2C12E';x.stroke();T(o,X+w*.23,Y+w*.23+R*.44,SC(R*1.25),'#F2C12E');
   x.save();x.translate(X+w/2,Y+h*.8);x.rotate(-.14);x.fillStyle='#08140de8';x.fillRect(-w*.54,-w*.085,w*1.08,w*.17);T(POS[c.pos].toUpperCase(),0,w*.037,SC(w*.105),'#fff');x.restore();return h};
- T(titulo(o).toUpperCase(),540,240,RC(84),'#F2C12E','center',960);T(c.nome.toUpperCase()+'*',540,345,RC(104),'#fff','center',940);
+ T(titulo(o).toUpperCase(),540,240,RC(84),'#F2C12E','center',960);T(c.nome.toUpperCase(),540,345,RC(104),'#fff','center',940);
  // como a carta do app: escudo à esquerda, números à direita e o pentágono embaixo (só com os nomes)
  const ey=410,ew=440,passo=122;escudo(90,ey,ew);cs(c.pos).forEach(([,q],i)=>{const Y=ey+96+i*passo;T(q,650,Y-6,SC(58,700),'#fff','left');T(a[i],990,Y,SC(104),'#F2C12E','right');if(i<4){x.fillStyle='#ffffff30';x.fillRect(650,Y+24,340,2)}});
  {const X=540,Y=1362,R=240,P=(i,r)=>[X+r*Math.sin(i*Math.PI*.4),Y-r*Math.cos(i*Math.PI*.4)],pol=f=>{x.beginPath();for(let i=0;i<5;i++)x[i?'lineTo':'moveTo'](...P(i,f(i)));x.closePath()};
