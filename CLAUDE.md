@@ -48,6 +48,7 @@ No ar em https://pelotafc.com.br/app.
 - **Travas:** 3 notas fecham; 1 por celular; dono não vota; limite por conexão e por hora na memória; 2 instâncias; vence em 30 dias (apagada na madrugada, em `notaGeralDiaria`); o dono apaga na hora em "Apagar minha carta" (2 toques).
 - **Custo:** ~4 gravações por carta (cota grátis 20 mil por dia) e ~0,4 MB de páginas por carta (cota grátis 360 MB por dia: ~800 cartas por dia, dividida com o site e o app; depois US$ 0,15 por GB). Dito a ele em 24/12.
 - **Asterisco:** saiu do lado do nome, na tela e na imagem (pedido dele, 26/12, 12h08); fica só o do rodapé "*Carta da Resenha · @pelotafc.app".
+- **Imagem da carta (26/12, pedidos dele):** pentágono e rodapé mais embaixo, com respiro entre as partes; legenda do rodapé em amarelo #F2C12E, na tela e na imagem.
 - **26/12, 12h07:** a carta dele abriu com as 3 notas no iPhone (print dele).
 - **FALTA:** testar com 3 amigos de verdade (iPhone, Android e dentro do Instagram); depois tirar o `noindex`, pôr no `sitemap.xml` e o link na bio.
 

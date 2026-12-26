@@ -94,7 +94,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 .pt{display:block;width:100%;max-width:350px;margin:6px auto 0}.pt text{font:700 15px 'Saira Condensed','Arial Narrow',sans-serif;fill:#fff;letter-spacing:.03em}.pt .n{font-weight:800;font-size:25px;fill:var(--a);letter-spacing:0}
 .nomao{font:italic 900 40px/1 'Roboto Condensed',sans-serif;text-transform:uppercase;text-align:center;margin:0 26px 12px;overflow-wrap:anywhere}.gr .so{width:56%}.gr .so .nt{font-size:40px}
 .lks{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px}
-.ro{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;padding-left:16px}.ro img{width:26px;border-radius:6px}
+.ro{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;padding-left:16px;color:#F2C12E}.ro img{width:26px;border-radius:6px}
 .fecha{color:var(--c);padding:22px 20px 14px}
 .ig{background:var(--v);color:#fff;border-radius:16px;padding:18px;display:grid;gap:12px}.ig h3{margin:0;font:italic 900 27px/1.05 'Roboto Condensed',sans-serif}.ig b{color:var(--a)}
 @keyframes vira{from{transform:perspective(700px) rotateY(180deg) scale(.7)}to{transform:none}}.gira{animation:vira .8s cubic-bezier(.2,1.3,.4,1)}
@@ -196,7 +196,7 @@ async function desenha(){const c=s.c,a=c.notas,o=total(a),foto=s.foto?await abre
   const N=cs(c.pos);[[0,X,Y-R-24,'center'],[1,X+R+8,Y-66,'left'],[2,X+R*.59+18,Y+R*.81+42,'left'],[3,X-R*.59-18,Y+R*.81+42,'right'],[4,X-R-8,Y-66,'right']].forEach(([i,u,v,t])=>T(N[i][0],u,v,SC(46,700),'#fff',t))}
  // rodapé: só o emblema e o @, igual ao da tela (pedido dele: sem "faz a tua" e sem endereço)
  const rt='*Carta da Resenha · @pelotafc.app',rf='600 36px Figtree,sans-serif',ry=1734;x.font=rf;const rx=(1080-96-x.measureText(rt).width)/2;
- if(logo){x.save();x.beginPath();x.roundRect?x.roundRect(rx,ry,76,76,18):x.rect(rx,ry,76,76);x.clip();x.drawImage(logo,rx,ry,76,76);x.restore()}T(rt,rx+96,ry+50,rf,'#fff','left');
+ if(logo){x.save();x.beginPath();x.roundRect?x.roundRect(rx,ry,76,76,18):x.rect(rx,ry,76,76);x.clip();x.drawImage(logo,rx,ry,76,76);x.restore()}T(rt,rx+96,ry+50,rf,'#F2C12E','left');
  return new Promise((ok,no)=>k.toBlob(b=>b?ok(new File([b],'minha-carta-pelota.jpg',{type:'image/jpeg'})):no(Error('imagem')),'image/jpeg',.92))}
 // deixa a imagem pronta antes do toque: o celular só abre a lista de aplicativos na hora do toque
 function prepara(){const m=++vez;arqs={};const p=desenha();arqs.p=p;p.then(f=>{if(m===vez)arqs.f=f}).catch(()=>{})}
