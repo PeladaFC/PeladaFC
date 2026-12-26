@@ -24,6 +24,8 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 .sec{padding:22px 20px 26px;display:grid;gap:18px}
 .av{background:#ffe3d6;border-radius:12px;padding:12px 14px;font-weight:600}.lk{border:0;background:none;min-height:44px;font-weight:800;color:var(--v);text-decoration:underline}
 .bt[aria-busy=true]{opacity:.6;pointer-events:none}
+/* convite do app e do Instagram: o mesmo quadro em todas as telas (pedido dele, 26/12) */
+.pel{background:#fff;border:2px solid #d9d2bd;border-radius:16px;padding:16px;display:grid;gap:12px}.pel .cab{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center}.pel img{width:52px;border-radius:12px;display:block}.pel b{display:block;font-size:18px;line-height:1.2}.pel p{font-size:15px;line-height:1.35;margin-top:3px}.pel .bt{min-height:52px;font-size:17px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div class="app">
@@ -58,7 +60,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 <div class="sec"><div class="linha"><div class="foto" id="foto"><span id="cam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Tua foto</span><b id="troca" hidden>Ajustar</b><button type="button" id="abreaj" hidden aria-label="Ajustar a foto"></button><input type="file" id="arq" accept="image/*" aria-label="Tua foto"></div>
 <div><label for="nome">Como a galera te chama?</label><input class="cx" id="nome" maxlength="14" autocomplete="off" placeholder="Teu apelido"></div></div>
 <div><span class="lb">Joga de quê?</span><div class="pos" id="pos"></div></div>
-<button class="bt" id="criar" type="button">Criar minha carta</button><p class="av c" id="e-criar" role="alert" hidden></p><button class="lk" id="ultima" type="button" hidden>Abrir minha última carta</button><p class="c" style="font-size:14px">Os amigos veem tua foto e teu apelido. A carta pronta, só tu. Usa a tua foto. Tudo some em 30 dias. <a href="/privacidade.html" style="color:var(--v)">Privacidade</a></p></div></main>
+<button class="bt" id="criar" type="button">Criar minha carta</button><p class="av c" id="e-criar" role="alert" hidden></p><button class="lk" id="ultima" type="button" hidden>Abrir minha última carta</button><p class="c" style="font-size:14px">Os amigos veem tua foto e teu apelido. A carta pronta, só tu. Usa a tua foto. Tudo some em 30 dias. <a href="/privacidade.html" style="color:var(--v)">Privacidade</a></p><div class="pel"></div></div></main>
 
 <style>
 .falta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.falta i{width:62px;height:62px;margin:0 auto 6px;border-radius:50%;border:3px dashed #a9b8ac;display:grid;place-items:center;font:800 28px/1 'Saira Condensed',sans-serif;color:#66776b}
@@ -67,7 +69,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 </style>
 <main id="t-manda" hidden><div class="topo c"><h2 id="mt"></h2><p id="mp"></p></div>
 <div class="sec"><div class="esc meio" id="espera"></div><div class="falta" id="falta"></div>
-<a class="bt w" id="zap" target="_blank" rel="noopener">Mandar pros amigos</a><p class="c" style="font-size:15px">Pode mandar pra mais de 3: valem as 3 primeiras notas. Volta aqui pra ver quem já avaliou. Na 3ª, a carta abre sozinha.</p><a class="bt o" id="guarda" target="_blank" rel="noopener">Guardar meu link no WhatsApp</a><p class="c" id="guardap" style="font-size:14px;margin-top:-8px">Esse link é só teu: manda pra ti mesmo. Quem tiver ele vê a tua carta.</p><button class="lk ajusta" type="button">Ajustar a foto</button><button class="lk apaga" type="button">Apagar minha carta</button></div></main>
+<a class="bt w" id="zap" target="_blank" rel="noopener">Mandar pros amigos</a><p class="c" style="font-size:15px">Pode mandar pra mais de 3: valem as 3 primeiras notas. Volta aqui pra ver quem já avaliou. Na 3ª, a carta abre sozinha.</p><a class="bt o" id="guarda" target="_blank" rel="noopener">Guardar meu link no WhatsApp</a><p class="c" id="guardap" style="font-size:14px;margin-top:-8px">Esse link é só teu: manda pra ti mesmo. Quem tiver ele vê a tua carta.</p><div class="pel"></div><button class="lk ajusta" type="button">Ajustar a foto</button><button class="lk apaga" type="button">Apagar minha carta</button></div></main>
 
 <style>
 .cr{display:grid;gap:14px}.cr div.r{display:grid;gap:2px}.cr .q{display:flex;justify-content:space-between;align-items:center;gap:12px}.cr b{font-size:17px;display:block;line-height:1.2}.cr .ds{font-size:14.5px;color:#55635a;line-height:1.3}.cr output{font:800 28px/1 'Saira Condensed',sans-serif;color:var(--v)}
@@ -85,7 +87,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 .vai{color:#fff;text-align:center;border-radius:20px;padding:20px 16px 18px;display:grid;gap:12px;background:repeating-linear-gradient(-55deg,#ffffff0d 0 3px,transparent 3px 22px),radial-gradient(circle at 50% 30%,#f2c12e4d,transparent 60%),linear-gradient(135deg,var(--v2),var(--v))}.vai h3{margin:0;font:italic 900 34px/1 'Roboto Condensed',sans-serif;text-transform:uppercase}.vai h3 b{color:var(--a);display:block;font-weight:900}.vai p{font-size:17px}
 </style>
 <main id="t-foi" hidden><div class="topo c"><h2 id="ft"></h2><p id="fp"></p></div><div class="sec"><div class="vai"><div class="leque" aria-hidden="true"><div class="esc"><div class="f bronze"><i style="background-image:url(/img/carta-dudu.jpg)"></i></div><span class="nt">51</span><span class="ps">Dudu</span></div><div class="esc"><div class="f ouro"><i style="background-image:url(/img/carta-beto.jpg)"></i></div><span class="nt">86</span><span class="ps">Beto</span></div><div class="esc tu"><div class="f ouro"><i>?</i></div><span class="ps">Tu</span></div></div>
-<h3>E a tua nota, <b>qual é?</b></h3><p>Bota tua foto, chama 3 amigos e descobre se tu é craque ou carniça.</p><button class="bt" id="minha" type="button">Fazer minha carta</button><p style="font-size:14px">Grátis, sem baixar nada.</p></div></div></main>
+<h3>E a tua nota, <b>qual é?</b></h3><p>Bota tua foto, chama 3 amigos e descobre se tu é craque ou carniça.</p><button class="bt" id="minha" type="button">Fazer minha carta</button><p style="font-size:15px">Depois posta e marca <b>@pelotafc.app</b>. As melhores a gente reposta.</p><p style="font-size:14px">Grátis, sem baixar nada.</p></div><div class="pel"></div></div></main>
 
 <style>
 .gr{position:relative;margin:0 14px;padding:18px 16px 16px;color:#fff;background:repeating-linear-gradient(-55deg,#ffffff12 0 3px,transparent 3px 22px),radial-gradient(circle at 85% 10%,#f2c12e59,transparent 45%),linear-gradient(135deg,var(--v2),var(--v));clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,28px 100%,0 calc(100% - 28px))}
@@ -94,7 +96,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 .pt{display:block;width:100%;max-width:350px;margin:6px auto 0}.pt text{font:700 15px 'Saira Condensed','Arial Narrow',sans-serif;fill:#fff;letter-spacing:.03em}.pt .n{font-weight:800;font-size:25px;fill:var(--a);letter-spacing:0}
 .nomao{font:italic 900 40px/1 'Roboto Condensed',sans-serif;text-transform:uppercase;text-align:center;margin:0 26px 12px;overflow-wrap:anywhere}.gr .so{width:56%}.gr .so .nt{font-size:40px}
 .lks{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px}
-.ro{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;padding-left:16px;color:#F2C12E}.ro img{width:26px;border-radius:6px}
+.ro{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11.5px;line-height:1.35;padding-left:16px}.ro b{display:block;font-size:14px;color:#F2C12E}.ro img{width:34px;border-radius:8px}
 .fecha{color:var(--c);padding:22px 20px 14px}
 .ig{background:var(--v);color:#fff;border-radius:16px;padding:18px;display:grid;gap:12px}.ig h3{margin:0;font:italic 900 27px/1.05 'Roboto Condensed',sans-serif}.ig b{color:var(--a)}
 @keyframes vira{from{transform:perspective(700px) rotateY(180deg) scale(.7)}to{transform:none}}.gira{animation:vira .8s cubic-bezier(.2,1.3,.4,1)}
@@ -102,7 +104,7 @@ label,.lb{font-weight:800;display:block;margin-bottom:8px}
 <main id="t-pronta" hidden style="background:var(--c)"><div class="topo c" style="padding-bottom:18px"><h2 id="pt"></h2></div><div style="background:linear-gradient(var(--v) 90px,transparent 0)"><div class="gr" id="gr"></div></div>
 <div class="sec"><p class="c" id="por" style="font-weight:600"></p><label class="bt v" id="poefoto" style="position:relative;margin:0">Tua foto<input type="file" id="arq2" accept="image/*" aria-label="Pôr a foto na carta" style="position:absolute;inset:0;opacity:0;font-size:0"></label><button class="bt" id="story" type="button">Compartilhar ou salvar</button><button class="lk" id="baixa" type="button" style="margin:-10px 0" hidden>Só salvar no celular</button>
 <div class="ig"><h3>Quer aparecer no nosso Instagram?</h3><p>Poste tua carta e marque <b>@pelotafc.app</b>. As melhores a gente reposta.</p></div>
-<a class="bt v" href="/baixar/" target="_blank" rel="noopener">Baixar o Pelota FC</a>
+<div class="pel"></div>
 <p class="c" style="font-size:14px">*Carta de brincadeira, não oficial. A nota de verdade sai no app, depois da pelada.</p><div class="lks"><button class="lk ajusta" id="ajpronta" type="button">Ajustar a foto</button><button class="lk" id="outra" type="button">Fazer outra carta</button><button class="lk apaga" type="button" hidden>Apagar minha carta</button></div></div></main>
 
 <style>
@@ -131,6 +133,7 @@ G=[['Reflexo','REF','Defesas difíceis'],['Posição','POS','Sabe onde ficar','P
 // guardado neste celular: um código sorteado (para não votar duas vezes), a última carta e a foto. A foto também vai para o servidor: os amigos veem
 const mem={},ler=k=>{try{return localStorage.getItem('pelota.carta.'+k)??mem[k]??null}catch(e){return mem[k]??null}},por=(k,v)=>{mem[k]=v;try{localStorage.setItem('pelota.carta.'+k,v)}catch(e){}};
 let quem=ler('quem');if(!quem){quem=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');por('quem',quem)}
+document.querySelectorAll('.pel').forEach(d=>d.innerHTML='<div class="cab"><img src="/icon-192.png" alt=""><div><b>Pelota FC, o app da tua pelada</b><p>Lista de presença, times parelhos e Pix num app só.</p></div></div><a class="bt v" href="/baixar/" target="_blank" rel="noopener">Baixar grátis</a><a class="bt o" href="https://www.instagram.com/pelotafc.app/" target="_blank" rel="noopener">Seguir @pelotafc.app</a>');
 let s={tela:'espera',nome:'',pos:'',foto:'',cur:Array(5).fill(null),c:null,fechei:false},arqs={},vez=0;
 const cs=p=>p==='GOL'?G:L,link=(p='')=>`https://pelotafc.com.br/carta/${p}?c=${s.c.id}`,zap=t=>'https://wa.me/?text='+encodeURIComponent(t);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -168,7 +171,7 @@ function pronta(){const c=s.c,a=c.notas,o=total(a);$('pt').textContent=titulo(o)
  const g=$('gr');g.replaceChildren(el('div','nomao',c.nome));
  const i=el('div','in'),q=el('div');cs(c.pos).forEach(([,k],x)=>{const r=el('div','at');r.append(el('span','',k),el('b','',a[x]));q.append(r)});i.append(carta(el('div','esc'),o,POS[c.pos],s.foto),q);g.append(i);
  const w=el('div');w.innerHTML=penta(a);g.append(w.firstChild);
- const ro=el('div','ro'),im=el('img');im.src='/icon-192.png';im.alt='';ro.append(im,el('span','','*Carta da Resenha · @pelotafc.app'));g.append(ro);
+ const ro=el('div','ro'),im=el('img');im.src='/icon-192.png';im.alt='';const rt=el('span');rt.append(el('b','','@pelotafc.app · O app da tua pelada'),'*Carta da Resenha. Faz a tua: pelotafc.com.br/carta');ro.append(im,rt);g.append(ro);
  $('poefoto').hidden=!!s.foto;$('ajpronta').hidden=!(c.minha&&s.foto);$('por').textContent=nomes(c).length?`Avaliada por ${lista(nomes(c))}. Só tu vê isso.`:'';prepara()}
 function penta(a){const X=165,Y=160,R=108,p=(k,r)=>[X+r*Math.sin(k*Math.PI*.4),Y-r*Math.cos(k*Math.PI*.4)],an=f=>[0,1,2,3,4].map(k=>p(k,f(k)).map(z=>z.toFixed(1)).join()).join(' ');
  const nomes=cs(s.c.pos).map(([c])=>c),onde=[[X,44,'middle'],[275,130,'start'],[234,264,'start'],[96,264,'end'],[55,130,'end']];
@@ -176,7 +179,7 @@ function penta(a){const X=165,Y=160,R=108,p=(k,r)=>[X+r*Math.sin(k*Math.PI*.4),Y
 // imagem do Story (1080 x 1920), desenhada aqui mesmo no celular
 const abre=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 async function desenha(){const c=s.c,a=c.notas,o=total(a),foto=s.foto?await abre(s.foto):null,logo=await abre('/icon-192.png');
- try{await Promise.all(['italic 900 90px "Roboto Condensed"','800 90px "Saira Condensed"','700 40px "Saira Condensed"','600 34px Figtree'].map(f=>document.fonts.load(f,'Aç9')))}catch(e){}
+ try{await Promise.all(['italic 900 90px "Roboto Condensed"','800 38px Figtree','800 90px "Saira Condensed"','700 40px "Saira Condensed"','600 34px Figtree'].map(f=>document.fonts.load(f,'Aç9')))}catch(e){}
  const k=el('canvas');k.width=1080;k.height=1920;const x=k.getContext('2d'),T=(t,X,Y,f,cor,al='center',w)=>{x.font=f;x.fillStyle=cor;x.textAlign=al;x.textBaseline='alphabetic';w?x.fillText(t,X,Y,w):x.fillText(t,X,Y)},RC=n=>`italic 900 ${n}px "Roboto Condensed",Impact,sans-serif`,SC=(n,p=800)=>`${p} ${n}px "Saira Condensed","Arial Narrow",sans-serif`;
  let g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,'#1B6A36');g.addColorStop(1,'#0F4D27');x.fillStyle=g;x.fillRect(0,0,1080,1920);
  g=x.createRadialGradient(900,300,0,900,300,800);g.addColorStop(0,'#F2C12E55');g.addColorStop(1,'#F2C12E00');x.fillStyle=g;x.fillRect(0,0,1080,1920);
@@ -194,9 +197,9 @@ async function desenha(){const c=s.c,a=c.notas,o=total(a),foto=s.foto?await abre
   [1,.75,.5,.25].forEach(f=>{pol(()=>R*f);if(f===1){x.fillStyle='#08140d66';x.fill()}x.strokeStyle='#ffffff55';x.lineWidth=2;x.stroke()});for(let i=0;i<5;i++){x.beginPath();x.moveTo(X,Y);x.lineTo(...P(i,R));x.strokeStyle='#ffffff33';x.stroke()}
   pol(i=>R*Math.max(.03,a[i]/99));x.fillStyle='#F2C12E88';x.fill();x.strokeStyle='#F2C12E';x.lineWidth=7;x.lineJoin='round';x.stroke();
   const N=cs(c.pos);[[0,X,Y-R-24,'center'],[1,X+R+8,Y-66,'left'],[2,X+R*.59+18,Y+R*.81+42,'left'],[3,X-R*.59-18,Y+R*.81+42,'right'],[4,X-R-8,Y-66,'right']].forEach(([i,u,v,t])=>T(N[i][0],u,v,SC(46,700),'#fff',t))}
- // rodapé: só o emblema e o @, igual ao da tela (pedido dele: sem "faz a tua" e sem endereço)
- const rt='*Carta da Resenha · @pelotafc.app',rf='600 36px Figtree,sans-serif',ry=1734;x.font=rf;const rx=(1080-96-x.measureText(rt).width)/2;
- if(logo){x.save();x.beginPath();x.roundRect?x.roundRect(rx,ry,76,76,18):x.rect(rx,ry,76,76);x.clip();x.drawImage(logo,rx,ry,76,76);x.restore()}T(rt,rx+96,ry+50,rf,'#F2C12E','left');
+ // rodapé (pedido dele, 26/12): quem vê a carta postada descobre o app e onde fazer a sua
+ const r1='@pelotafc.app · O app da tua pelada',r2='*Carta da Resenha. Faz a tua: pelotafc.com.br/carta',f1='800 38px Figtree,sans-serif',f2='600 31px Figtree,sans-serif',ry=1728,mede=(t,f)=>{x.font=f;return x.measureText(t).width},rx=(1080-108-Math.max(mede(r1,f1),mede(r2,f2)))/2;
+ if(logo){x.save();x.beginPath();x.roundRect?x.roundRect(rx,ry,88,88,20):x.rect(rx,ry,88,88);x.clip();x.drawImage(logo,rx,ry,88,88);x.restore()}T(r1,rx+108,ry+38,f1,'#F2C12E','left');T(r2,rx+108,ry+79,f2,'#fff','left');
  return new Promise((ok,no)=>k.toBlob(b=>b?ok(new File([b],'minha-carta-pelota.jpg',{type:'image/jpeg'})):no(Error('imagem')),'image/jpeg',.92))}
 // deixa a imagem pronta antes do toque: o celular só abre a lista de aplicativos na hora do toque
 function prepara(){const m=++vez;arqs={};const p=desenha();arqs.p=p;p.then(f=>{if(m===vez)arqs.f=f}).catch(()=>{})}
