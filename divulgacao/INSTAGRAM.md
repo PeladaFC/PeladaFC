@@ -57,7 +57,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 | Adeildo | Um amor fora de campo, zagueirão quando a bola rola; ri depois da pancada | Rock | No ar, com o ok confirmado |
 | Perebas | Coitado, vesgo, magrela, descoordenado e tiozão de bigode | Bandinha de comédia | No ar |
 | Magrela | Pediu nota aos amigos e ficou sem amigos | | No ar, em foto |
-| Cachinho | O fominha: joga todo dia, não cansa e aperreia para abrir a pelada; pernas fortes e andar de jogador | A definir (sugestão: frevo acelerado) | Visual aprovado: o 10. Autorizado |
+| Cachinho | O fominha: joga todo dia, não cansa e aperreia para abrir a pelada; pernas fortes e andar de jogador | Batida do Cachinho (falta o ok) | Visual aprovado: o 10. Autorizado |
 
 ## Decisões do Felipe
 
@@ -72,7 +72,9 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 - 31/12/2026, 20h17: ele pediu para melhorar mais o rosto: `instagram/personagem-cachinho/rosto-9.jpg` (retrato de perto, cabelo mais alto e solto, sobrancelha com fios) e `corpo-9.jpg` (o corpo da 6 com o cabelo novo), esperando o ok. Lição: rosto se acerta em retrato de perto, não no corpo inteiro.
 - 31/12/2026, 20h17: a fala "Fui convocado!" virou "Deu certo!" (pedido dele).
 - 31/12/2026, 20h23: ele pediu o queixo milimetricamente mais fino e SEM barba nem sombra de barba: `rosto-10.jpg` e `corpo-10.jpg` (`queixo.py`), esperando o ok. Nos pedidos ao Flow, escrever sempre "clean-shaven, no stubble".
-- 31/12/2026, 20h24: "Vamos fazer com o 10": Cachinho 10 é a referência OFICIAL (`personagens/cachinho.jpg`, rosto, e `personagens/cachinho-corpo.jpg`, corpo). Substitui a 6. Próximo: frevo.
+- 31/12/2026, 20h24: "Vamos fazer com o 10": Cachinho 10 é a referência OFICIAL (`personagens/cachinho.jpg`, rosto, e `personagens/cachinho-corpo.jpg`, corpo). Substitui a 6. 
+- 31/12/2026, 20h26: frevo RECUSADO para o Cachinho; ele quer música jovem com batida forte. Feita `musica/Batida do Cachinho.mp3` (batida de baile, 130 BPM, 16 s, tudo sintetizado por `batida_do_cachinho.py`), esperando o ok.
+- 31/12/2026, 20h25: usar vários tipos de campo no Reel do Cachinho: terra, quadra, society, "tudo".
 - 31/12/2026, 19h33: Cachinho autorizado pelo responsável; pendência do ok por escrito encerrada. Mostrar o vídeo pronto a quem inspirou antes de postar. Nunca escrever aqui quem é.
 - 31/12/2026: versão 1.1 ainda não lançada no Android; no iPhone falta confirmar. Não anunciar novidade dela sem perguntar a ele.
 
@@ -98,7 +100,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 1. Rever o Adeildo com 24 h (01/01, 10h) e 48 h (02/01, 10h).
 2. Ele dizer se as curtidas do Dudu (30) também são orgânicas.
-3. Cachinho: visual pronto (o 10). Falta: (a) frevo com o ok dele; (b) pose com o pé na bola refeita para a capa; (c) voz do narrador; (d) cenas no Flow, uma por vez, conferidas contra o 10; (e) montagem, capa e legenda; (f) mostrar pronto a quem inspirou.
+3. Cachinho: visual pronto (o 10). Falta: (a) ok dele na batida; (b) pose com o pé na bola refeita para a capa; (c) voz do narrador; (d) cenas no Flow, uma por vez, conferidas contra o 10; (e) montagem, capa e legenda; (f) mostrar pronto a quem inspirou.
 4. Plano de várias frentes, ainda sem o ok dele: carta com gente de verdade, organizadores e quadras, perfis de pelada do Recife, TikTok e YouTube Shorts, 1 Reel curto por semana. Revisar em 05/01.
 5. Cartaz das quadras: refazer nas cores aprovadas antes de imprimir.
 6. Nomes de 2 ou 3 organizadores ou quadras (guardar fora daqui, por ser público).
@@ -110,13 +112,12 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 - Cachinho, o fominha: "Abre a pelada!", joga de segunda a domingo e não cansa; até 12 s. Final proposto: o celular toca, ele comemora "Deu certo!", e o que deu certo é a pelada, marcada no Pelota. Roteiro e falas ainda sem o ok do Felipe. Falas propostas (uns 14 s):
   1. Cachinho, de madrugada, de chuteira: "Abre a pelada!"
-  2. Narrador: "Segunda, ele joga."
-  3. Narrador: "Quarta, joga de novo." (a primeira a cortar)
-  4. Narrador, namorada inventada de travesseiro na arquibancada: "Sexta... alguém ajude essa moça."
-  5. Cachinho, o celular toca: "Deu certo!"
-  6. Narrador, todos comemoram: "O sonho dele..."
-  7. Narrador, tela da convocação no Pelota: "...é sábado, no campinho."
-  8. Narrador: "Todo grupo tem um Cachinho."
+  2. Narrador, um campo por corte: "Segunda, terra. Terça, quadra. Quarta, society. Quinta, praia."
+  3. Narrador, namorada inventada de travesseiro na arquibancada: "Sexta... alguém ajude essa moça."
+  4. Cachinho, o celular toca: "Deu certo!"
+  5. Narrador, todos comemoram: "O sonho dele..."
+  6. Narrador, tela da convocação no Pelota: "...é sábado, no campinho."
+  7. Narrador: "Todo grupo tem um Cachinho."
 - Outro episódio do Dudu cobrando o Pix, que chegou a 1.082 pessoas.
 - Outros tipos de pelada, ideias dele: o brigão, o que a mulher não deixa ir, o que só reclama, o dono da bola, o que leva o som e o que a namorada sempre vai junto.
 
