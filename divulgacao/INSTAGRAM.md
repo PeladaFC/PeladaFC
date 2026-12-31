@@ -40,9 +40,10 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 ### O que os números dizem
 
-- O problema é alcance: quatro dos seis Reels ficaram entre 115 e 125 pessoas. Só o Dudu passou.
+- **Adeildo, 31/12, 19h25: mais de 1.300 visualizações, visto pelo Felipe no Instagram** (cerca de 9 h no ar). Já passou as 1.224 do Dudu em visualizações. A tabela acima ainda mostra o Metricool das 13h30, que atrasa: para Reel recente, vale o número do próprio Instagram. Falta saber quantas pessoas.
+- O problema é alcance: Juninho, Perebas e Conversa do Pix ficaram entre 115 e 125 pessoas. O Dudu passou; o Adeildo está subindo.
 - Fotos e carrosséis alcançam de 3 a 15 pessoas. Quem traz gente de fora é Reel.
-- Adeildo é o que menos perde gente no começo, mas tem 3,4 visualizações por pessoa (os outros Reels de personagem, 1,1 a 1,2). O Felipe encaminhou a só umas 2 pessoas; o resto, inclusive as curtidas, é orgânico (dito por ele em 31/12). Então é um bom sinal: tem gente revendo. Falta o alcance passar da faixa de 115 a 125 pessoas.
+- Adeildo é o que menos perde gente no começo, mas tem 3,4 visualizações por pessoa (os outros Reels de personagem, 1,1 a 1,2). O Felipe encaminhou a só umas 2 pessoas; o resto, inclusive as curtidas, é orgânico (dito por ele em 31/12). Então é um bom sinal: tem gente revendo.
 - Curtidas, comentários e compartilhamentos do Juninho e do Magrela foram do próprio Felipe, por outra conta: não usar como sinal. As do Adeildo são orgânicas. Do Dudu, falta ele dizer.
 - Horário: o Dudu saiu às 19h47, mas Perebas (17h55) e Juninho (19h45) não repetiram. Um caso só não prova horário.
 
@@ -99,7 +100,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 ## Próximas ideias
 
 - Cachinho em "Tem vaga aí?", com até 12 s.
-- Outro episódio do Dudu cobrando o Pix, o único assunto que passou de 125 pessoas.
+- Outro episódio do Dudu cobrando o Pix, que chegou a 1.082 pessoas.
 - Outros tipos de pelada, ideias dele: o brigão, o que a mulher não deixa ir, o que só reclama, o dono da bola, o que leva o som e o que a namorada sempre vai junto.
 
 ## No ar fora do feed
