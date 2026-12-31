@@ -1,0 +1,104 @@
+# Instagram do Pelota FC (@pelotafc.app)
+
+Lugar único do Instagram: posts, números, personagens, decisões do Felipe, o que falta e ideias.
+Última atualização: 31/12/2026, 19h30.
+
+## Como usar este arquivo (para o Claude)
+
+- Trabalhar só na branch `divulgacao-reels` e só dentro de `divulgacao/`. App, site e lojas ficam em outra conversa.
+- NÃO mexer no `CLAUDE.md` (é da conversa do app). O histórico antigo do Instagram, até 31/12/2026, está lá e em `PASSAGEM-2026-12-31.md`; daqui para a frente, só aqui.
+- Atualizar e enviar ao GitHub a cada decisão, sem ele pedir. Antes de salvar, pegar a versão mais nova.
+- Artes, vídeos, capas e legendas em `instagram/`, uma pasta por post.
+- Repositório público: nada de senha, foto de gente de verdade, nome completo ou dado pessoal.
+
+## Posts no ar (13: 6 Reels e 7 fotos ou carrosséis)
+
+Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
+
+### Reels
+
+| Data | Reel | Pessoas | Visualizações | Tempo médio | Pulam no começo | Curtidas | Link |
+|---|---|---|---|---|---|---|---|
+| 31/12 10h00 | Adeildo (32 s) | 119 | 408 | 14,1 s | 24,7% | 9 | https://www.instagram.com/reel/DhnSMUgN1P8/ |
+| 28/12 19h45 | Juninho (21,6 s) | 125 | 151 | 7,7 s | 41,7% | 1 | https://www.instagram.com/reel/Dhgm1GPtdGo/ |
+| 25/12 17h55 | Perebas (20 s) | 115 | 143 | 6,9 s | 47,9% | 2 | https://www.instagram.com/reel/DhYr38utLWL/ |
+| 23/12 19h47 | Dudu, "Cadê o Pix" (21 s) | 1.082 | 1.224 | 10,6 s | 42,3% | 30 | https://www.instagram.com/reel/DhTuddPI70R/ |
+| 17/12 19h00 | Conversa do Pix (25 s) | 115 | 162 | 12,7 s | 51,8% | 6 | https://www.instagram.com/reel/DhEM6EUN7Cp/ |
+| 16/12 9h55 | Reel do app (20 s) | 15 | 45 | 8,3 s | 56,5% | 7 | https://www.instagram.com/reel/DhApsnotqbU/ |
+
+### Fotos e carrosséis
+
+| Data | Post | Pessoas | Visualizações | Curtidas | Link |
+|---|---|---|---|---|---|
+| 28/12 7h55 | Carta do Magrela (foto) | 6 | 28 | 1 | https://www.instagram.com/p/DhbEHgGIsA6/ |
+| 21/12 9h50 | Uma pelada inteira no celular | 3 | 10 | 2 | https://www.instagram.com/p/DhNhJadnjyv/ |
+| 17/12 9h00 | A nota dele | 15 | 51 | 9 | https://www.instagram.com/p/DhDIRZqHrg0/ |
+| 16/12 20h24 | 3 desculpas do Pix | 12 | 46 | 8 | https://www.instagram.com/p/DhBxuPBHtz5/ |
+| 15/12 19h31 | Acabou o time dos amigos (sorteio) | 5 | 21 | 2 | https://www.instagram.com/p/Dg_G1RUjXuM/ |
+| 15/12 15h18 | Lista de presença | 12 | 28 | 8 | https://www.instagram.com/p/Dg-p8CMJVu2/ |
+| 15/12 10h01 | Chegou! Pelota FC (fixado) | 11 | 37 | 2 | https://www.instagram.com/p/Dg-FqzkJXXQ/ |
+
+### O que os números dizem
+
+- O problema é alcance: quatro dos seis Reels ficaram entre 115 e 125 pessoas. Só o Dudu passou.
+- Fotos e carrosséis alcançam de 3 a 15 pessoas. Quem traz gente de fora é Reel.
+- Adeildo é o que menos perde gente no começo, mas tem 3,4 visualizações por pessoa (os outros Reels de personagem, 1,1 a 1,2). Se conhecidos viram várias vezes, isso melhora os números. Ainda não é prova.
+- Curtidas, comentários e compartilhamentos do Juninho e do Magrela foram do próprio Felipe, por outra conta: não usar como sinal. Do Dudu e do Adeildo, falta ele dizer.
+- Horário: o Dudu saiu às 19h47, mas Perebas (17h55) e Juninho (19h45) não repetiram. Um caso só não prova horário.
+
+## Personagens
+
+| Personagem | Papel | Música | Situação |
+|---|---|---|---|
+| Beto | Organizador, cansado e irônico, camisa verde | | Aprovado; imagens em `personagens/` |
+| Dudu | Só o caloteiro do Pix, camisa amarela | Sambinha do Dudu (`musica/`) | Aprovado; não usar em outra piada |
+| Juninho Quase | Se acha craque; a desculpa é o joelho, e ele nunca aprende | Samba-rock | Aprovado |
+| Adeildo | Um amor fora de campo, zagueirão quando a bola rola; ri depois da pancada | Rock | No ar, com o ok confirmado |
+| Perebas | Coitado, vesgo, magrela, descoordenado e tiozão de bigode | Bandinha de comédia | No ar |
+| Magrela | Pediu nota aos amigos e ficou sem amigos | | No ar, em foto |
+| Cachinho | Nunca confirma presença ("Tem vaga aí?") | A definir | Falta escolher o rosto: 33, 34 ou 35 |
+
+## Decisões do Felipe
+
+- 31/12/2026: esta conversa cuida só do Instagram, e este arquivo é o lugar único dele.
+- 31/12/2026: Adeildo liberado. O Felipe mostrou o Reel a ele antes de postar, e ele aprovou e comentou rindo. Pendência encerrada.
+
+### Regras que valem sempre
+
+- Conferir os números do perfil antes de sugerir horário ou formato, e dizer em que se baseou.
+- Achar o defeito antes dele. Ser sincero, sem bajular.
+- Mandar um post por vez (arte, legenda e música), só quando ele pedir. Nada vai ao ar sem ele aprovar.
+- Mudar só o que ele pediu, uma coisa por vez.
+- Vídeo curto, rápido e engraçado. Piada nunca culpa o app.
+- Pedido de ação nunca em cima da piada.
+- Reel de personagem já sai com narrador, música própria e o rótulo de IA ligado.
+- Personagem inspirado em gente de verdade: ok antes; nunca mandar foto de menor para gerador de imagem; traço de desenho, nunca quase foto.
+- Pelada em campinho de bairro ou várzea, nunca estádio. Procurar marcas (ex.: Nike) nas roupas.
+- Cores: verde #0F4D27 e #1B6A36, creme #FBF6E9, amarelo #F2C12E em detalhe, laranja #F0662A de vez em quando. Seguir o padrão sem deixar as artes iguais.
+- Logo dos posts é o ícone PFC com a bola; o escudo é só da camisa.
+- Capa: deixar livres o canto de cima à direita e a faixa de baixo.
+- Legenda sem emoji e com 5 hashtags: #pelada #futebolamador #várzea #racha #pelotafc
+
+## O que falta
+
+1. Rever o Adeildo com 24 h (01/01, 10h) e 48 h (02/01, 10h).
+2. Ele dizer se as curtidas e visualizações repetidas do Dudu e do Adeildo são de conhecidos.
+3. Cachinho: escolher o rosto. Sugestão: rosto da 33 com o cabelo da 34. Depois, baixar o original grande no Flow e só então fazer o vídeo "Tem vaga aí?".
+4. Plano de várias frentes, ainda sem o ok dele: carta com gente de verdade, organizadores e quadras, perfis de pelada do Recife, TikTok e YouTube Shorts, 1 Reel curto por semana. Revisar em 05/01.
+5. Cartaz das quadras: refazer nas cores aprovadas antes de imprimir.
+6. Nomes de 2 ou 3 organizadores ou quadras (guardar fora daqui, por ser público).
+7. Dois posts não aparecem para quem visita o perfil: "Chegou!" e "Acabou o time dos amigos". Causa não descoberta.
+8. Story do Beto: não se sabe se subiu. Resposta combinada: 86, craque.
+9. Apagar o comentário de teste "Carta".
+
+## Próximas ideias
+
+- Cachinho em "Tem vaga aí?", com até 12 s.
+- Outro episódio do Dudu cobrando o Pix, o único assunto que passou de 125 pessoas.
+- Outros tipos de pelada, ideias dele: o brigão, o que a mulher não deixa ir, o que só reclama, o dono da bola, o que leva o som e o que a namorada sempre vai junto.
+
+## No ar fora do feed
+
+- Carta da Resenha: https://pelotafc.com.br/carta/
+- Resposta automática: comentário com carta, eu quero, quero ou manda recebe o link no direct (Meta Business Suite).
+- Nada programado no Metricool até 15/01/2027 (conferido em 31/12).
