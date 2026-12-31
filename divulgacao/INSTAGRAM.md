@@ -76,6 +76,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 - 31/12/2026, 20h26: frevo RECUSADO para o Cachinho; ele quer música jovem com batida forte. Feita `musica/Batida do Cachinho.mp3` (batida de baile, 130 BPM, 16 s, tudo sintetizado por `batida_do_cachinho.py`), esperando o ok.
 - 31/12/2026, 20h25: usar vários tipos de campo no Reel do Cachinho: terra, quadra, society, "tudo".
 - 31/12/2026, 20h27: na quadra, o Cachinho brinca de calça jeans dobrada até quase o joelho e descalço. Troca de cena muito rápida, no ritmo de filme de ação de corrida (só o ritmo: sem nome, música nem imagem de filme nenhum).
+- 31/12/2026, 20h30: feitos no Flow (conta da Kathy, 0 créditos) os 4 campos do Reel do Cachinho, em `instagram/reel-cachinho/quadros/`: terra, quadra (jeans dobrado, descalço), society à noite e praia. Esperando o ok. Se o limite grátis da Kathy acabar, ele liberou usar a conta dele.
 - 31/12/2026, 19h33: Cachinho autorizado pelo responsável; pendência do ok por escrito encerrada. Mostrar o vídeo pronto a quem inspirou antes de postar. Nunca escrever aqui quem é.
 - 31/12/2026: versão 1.1 ainda não lançada no Android; no iPhone falta confirmar. Não anunciar novidade dela sem perguntar a ele.
 
