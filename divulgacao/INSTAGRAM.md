@@ -57,7 +57,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 | Adeildo | Um amor fora de campo, zagueirão quando a bola rola; ri depois da pancada | Rock | No ar, com o ok confirmado |
 | Perebas | Coitado, vesgo, magrela, descoordenado e tiozão de bigode | Bandinha de comédia | No ar |
 | Magrela | Pediu nota aos amigos e ficou sem amigos | | No ar, em foto |
-| Cachinho | Nunca confirma presença ("Tem vaga aí?") | A definir | Rosto escolhido: 34. Falta o ok por escrito do rapaz e dos pais |
+| Cachinho | O fominha: joga todo dia, não cansa e aperreia para abrir a pelada; pernas fortes e andar de jogador | A definir (sugestão: frevo acelerado) | Rosto escolhido: 34. Falta o ok por escrito do rapaz e dos pais |
 
 ## Decisões do Felipe
 
@@ -65,6 +65,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 - 31/12/2026: Adeildo liberado. O Felipe mostrou o Reel a ele antes de postar, e ele aprovou e comentou rindo. Pendência encerrada.
 
 - 31/12/2026, 19h28: rosto do Cachinho escolhido por ele: a 34, como está (`instagram/personagem-cachinho/c34.png`). Cuidado nas cenas: manter traço de desenho, sem virar quase foto.
+- 31/12/2026, 19h31: papel do Cachinho mudou, definido por ele: é o fominha, que está em todas as peladas. NÃO é mais o que nunca confirma presença (ideia antiga do Claude, descartada, junto com o vídeo "Tem vaga aí?").
 - 31/12/2026: Cachinho só vira vídeo ou post depois do ok por escrito do rapaz e dos pais.
 - 31/12/2026: versão 1.1 ainda não lançada no Android; no iPhone falta confirmar. Não anunciar novidade dela sem perguntar a ele.
 
@@ -90,7 +91,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 1. Rever o Adeildo com 24 h (01/01, 10h) e 48 h (02/01, 10h).
 2. Ele dizer se as curtidas do Dudu (30) também são orgânicas.
-3. Cachinho: (a) rosto escolhido, a 34; (b) ok por escrito do rapaz e dos pais, guardado com o Felipe, nunca aqui; (c) baixar o original grande no Flow e só então fazer o vídeo "Tem vaga aí?".
+3. Cachinho: (a) rosto escolhido, a 34; (b) ok por escrito do rapaz e dos pais, guardado com o Felipe, nunca aqui; (c) baixar o original grande no Flow e só então fazer o vídeo do fominha.
 4. Plano de várias frentes, ainda sem o ok dele: carta com gente de verdade, organizadores e quadras, perfis de pelada do Recife, TikTok e YouTube Shorts, 1 Reel curto por semana. Revisar em 05/01.
 5. Cartaz das quadras: refazer nas cores aprovadas antes de imprimir.
 6. Nomes de 2 ou 3 organizadores ou quadras (guardar fora daqui, por ser público).
@@ -100,7 +101,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 ## Próximas ideias
 
-- Cachinho em "Tem vaga aí?", com até 12 s.
+- Cachinho, o fominha: "Abre a pelada!", joga de segunda a domingo e não cansa; até 12 s. Roteiro ainda sem o ok do Felipe.
 - Outro episódio do Dudu cobrando o Pix, que chegou a 1.082 pessoas.
 - Outros tipos de pelada, ideias dele: o brigão, o que a mulher não deixa ir, o que só reclama, o dono da bola, o que leva o som e o que a namorada sempre vai junto.
 
