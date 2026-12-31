@@ -66,6 +66,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 - 31/12/2026, 19h28: rosto do Cachinho escolhido por ele: a 34, como está (`instagram/personagem-cachinho/c34.png`). Cuidado nas cenas: manter traço de desenho, sem virar quase foto.
 - 31/12/2026, 19h31: papel do Cachinho mudou, definido por ele: é o fominha, que está em todas as peladas. NÃO é mais o que nunca confirma presença (ideia antiga do Claude, descartada, junto com o vídeo "Tem vaga aí?").
+- 31/12/2026, 19h32: o Cachinho é fã do Neymar e sonha em ir para a Copa do Mundo (dito por ele). Sugestão do Claude: usar o sonho, sem nome, imagem nem imitação do jogador e sem marcas da Copa, da FIFA ou da CBF, porque o vídeo é propaganda do app.
 - 31/12/2026: Cachinho só vira vídeo ou post depois do ok por escrito do rapaz e dos pais.
 - 31/12/2026: versão 1.1 ainda não lançada no Android; no iPhone falta confirmar. Não anunciar novidade dela sem perguntar a ele.
 
@@ -101,7 +102,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 ## Próximas ideias
 
-- Cachinho, o fominha: "Abre a pelada!", joga de segunda a domingo e não cansa; até 12 s. Roteiro ainda sem o ok do Felipe.
+- Cachinho, o fominha: "Abre a pelada!", joga de segunda a domingo e não cansa; até 12 s. Final proposto: o celular toca, ele comemora "Fui convocado!", e é a convocação da pelada no Pelota. Roteiro ainda sem o ok do Felipe.
 - Outro episódio do Dudu cobrando o Pix, que chegou a 1.082 pessoas.
 - Outros tipos de pelada, ideias dele: o brigão, o que a mulher não deixa ir, o que só reclama, o dono da bola, o que leva o som e o que a namorada sempre vai junto.
 
