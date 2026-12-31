@@ -3,6 +3,8 @@
 App (PWA) para organizar peladas: lista de presença, sorteio de times, notas da galera, destaques/artes, caixa com Pix, avisos.
 No ar em https://pelotafc.com.br/app.
 
+> **Situação mais recente da divulgação:** ler `divulgacao/PASSAGEM-2026-12-31.md`. Em 31/12/2026 os guias de `main`, `previa-grupos` e `divulgacao-reels` foram juntados aqui; o guia mais completo é o desta branch.
+
 ## Como trabalhar com o Felipe (dono do projeto) — sempre
 
 - Falar em português do Brasil, simples, em passos numerados. Ele não é programador.
