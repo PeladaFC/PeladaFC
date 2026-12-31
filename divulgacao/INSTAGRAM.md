@@ -42,8 +42,8 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 - O problema é alcance: quatro dos seis Reels ficaram entre 115 e 125 pessoas. Só o Dudu passou.
 - Fotos e carrosséis alcançam de 3 a 15 pessoas. Quem traz gente de fora é Reel.
-- Adeildo é o que menos perde gente no começo, mas tem 3,4 visualizações por pessoa (os outros Reels de personagem, 1,1 a 1,2). Se conhecidos viram várias vezes, isso melhora os números. Ainda não é prova.
-- Curtidas, comentários e compartilhamentos do Juninho e do Magrela foram do próprio Felipe, por outra conta: não usar como sinal. Do Dudu e do Adeildo, falta ele dizer.
+- Adeildo é o que menos perde gente no começo, mas tem 3,4 visualizações por pessoa (os outros Reels de personagem, 1,1 a 1,2). O Felipe encaminhou a só umas 2 pessoas; o resto, inclusive as curtidas, é orgânico (dito por ele em 31/12). Então é um bom sinal: tem gente revendo. Falta o alcance passar da faixa de 115 a 125 pessoas.
+- Curtidas, comentários e compartilhamentos do Juninho e do Magrela foram do próprio Felipe, por outra conta: não usar como sinal. As do Adeildo são orgânicas. Do Dudu, falta ele dizer.
 - Horário: o Dudu saiu às 19h47, mas Perebas (17h55) e Juninho (19h45) não repetiram. Um caso só não prova horário.
 
 ## Personagens
@@ -82,7 +82,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 ## O que falta
 
 1. Rever o Adeildo com 24 h (01/01, 10h) e 48 h (02/01, 10h).
-2. Ele dizer se as curtidas e visualizações repetidas do Dudu e do Adeildo são de conhecidos.
+2. Ele dizer se as curtidas do Dudu (30) também são orgânicas.
 3. Cachinho: escolher o rosto. Sugestão: rosto da 33 com o cabelo da 34. Depois, baixar o original grande no Flow e só então fazer o vídeo "Tem vaga aí?".
 4. Plano de várias frentes, ainda sem o ok dele: carta com gente de verdade, organizadores e quadras, perfis de pelada do Recife, TikTok e YouTube Shorts, 1 Reel curto por semana. Revisar em 05/01.
 5. Cartaz das quadras: refazer nas cores aprovadas antes de imprimir.
