@@ -67,6 +67,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 - 31/12/2026, 19h28: rosto do Cachinho escolhido por ele: a 34, como está (`instagram/personagem-cachinho/c34.png`). Cuidado nas cenas: manter traço de desenho, sem virar quase foto.
 - 31/12/2026, 19h31: papel do Cachinho mudou, definido por ele: é o fominha, que está em todas as peladas. NÃO é mais o que nunca confirma presença (ideia antiga do Claude, descartada, junto com o vídeo "Tem vaga aí?").
 - 31/12/2026, 19h32: o Cachinho é fã do Neymar e sonha em ir para a Copa do Mundo (dito por ele). Sugestão do Claude: usar o sonho, sem nome, imagem nem imitação do jogador e sem marcas da Copa, da FIFA ou da CBF, porque o vídeo é propaganda do app.
+- 31/12/2026, 19h47: visual do Cachinho: magro (a `corpo-2.jpg` foi recusada, musculosa demais), pernas um pouco arqueadas, panturrilha só um pouco mais forte; meião baixo, SEM caneleira; chuteira clara com detalhe coral, sem marca; camisa e short verdes com detalhe branco do lado.
 - 31/12/2026, 19h33: Cachinho autorizado pelo responsável; pendência do ok por escrito encerrada. Mostrar o vídeo pronto a quem inspirou antes de postar. Nunca escrever aqui quem é.
 - 31/12/2026: versão 1.1 ainda não lançada no Android; no iPhone falta confirmar. Não anunciar novidade dela sem perguntar a ele.
 
@@ -92,7 +93,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 1. Rever o Adeildo com 24 h (01/01, 10h) e 48 h (02/01, 10h).
 2. Ele dizer se as curtidas do Dudu (30) também são orgânicas.
-3. Cachinho: (a) rosto escolhido, a 34; (b) autorizado; (c) original baixado em 31/12: `personagens/cachinho.jpg` (756 x 1344), é a referência oficial do rosto (no Flow é a 1ª versão; a V2 é a quase foto descartada); (d) corpo inteiro: 2 opções feitas em 31/12 no Flow, 0 créditos (`instagram/personagem-cachinho/corpo-1.jpg`, pé na bola, e `corpo-2.jpg`, andando, pernas mais fortes, a recomendada), esperando a escolha dele; (e) ok das falas; depois, as cenas.
+3. Cachinho: (a) rosto escolhido, a 34; (b) autorizado; (c) original baixado em 31/12: `personagens/cachinho.jpg` (756 x 1344), é a referência oficial do rosto (no Flow é a 1ª versão; a V2 é a quase foto descartada); (d) corpo inteiro: ele escolheu a base da `corpo-1.jpg` e pediu mudanças; feitas `corpo-3.jpg` (pé na bola) e `corpo-4.jpg` (de pé, pernas à vista) em `instagram/personagem-cachinho/`, 0 créditos, esperando o ok; (e) ok das falas; depois, as cenas.
 4. Plano de várias frentes, ainda sem o ok dele: carta com gente de verdade, organizadores e quadras, perfis de pelada do Recife, TikTok e YouTube Shorts, 1 Reel curto por semana. Revisar em 05/01.
 5. Cartaz das quadras: refazer nas cores aprovadas antes de imprimir.
 6. Nomes de 2 ou 3 organizadores ou quadras (guardar fora daqui, por ser público).
