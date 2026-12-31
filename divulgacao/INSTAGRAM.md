@@ -71,6 +71,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 - 31/12/2026, 20h09: escolhido o Cachinho 6 como referência oficial de corpo e rosto. Não mexer mais no formato do rosto sem ele pedir.
 - 31/12/2026, 20h17: ele pediu para melhorar mais o rosto: `instagram/personagem-cachinho/rosto-9.jpg` (retrato de perto, cabelo mais alto e solto, sobrancelha com fios) e `corpo-9.jpg` (o corpo da 6 com o cabelo novo), esperando o ok. Lição: rosto se acerta em retrato de perto, não no corpo inteiro.
 - 31/12/2026, 20h17: a fala "Fui convocado!" virou "Deu certo!" (pedido dele).
+- 31/12/2026, 20h23: ele pediu o queixo milimetricamente mais fino e SEM barba nem sombra de barba: `rosto-10.jpg` e `corpo-10.jpg` (`queixo.py`), esperando o ok. Nos pedidos ao Flow, escrever sempre "clean-shaven, no stubble".
 - 31/12/2026, 19h33: Cachinho autorizado pelo responsável; pendência do ok por escrito encerrada. Mostrar o vídeo pronto a quem inspirou antes de postar. Nunca escrever aqui quem é.
 - 31/12/2026: versão 1.1 ainda não lançada no Android; no iPhone falta confirmar. Não anunciar novidade dela sem perguntar a ele.
 
