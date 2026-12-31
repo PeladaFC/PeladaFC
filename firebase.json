@@ -13,7 +13,8 @@
         "teste-nfse.mjs",
         "teste-emails.js",
         "teste-estat.js",
-        "teste-apple.js"
+        "teste-apple.js",
+        "teste-carta.js"
       ]
     }
   ],
@@ -58,6 +59,15 @@
       },
       {
         "source": "/app/",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/carta/",
         "headers": [
           {
             "key": "Cache-Control",

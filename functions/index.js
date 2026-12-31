@@ -37,6 +37,8 @@ Object.assign(exports, assinaturas);
 Object.assign(exports, require('./erros')(db));
 /* E-mail de trocar a senha com a cara do app (Resend) */
 Object.assign(exports, require('./emails')(db));
+/* Carta da Resenha: brincadeira de divulgação do site, sem login (carta.js) */
+Object.assign(exports, require('./carta')(db));
 const MAX_DESTINOS = 300;
 
 /* ---------- chaves VAPID ---------- */
@@ -433,6 +435,7 @@ async function calcularNotaGeral() {
   logger.info('nota geral', { pessoas: Object.keys(porPessoa).length, grupos: Object.keys(gen).length });
 }
 exports.notaGeralDiaria = onSchedule({ schedule: '30 4 * * *', timeZone: 'America/Recife', maxInstances: 1, memory: '512MiB', timeoutSeconds: 540 }, async () => {
+  await require('./carta').limparVencidas(db, Date.now(), 500).catch(e => logger.warn('cartas da resenha vencidas', e.message));   // apelido e foto somem em 30 dias
   await calcularNotaGeral();
   // uma vez só: acerta a carta de todo mundo com as peladas antigas (depois, cada pelada atualiza sozinha)
   const ref = db.doc('servidor/cartas'); if (((await ref.get()).data() || {}).v === 2) return;
