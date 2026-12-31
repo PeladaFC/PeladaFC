@@ -57,13 +57,14 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 | Adeildo | Um amor fora de campo, zagueirão quando a bola rola; ri depois da pancada | Rock | No ar, com o ok confirmado |
 | Perebas | Coitado, vesgo, magrela, descoordenado e tiozão de bigode | Bandinha de comédia | No ar |
 | Magrela | Pediu nota aos amigos e ficou sem amigos | | No ar, em foto |
-| Cachinho | Nunca confirma presença ("Tem vaga aí?") | A definir | Falta escolher o rosto e o ok por escrito do rapaz e dos pais |
+| Cachinho | Nunca confirma presença ("Tem vaga aí?") | A definir | Rosto escolhido: 34. Falta o ok por escrito do rapaz e dos pais |
 
 ## Decisões do Felipe
 
 - 31/12/2026: esta conversa cuida só do Instagram, e este arquivo é o lugar único dele.
 - 31/12/2026: Adeildo liberado. O Felipe mostrou o Reel a ele antes de postar, e ele aprovou e comentou rindo. Pendência encerrada.
 
+- 31/12/2026, 19h28: rosto do Cachinho escolhido por ele: a 34, como está (`instagram/personagem-cachinho/c34.png`). Cuidado nas cenas: manter traço de desenho, sem virar quase foto.
 - 31/12/2026: Cachinho só vira vídeo ou post depois do ok por escrito do rapaz e dos pais.
 - 31/12/2026: versão 1.1 ainda não lançada no Android; no iPhone falta confirmar. Não anunciar novidade dela sem perguntar a ele.
 
@@ -89,7 +90,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 1. Rever o Adeildo com 24 h (01/01, 10h) e 48 h (02/01, 10h).
 2. Ele dizer se as curtidas do Dudu (30) também são orgânicas.
-3. Cachinho: (a) escolher entre 33, 34, 35 ou o rosto da 33 com o cabelo da 34 (sugestão); (b) ok por escrito do rapaz e dos pais, guardado com o Felipe, nunca aqui; (c) baixar o original grande no Flow e só então fazer o vídeo "Tem vaga aí?".
+3. Cachinho: (a) rosto escolhido, a 34; (b) ok por escrito do rapaz e dos pais, guardado com o Felipe, nunca aqui; (c) baixar o original grande no Flow e só então fazer o vídeo "Tem vaga aí?".
 4. Plano de várias frentes, ainda sem o ok dele: carta com gente de verdade, organizadores e quadras, perfis de pelada do Recife, TikTok e YouTube Shorts, 1 Reel curto por semana. Revisar em 05/01.
 5. Cartaz das quadras: refazer nas cores aprovadas antes de imprimir.
 6. Nomes de 2 ou 3 organizadores ou quadras (guardar fora daqui, por ser público).
