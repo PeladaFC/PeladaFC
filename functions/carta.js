@@ -4,7 +4,8 @@
      quem cria e manda o link escolhe para quem mostrar. Só abre com o link; o dono pode apagar na hora (`apagar`).
    - O app e o site não leem o banco direto (as regras bloqueiam `cartas`); tudo passa por aqui.
    - Travas: 3 notas fecham a carta; 1 nota por celular; quem criou não vota; limite por conexão e por hora (na memória, o
-     endereço da pessoa não é gravado); no máximo 2 instâncias. A carta vence em 30 dias e é apagada de verdade:
+     endereço da pessoa não é gravado); no máximo 2 instâncias. Só o dono vê a carta
+     pronta e o apelido de quem avaliou (decisão dele, 24/12, 13h18). A carta vence em 30 dias e é apagada de verdade:
      na madrugada (notaGeralDiaria, em index.js) e também quando alguém cria ou tenta abrir uma vencida. */
 'use strict';
 const crypto = require('crypto');
@@ -39,9 +40,13 @@ function criarServico(db, agora = Date.now) {
     if (n > LIMITE[acao] || g > TETO[acao]) return true;
     conta.set(k, n); geral[acao] = g; return false;
   }
-  const mostra = (id, d, quem) => {
-    const n = d.votos.length, pronta = n >= PRECISA, eu = quemOk(quem) ? marca(id, quem) : '';
-    return { id, nome: d.nome, pos: d.pos, n, precisa: PRECISA, pronta, minha: !!eu && d.dono === eu, votei: !!eu && d.votos.some(v => v.q === eu), notas: pronta ? medias(d.votos) : null };
+  // dono: o celular que criou, ou quem tem a chave do link secreto (para abrir em outro navegador)
+  const ehDono = (id, d, b) => d.dono === marca(id, b.quem) || (!!d.chave && quemOk(b.chave) && d.chave === marca(id, 'chave|' + b.chave));
+  // só o dono recebe as notas e o apelido de quem avaliou (nunca quem deu qual nota); os outros só sabem se já fechou
+  const mostra = (id, d, b) => {
+    const n = d.votos.length, pronta = n >= PRECISA, minha = ehDono(id, d, b), eu = marca(id, b.quem);
+    return { id, nome: d.nome, pos: d.pos, n, precisa: PRECISA, pronta, minha, votei: d.votos.some(v => v.q === eu),
+      ...(minha ? { notas: pronta ? medias(d.votos) : null, quemAvaliou: d.votos.map(v => v.a || '') } : {}) };
   };
   const ok = corpo => ({ http: 200, corpo }), erro = (http, e) => ({ http, corpo: { erro: e } });
   async function atender(b, ip) {
@@ -51,37 +56,39 @@ function criarServico(db, agora = Date.now) {
     if (passou(b.acao, String(ip || ''))) return erro(429, 'muitas');
     if (b.acao === 'criar') {
       const nome = limpo(b.nome); if (!nome || !POSICOES.includes(b.pos)) return erro(400, 'dados'); if (!fotoOk(b.foto)) return erro(400, 'foto');
-      const id = novoId(), d = { nome, pos: b.pos, foto: b.foto, dono: marca(id, b.quem), votos: [], em: agora(), venceEm: agora() + DIAS * 24 * HORA };
+      const id = novoId(), d = { nome, pos: b.pos, foto: b.foto, dono: marca(id, b.quem), ...(quemOk(b.chave) ? { chave: marca(id, 'chave|' + b.chave) } : {}), votos: [], em: agora(), venceEm: agora() + DIAS * 24 * HORA };
       await db.doc('cartas/' + id).create(d);
       await limparVencidas(db, agora()).catch(() => {});
-      return ok(mostra(id, d, b.quem));
+      return ok(mostra(id, d, b));
     }
     if (!idOk(b.id)) return erro(404, 'sumiu');
     const ref = db.doc('cartas/' + b.id);
     if (b.acao === 'ver') {
       const s = await ref.get(), d = s.exists && s.data(); if (!d) return erro(404, 'sumiu');
       if (d.venceEm < agora()) { await ref.delete().catch(() => {}); return erro(404, 'sumiu'); }
-      return ok({ ...mostra(b.id, d, b.quem), ...(b.comFoto === true ? { foto: d.foto || '' } : {}) });   // a tela que fica olhando não pede a foto de novo
+      const v = mostra(b.id, d, b);
+      return ok({ ...v, ...(b.comFoto === true && (v.minha || !v.pronta) ? { foto: d.foto || '' } : {}) });   // a tela que fica olhando não pede a foto de novo
     }
     if (b.acao === 'foto') {   // o dono ajustou ou trocou a foto depois de criar
       if (!fotoOk(b.foto)) return erro(400, 'foto');
       const s = await ref.get(); if (!s.exists || s.data().venceEm < agora()) return erro(404, 'sumiu');
-      if (s.data().dono !== marca(b.id, b.quem)) return erro(403, 'outro');
+      if (!ehDono(b.id, s.data(), b)) return erro(403, 'outro');
       await ref.update({ foto: b.foto }); return ok({ trocada: true });
     }
     if (b.acao === 'apagar') {
       const s = await ref.get(); if (!s.exists) return ok({ apagada: true });
-      if (s.data().dono !== marca(b.id, b.quem)) return erro(403, 'outro');
+      if (!ehDono(b.id, s.data(), b)) return erro(403, 'outro');
       await ref.delete(); return ok({ apagada: true });
     }
     if (!notasOk(b.notas)) return erro(400, 'dados');
+    const apelido = limpo(b.apelido); if (!apelido) return erro(400, 'apelido');
     return db.runTransaction(async tx => {
       const s = await tx.get(ref); if (!s.exists || s.data().venceEm < agora()) return erro(404, 'sumiu');
       const d = s.data(), q = marca(b.id, b.quem);
-      if (d.dono === q) return erro(403, 'dono');
-      if (d.votos.some(v => v.q === q) || d.votos.length >= PRECISA) return ok(mostra(b.id, d, b.quem));   // já votou ou já fechou: só mostra
-      const votos = [...d.votos, { q, n: b.notas }]; tx.update(ref, { votos });
-      return ok({ ...mostra(b.id, { ...d, votos }, b.quem), fechei: votos.length === PRECISA });
+      if (ehDono(b.id, d, b)) return erro(403, 'dono');
+      if (d.votos.some(v => v.q === q) || d.votos.length >= PRECISA) return ok(mostra(b.id, d, b));   // já votou ou já fechou: só mostra
+      const votos = [...d.votos, { q, a: apelido, n: b.notas }]; tx.update(ref, { votos });
+      return ok({ ...mostra(b.id, { ...d, votos }, b), fechei: votos.length === PRECISA });
     });
   }
   return { atender };
