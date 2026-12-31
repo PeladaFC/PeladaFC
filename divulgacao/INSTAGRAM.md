@@ -56,12 +56,15 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 | Adeildo | Um amor fora de campo, zagueirão quando a bola rola; ri depois da pancada | Rock | No ar, com o ok confirmado |
 | Perebas | Coitado, vesgo, magrela, descoordenado e tiozão de bigode | Bandinha de comédia | No ar |
 | Magrela | Pediu nota aos amigos e ficou sem amigos | | No ar, em foto |
-| Cachinho | Nunca confirma presença ("Tem vaga aí?") | A definir | Falta escolher o rosto: 33, 34 ou 35 |
+| Cachinho | Nunca confirma presença ("Tem vaga aí?") | A definir | Falta escolher o rosto e o ok por escrito do rapaz e dos pais |
 
 ## Decisões do Felipe
 
 - 31/12/2026: esta conversa cuida só do Instagram, e este arquivo é o lugar único dele.
 - 31/12/2026: Adeildo liberado. O Felipe mostrou o Reel a ele antes de postar, e ele aprovou e comentou rindo. Pendência encerrada.
+
+- 31/12/2026: Cachinho só vira vídeo ou post depois do ok por escrito do rapaz e dos pais.
+- 31/12/2026: versão 1.1 ainda não lançada no Android; no iPhone falta confirmar. Não anunciar novidade dela sem perguntar a ele.
 
 ### Regras que valem sempre
 
@@ -69,6 +72,8 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 - Achar o defeito antes dele. Ser sincero, sem bajular.
 - Mandar um post por vez (arte, legenda e música), só quando ele pedir. Nada vai ao ar sem ele aprovar.
 - Mudar só o que ele pediu, uma coisa por vez.
+- Não publicar nem agendar nada sem o ok dele. Avisar antes de qualquer custo.
+- Português simples, passo a passo, links completos; o que for para copiar vai num quadrinho separado.
 - Vídeo curto, rápido e engraçado. Piada nunca culpa o app.
 - Pedido de ação nunca em cima da piada.
 - Reel de personagem já sai com narrador, música própria e o rótulo de IA ligado.
@@ -83,7 +88,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 1. Rever o Adeildo com 24 h (01/01, 10h) e 48 h (02/01, 10h).
 2. Ele dizer se as curtidas do Dudu (30) também são orgânicas.
-3. Cachinho: escolher o rosto. Sugestão: rosto da 33 com o cabelo da 34. Depois, baixar o original grande no Flow e só então fazer o vídeo "Tem vaga aí?".
+3. Cachinho: (a) escolher entre 33, 34, 35 ou o rosto da 33 com o cabelo da 34 (sugestão); (b) ok por escrito do rapaz e dos pais, guardado com o Felipe, nunca aqui; (c) baixar o original grande no Flow e só então fazer o vídeo "Tem vaga aí?".
 4. Plano de várias frentes, ainda sem o ok dele: carta com gente de verdade, organizadores e quadras, perfis de pelada do Recife, TikTok e YouTube Shorts, 1 Reel curto por semana. Revisar em 05/01.
 5. Cartaz das quadras: refazer nas cores aprovadas antes de imprimir.
 6. Nomes de 2 ou 3 organizadores ou quadras (guardar fora daqui, por ser público).
@@ -100,5 +105,5 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 ## No ar fora do feed
 
 - Carta da Resenha: https://pelotafc.com.br/carta/
-- Resposta automática: comentário com carta, eu quero, quero ou manda recebe o link no direct (Meta Business Suite).
+- Resposta automática: comentário com carta, eu quero, quero ou manda recebe o link no direct (Meta Business Suite). Já testado.
 - Nada programado no Metricool até 15/01/2027 (conferido em 31/12).
