@@ -92,7 +92,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 1. Rever o Adeildo com 24 h (01/01, 10h) e 48 h (02/01, 10h).
 2. Ele dizer se as curtidas do Dudu (30) também são orgânicas.
-3. Cachinho: (a) rosto escolhido, a 34; (b) autorizado; (c) baixar o original grande no Flow e só então fazer o vídeo do fominha.
+3. Cachinho: (a) rosto escolhido, a 34; (b) autorizado; (c) original baixado em 31/12: `personagens/cachinho.jpg` (756 x 1344), é a referência oficial do rosto (no Flow é a 1ª versão; a V2 é a quase foto descartada); (d) falta a imagem de corpo inteiro, com roupa de jogo e pernas fortes; (e) ok das falas; depois, as cenas.
 4. Plano de várias frentes, ainda sem o ok dele: carta com gente de verdade, organizadores e quadras, perfis de pelada do Recife, TikTok e YouTube Shorts, 1 Reel curto por semana. Revisar em 05/01.
 5. Cartaz das quadras: refazer nas cores aprovadas antes de imprimir.
 6. Nomes de 2 ou 3 organizadores ou quadras (guardar fora daqui, por ser público).
