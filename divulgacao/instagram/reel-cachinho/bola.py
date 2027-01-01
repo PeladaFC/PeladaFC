@@ -20,7 +20,7 @@ m=np.zeros((h,w),'uint8');cv2.ellipse(m,(674,692),(6,6),0,0,360,1,-1)          #
 cv2.ellipse(m,(559,915),(5,11),25,0,360,1,-1)                                     # risco escuro na chuteira
 lim=cv2.inpaint(lim.clip(0,255).astype('uint8'),m,4,cv2.INPAINT_TELEA).astype('float32')
 copia((abs(xx-670)<9)&(yy>414)&(yy<452),-34,3,2)                                   # toco de poste que sobrou
-copia((xx>494)&(xx<536)&(yy>458)&(yy<516),0,60,3)                                   # resto de agua no poste
+copia((xx>494)&(xx<536)&(yy>458)&(yy<512),0,46,3)                                   # resto de agua no poste
 copia((xx>462)&(xx<495)&(yy>480)&(yy<530),-36,-2,4)
 # agua e bola no lugar novo
 nx,ny,e=640,820,.96
