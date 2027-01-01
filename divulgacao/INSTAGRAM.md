@@ -1,7 +1,7 @@
 # Instagram do Pelota FC (@pelotafc.app)
 
 Lugar único do Instagram: posts, números, personagens, decisões do Felipe, o que falta e ideias.
-Última atualização: 31/12/2026, 19h30.
+Última atualização: 01/01/2027, 15h15.
 
 ## Como usar este arquivo (para o Claude)
 
@@ -13,13 +13,13 @@ Lugar único do Instagram: posts, números, personagens, decisões do Felipe, o 
 
 ## Posts no ar (13: 6 Reels e 7 fotos ou carrosséis)
 
-Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
+Números do Metricool, lidos em 01/01/2027, 15h15. Seguidores: 19 (31/12).
 
 ### Reels
 
 | Data | Reel | Pessoas | Visualizações | Tempo médio | Pulam no começo | Curtidas | Link |
 |---|---|---|---|---|---|---|---|
-| 31/12 10h00 | Adeildo (32 s) | 119 | 408 | 14,1 s | 24,7% | 9 | https://www.instagram.com/reel/DhnSMUgN1P8/ |
+| 31/12 10h00 | Adeildo (32 s) | 1.010 | 1.195 | 14,7 s | 34,4% | 54 | https://www.instagram.com/reel/DhnSMUgN1P8/ |
 | 28/12 19h45 | Juninho (21,6 s) | 125 | 151 | 7,7 s | 41,7% | 1 | https://www.instagram.com/reel/Dhgm1GPtdGo/ |
 | 25/12 17h55 | Perebas (20 s) | 115 | 143 | 6,9 s | 47,9% | 2 | https://www.instagram.com/reel/DhYr38utLWL/ |
 | 23/12 19h47 | Dudu, "Cadê o Pix" (21 s) | 1.082 | 1.224 | 10,6 s | 42,3% | 30 | https://www.instagram.com/reel/DhTuddPI70R/ |
@@ -30,7 +30,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 | Data | Post | Pessoas | Visualizações | Curtidas | Link |
 |---|---|---|---|---|---|
-| 28/12 7h55 | Carta do Magrela (foto) | 6 | 28 | 1 | https://www.instagram.com/p/DhbEHgGIsA6/ |
+| 28/12 7h55 | Carta do Magrela (foto) | 7 | 31 | 1 | https://www.instagram.com/p/DhbEHgGIsA6/ |
 | 21/12 9h50 | Uma pelada inteira no celular | 3 | 10 | 2 | https://www.instagram.com/p/DhNhJadnjyv/ |
 | 17/12 9h00 | A nota dele | 15 | 51 | 9 | https://www.instagram.com/p/DhDIRZqHrg0/ |
 | 16/12 20h24 | 3 desculpas do Pix | 12 | 46 | 8 | https://www.instagram.com/p/DhBxuPBHtz5/ |
@@ -40,10 +40,11 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 ### O que os números dizem
 
-- **Adeildo, 31/12, 19h25: mais de 1.300 visualizações, visto pelo Felipe no Instagram** (cerca de 9 h no ar). Já passou as 1.224 do Dudu em visualizações. A tabela acima ainda mostra o Metricool das 13h30, que atrasa: para Reel recente, vale o número do próprio Instagram. Falta saber quantas pessoas.
-- O problema é alcance: Juninho, Perebas e Conversa do Pix ficaram entre 115 e 125 pessoas. O Dudu passou; o Adeildo está subindo.
+- **01/01/2027, 15h15, Adeildo (o Metricool pode estar atrasado; o Felipe já tinha visto mais de 1.300 visualizações em 31/12):** 1.010 pessoas, 54 curtidas, 22 compartilhamentos, 1 comentário, 1 salvo. Melhor Reel em reação: 5,3% das pessoas curtiram (Dudu 2,8%) e 2,2% compartilharam (Dudu 0,6%). Seguidores: 17 para 19, só 2 a mais para 1.010 pessoas: o novo gargalo é virar seguidor.
+- Parte do vídeo assistida: Conversa do Pix 51%, Dudu 50%, Adeildo 46%, Juninho 36%, Perebas 35%. Os dois que passaram de mil seguram perto da metade (a Conversa também, mas perdia 52% no começo).
+- Adeildo saiu às 10h e Dudu às 19h47: os dois passaram de mil, então o horário não explica.
 - Fotos e carrosséis alcançam de 3 a 15 pessoas. Quem traz gente de fora é Reel.
-- Adeildo é o que menos perde gente no começo, mas tem 3,4 visualizações por pessoa (os outros Reels de personagem, 1,1 a 1,2). O Felipe encaminhou a só umas 2 pessoas; o resto, inclusive as curtidas, é orgânico (dito por ele em 31/12). Então é um bom sinal: tem gente revendo.
+- Curtidas do Adeildo são orgânicas; o Felipe encaminhou a só umas 2 pessoas (dito por ele em 31/12).
 - Curtidas, comentários e compartilhamentos do Juninho e do Magrela foram do próprio Felipe, por outra conta: não usar como sinal. As do Adeildo são orgânicas. Do Dudu, falta ele dizer.
 - Horário: o Dudu saiu às 19h47, mas Perebas (17h55) e Juninho (19h45) não repetiram. Um caso só não prova horário.
 
@@ -102,7 +103,7 @@ Números do Metricool, lidos em 31/12/2026, 19h20. Seguidores: 17 (30/12).
 
 ## O que falta
 
-1. Rever o Adeildo com 24 h (01/01, 10h) e 48 h (02/01, 10h).
+1. Rever o Adeildo com 48 h (02/01, 10h). O de 24 h foi visto em 01/01.
 2. Ele dizer se as curtidas do Dudu (30) também são orgânicas.
 3. Cachinho: visual pronto (o 10). Falta: (a) ok dele na batida; (b) pose com o pé na bola refeita para a capa; (c) voz do narrador; (d) cenas no Flow, uma por vez, conferidas contra o 10; (e) montagem, capa e legenda; (f) mostrar pronto a quem inspirou.
 4. Plano de várias frentes, ainda sem o ok dele: carta com gente de verdade, organizadores e quadras, perfis de pelada do Recife, TikTok e YouTube Shorts, 1 Reel curto por semana. Revisar em 05/01.
